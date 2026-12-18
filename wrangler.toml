@@ -1,5 +1,5 @@
 # Cloudflare Pages configuration for the portfolio.
-name = "portfolio"
+name = "adnankhalid"
 # Fixes the Workers runtime behaviour the functions run against.
 compatibility_date = "2026-12-01"
 # Static site output served by Pages.

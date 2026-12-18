@@ -5,6 +5,7 @@ import { hash, rng } from '../components/hero/model.ts';
 import { retrieve } from './bm25.ts';
 import { groundingVocab, isBanned, sanitise } from './guard.ts';
 import { config, words } from './text.ts';
+import { CONT, FALLBACK_EXCLUDE, LINKERS, NOUNS_PL, NOUNS_ROLE, VERBS_BASE, VERBS_S } from './vocab.ts';
 import type { Chunk, Index } from './types.ts';
 import { PREDICT_MAX_BODY, PREDICT_MODEL, PREDICT_N } from './predict-types.ts';
 import type {
@@ -18,6 +19,8 @@ const WORD_RE = /^[A-Za-z0-9]{1,9}$/;
 const TAIL = ['and', 'with', 'for', 'to', 'in', 'of', 'the', 'on', 'by', 'at'];
 const T = [0.15, 0.10, 0.08, 0.06, 0.05, 0.04, 0.03, 0.02, 0.01];
 const DAY = 86400000;
+export const PREDICT_CACHE_VERSION = 'v2';
+const NAME_TOKENS = new Set<string>(words(NAME));
 
 export type HandlerCtx = PredictCtx & {
   cache?: CacheLike | null;
@@ -33,8 +36,17 @@ export function __resetForTests(): void { latchUntil = 0; iso = { day: '', n: 0 
 // ---- prompt ----
 const SYSTEM =
   `You predict the next word of a one-line portfolio tagline written by ${NAME}. ` +
-  'Reply only with JSON {"words":[...]} holding exactly 10 different single words, most likely first. ' +
-  'Use words from the notes or common short English function words. No punctuation, no phrases, no names of other people.';
+  'Reply only with JSON {"words":[...]} holding exactly 10 different LOWERCASE single words, most likely first. ' +
+  'Each word must grammatically continue the tagline right after its last word, so that the tagline plus the word reads as natural English. ' +
+  'Prefer words that fit the notes; common English words are fine. ' +
+  'No punctuation, phrases, names, dates, numbers, places, emails or acronyms.';
+
+export const FEWSHOT: readonly { role: 'user' | 'assistant'; content: string }[] = [
+  { role: 'user', content: 'Tagline so far: A coder who' },
+  { role: 'assistant', content: '{"words":["builds","trains","designs","ships","solves","learns","writes","predicts","tests","makes"]}' },
+  { role: 'user', content: 'Tagline so far: Weekends spent' },
+  { role: 'assistant', content: '{"words":["building","coding","reading","debugging","learning","testing","writing","tinkering","exploring","sketching"]}' },
+];
 
 export function buildPrompt(sanitised: string, picked: string[], chunks: Chunk[]): { system: string; user: string } {
   const notes = chunks.map((c) => '- ' + c.text.replace(/\s+/g, ' ').trim()).join('\n');
@@ -44,7 +56,7 @@ export function buildPrompt(sanitised: string, picked: string[], chunks: Chunk[]
 
 function aiInput(system: string, user: string): Record<string, unknown> {
   return {
-    messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
+    messages: [{ role: 'system', content: system }, ...FEWSHOT, { role: 'user', content: user }],
     response_format: {
       type: 'json_schema',
       json_schema: {
@@ -87,23 +99,40 @@ function fromString(s: string): string[] | null {
   return null;
 }
 
+function salvage(s: string): string[] {
+  const out: string[] = [];
+  for (const m of s.matchAll(/"((?:[^"\\]|\\.)*)"/g)) if (m[1] !== 'words') out.push(m[1]);
+  return out;
+}
+
+export type ParseMode = 'ok' | 'salvage' | 'fail';
+
 /** Never throws. */
-export function parseWords(result: unknown): string[] {
+export function parseWordsInfo(result: unknown): { words: string[]; mode: ParseMode } {
   try {
     const r = result as { choices?: { message?: { content?: unknown } }[]; response?: unknown } | null;
     const cands: unknown[] = [r?.choices?.[0]?.message?.content, r?.response, result];
     for (const c of cands) {
       if (typeof c === 'string') {
         const out = fromString(c);
-        if (out) return out;
+        if (out) return { words: out, mode: 'ok' };
       } else if (c && typeof c === 'object') {
         const out = fromValue(c);
-        if (out) return out;
+        if (out) return { words: out, mode: 'ok' };
+      }
+    }
+    for (const c of cands) {
+      if (typeof c === 'string') {
+        const out = salvage(c);
+        if (out.length) return { words: out, mode: 'salvage' };
       }
     }
   } catch { /* fallthrough */ }
-  return [];
+  return { words: [], mode: 'fail' };
 }
+
+/** Never throws. */
+export function parseWords(result: unknown): string[] { return parseWordsInfo(result).words; }
 
 export type WordCtx = { W: ReadonlySet<string>; tagline: string; picked: string[] };
 
@@ -111,19 +140,27 @@ function ctxWords(ctx: WordCtx): string[] {
   return words(ctx.tagline + ' ' + ctx.picked.join(' '));
 }
 
-export function filterWords(raw: string[], ctx: WordCtx): string[] {
+/** Grounded in the retrieved chunks, or a curated common continuation word; never banned. */
+function allowed(key: string, W: ReadonlySet<string>): boolean {
+  return (W.has(key) || CONT.has(key)) && !isBanned(key);
+}
+
+export function filterWords(raw: string[], ctx: WordCtx, rejected?: string[]): string[] {
   const cw = ctxWords(ctx);
   const last = cw[cw.length - 1];
   const seen = new Set<string>();
   const out: string[] = [];
+  const rej = (w: string, why: string) => { if (rejected && rejected.length < 40) rejected.push(`${String(w).slice(0, 12)}:${why}`); };
   for (const item of raw) {
     if (typeof item !== 'string') continue;
     const tok = item.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, '');
-    if (!WORD_RE.test(tok)) continue;
+    if (!WORD_RE.test(tok)) { rej(item, 'shape'); continue; }
     const key = tok.toLowerCase();
-    if (!ctx.W.has(key) || isBanned(key)) continue;
-    if (key === last || seen.has(key)) continue;
-    if (words(ctx.tagline + ' ' + ctx.picked.join(' ') + ' ' + tok).some((w) => isBanned(w))) continue;
+    if (isBanned(key)) { rej(key, 'banned'); continue; }
+    if (!allowed(key, ctx.W)) { rej(key, 'ungrounded'); continue; }
+    if (key === last) { rej(key, 'last'); continue; }
+    if (seen.has(key)) { rej(key, 'dup'); continue; }
+    if (words(ctx.tagline + ' ' + ctx.picked.join(' ') + ' ' + tok).some((w) => isBanned(w))) { rej(key, 'banned'); continue; }
     seen.add(key);
     out.push(tok);
     if (out.length === PREDICT_N) break;
@@ -131,21 +168,47 @@ export function filterWords(raw: string[], ctx: WordCtx): string[] {
   return out;
 }
 
-/** Up to `n` (default: refill to 10) grounded deterministic words, skipping `kept`. */
+const SUBJ = new Set(['i', 'we', 'you', 'they', 'to', 'can', 'will', 'could', 'would', 'should', 'must', 'may', 'might', 'and']);
+const REL = new Set(['who', 'that', 'which']);
+const NOT_PLURAL = new Set(['his', 'this', 'its', 'is', 'was', 'has', 'does']);
+const DET = new Set(['the', 'my', 'our', 'your', 'his', 'her', 'their', 'of', 'in', 'into', 'for', 'with', 'on', 'about', 'from', 'by', 'at', 'as', 'through', 'via', 'like']);
+
+/** Up to `n` (default: refill to 10) deterministic allowed words, skipping `kept`. Order is POS-ish by the last context word. */
 export function fallbackWords(chunks: Chunk[], ctx: WordCtx, kept: string[] = [], n = PREDICT_N - kept.length): string[] {
   const cw = ctxWords(ctx);
   const skip = new Set<string>([...kept.map((k) => k.toLowerCase()), ...cw]);
   const last = cw[cw.length - 1];
+  const L = last ?? '';
+  const P = cw[cw.length - 2] ?? '';
   const out: string[] = [];
-  const ok = (w: string) => !skip.has(w) && w !== last && ctx.W.has(w) && !isBanned(w);
+  const ok = (w: string) => !skip.has(w) && w !== last && allowed(w, ctx.W);
   const add = (w: string) => { if (out.length < n && ok(w)) { skip.add(w); out.push(w); } };
+  const inW = (xs: readonly string[]) => [...xs.filter((w) => ctx.W.has(w)), ...xs.filter((w) => !ctx.W.has(w))];
+
+  const classes: Record<string, readonly string[]> = { VB: VERBS_BASE, VS: VERBS_S, NP: NOUNS_PL, NR: NOUNS_ROLE, LK: LINKERS };
+  let order: string[];
+  if (REL.has(L)) order = P.endsWith('s') && !NOT_PLURAL.has(P) ? ['VB', 'VS'] : ['VS', 'VB'];
+  else if (L === 'and') order = ['VB', 'NP'];
+  else if (SUBJ.has(L)) order = ['VB', 'NP'];
+  else if (L === 'a' || L === 'an') order = ['NR', 'NP'];
+  else if (DET.has(L) || L.endsWith('ing') || L.endsWith('ed') || VERBS_BASE.includes(L) || VERBS_S.includes(L)) order = ['NP', 'NR'];
+  else order = ['LK', 'VS'];
+  for (const k of ['VB', 'VS', 'NP', 'NR', 'LK']) if (!order.includes(k)) order.push(k);
+  if (L === 'and') order = order.filter((k) => k !== 'LK');
+  for (const k of order) for (const w of inW(classes[k])) add(w);
+
+  const bad = (w: string) => FALLBACK_EXCLUDE.has(w) || NAME_TOKENS.has(w) || /[0-9]/.test(w);
   for (const c of chunks) {
-    for (const w of words(c.text)) {
-      if (w.length >= 3 && w.length <= 9 && !/^[0-9]+$/.test(w) && !STOP.has(w)) add(w);
+    const txt = c.text
+      .replace(/\S+@\S+/g, ' ')
+      .replace(/(?:https?:\/\/|www\.)\S+/gi, ' ')
+      .replace(/\b[\w-]+(?:\.[\w-]+)*\.(?:com|in|org|io|net|dev|ac)\b\S*/gi, ' ');
+    for (const w of words(txt)) {
+      if (w.length >= 3 && w.length <= 9 && !STOP.has(w) && !bad(w)) add(w);
     }
   }
   for (const w of TAIL) add(w);
-  for (const w of config.grounding.functionWords) if (w.length <= 9) add(w); // safety net: always reachable
+  for (const w of config.grounding.functionWords) if (w.length <= 9 && !NAME_TOKENS.has(w)) add(w); // safety net: always reachable
   return out;
 }
 
@@ -260,12 +323,12 @@ export async function handlePredict(req: Request, env: PredictEnv, ctx?: Handler
   const W = groundingVocab(chunks.map((c) => c.text));
   for (const p of picked) {
     const k = p.toLowerCase();
-    if (!W.has(k) || isBanned(k)) return err('bad_request');
+    if (!allowed(k, W)) return err('bad_request');
   }
   const wctx: WordCtx = { W, tagline: s.text, picked };
 
   // 7. response cache
-  const respKey = `${own}/__predict/r/${await sha256Hex(JSON.stringify([s.text, picked]))}`;
+  const respKey = `${own}/__predict/r/${PREDICT_CACHE_VERSION}/${await sha256Hex(JSON.stringify([s.text, picked]))}`;
   if (cache) {
     try {
       const hit = await cache.match(respKey);
@@ -327,7 +390,13 @@ export async function handlePredict(req: Request, env: PredictEnv, ctx?: Handler
   }
 
   // 9. parse, filter, refill, distribute
-  const model = filterWords(parseWords(result), wctx);
+  const parsed = parseWordsInfo(result);
+  const rejected: string[] = [];
+  const model = filterWords(parsed.words, wctx, rejected);
+  note = `parse=${parsed.mode} raw=${parsed.words.length} kept=${model.length}`;
+  if ((env as { PREDICT_DEBUG?: string }).PREDICT_DEBUG === '1') {
+    log(`predict debug raw=[${parsed.words.slice(0, 20).join(',')}] kept=[${model.join(',')}] rejected=[${rejected.join(',')}]`);
+  }
   const fill = model.length < PREDICT_N ? fallbackWords(chunks, wctx, model) : [];
   const toks = [...model, ...fill].slice(0, PREDICT_N);
   const source: PredictOk['source'] = model.length >= PREDICT_N ? 'model' : model.length === 0 ? 'fallback' : 'mixed';

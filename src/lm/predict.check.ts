@@ -1,9 +1,10 @@
 // node src/lm/predict.check.ts : mocked AI binding + mocked cache. Exit 0 on pass.
 import { readFileSync } from 'node:fs';
-import { __resetForTests, buildPrompt, distribution, fallbackWords, filterWords, handlePredict, parseWords } from './predict.ts';
+import { __resetForTests, buildPrompt, distribution, fallbackWords, filterWords, handlePredict, parseWords, FEWSHOT, PREDICT_CACHE_VERSION } from './predict.ts';
+import { CONT, FALLBACK_EXCLUDE, LINKERS, NOUNS_PL, NOUNS_ROLE, VERBS_BASE, VERBS_S } from './vocab.ts';
 import { retrieve } from './bm25.ts';
 import { config, words } from './text.ts';
-import { groundingVocab } from './guard.ts';
+import { groundingVocab, isBanned } from './guard.ts';
 import { hash } from '../components/hero/model.ts';
 import { PREDICT_MODEL } from './predict-types.ts';
 import type { CacheLike, PredictEnv } from './predict-types.ts';
@@ -77,8 +78,9 @@ const TAG = 'I build things that';
   eq(inp.chat_template_kwargs, { enable_thinking: false }, 'thinking off');
   eq(inp.max_completion_tokens, 96, 'max tokens');
   eq(inp.temperature, 0, 'temp');
-  eq(inp.messages.map((m: J) => m.role), ['system', 'user'], 'roles');
-  ok(inp.messages[1].content.startsWith('Notes:\n- ') && inp.messages[1].content.endsWith('Tagline so far: ' + TAG), 'user prompt shape');
+  eq(inp.messages.map((m: J) => m.role), ['system', 'user', 'assistant', 'user', 'assistant', 'user'], 'roles (system + 2 few-shot pairs + real turn)');
+  const lastMsg = inp.messages[inp.messages.length - 1];
+  ok(lastMsg.content.startsWith('Notes:\n- ') && lastMsg.content.endsWith('Tagline so far: ' + TAG), 'user prompt shape');
   ok(!('max_tokens' in inp), 'no max_tokens');
   eq(j.candidates.length, 10, '10 cands');
   eq(j.source, 'model', 'source model');
@@ -107,7 +109,7 @@ const TAG = 'I build things that';
   const pick = goodWords(TAG, 3)[0];
   const r2 = await call(req({ v: 1, tagline: TAG, picked: [pick] }), mkEnv(ai2));
   eq(r2.st, 200, 'picked ok');
-  ok(ai2.calls[0].input.messages[1].content.endsWith(`Tagline so far: ${TAG} ${pick}`), 'picked in prompt');
+  ok(ai2.calls[0].input.messages[5].content.endsWith(`Tagline so far: ${TAG} ${pick}`), 'picked in prompt');
   ok(!r2.j.candidates.some((c: J) => c.token.toLowerCase() === pick.toLowerCase()), 'picked word not repeated');
 }
 
@@ -154,7 +156,7 @@ const TAG = 'I build things that';
   const fb = fallbackWords(chunksFor(TAG), { W, tagline: TAG, picked: [] });
   eq(fb.length, 10, 'fallback 10');
   eq(fb, fallbackWords(chunksFor(TAG), { W, tagline: TAG, picked: [] }), 'fallback deterministic');
-  ok(fb.every((w) => W.has(w)), 'fallback grounded');
+  ok(fb.every((w) => (W.has(w) || CONT.has(w)) && !isBanned(w)), 'fallback allowed');
   // many context words: still reachable
   const long = 'and with for to in of the on by at';
   eq(fallbackWords(chunksFor(long), { W: Wfor(long), tagline: long, picked: [] }).length, 10, 'always reachable');
@@ -347,9 +349,72 @@ const TAG = 'I build things that';
   for (const t of tags) {
     const ch = chunksFor(t);
     const { system, user } = buildPrompt(t, t === worst.q ? picks : [], ch);
-    const n = system.length + user.length;
+    const n = system.length + user.length + FEWSHOT.reduce((a, m) => a + m.content.length, 0);
     console.log(`prompt-size tagline=${JSON.stringify(t.slice(0, 20))} retrieval=${ch.reduce((a, c) => a + c.text.length, 0)} chars=${n} est_tokens=${Math.ceil(n / 3.5)}${t === worst.q ? ' (worst-case retrieval, 7 picks)' : ''}`);
   }
+}
+
+// ---- p4-12a: relaxed grounding, fallback ordering, salvage, cache version, debug log
+{
+  const W = Wfor(TAG);
+  const cont = ['builds', 'predict', 'coder'].filter((w) => CONT.has(w) && !W.has(w));
+  ok(cont.length > 0, 'test needs a CONT word outside W');
+  const out = filterWords([cont[0], 'zzzzungrounded'], { W, tagline: TAG, picked: [] });
+  eq(out, [cont[0]], 'CONT word not in W is kept; ungrounded dropped');
+  const env = mkEnv(mkAi(chat('{"words":[]}')));
+  let r = await call(req({ v: 1, tagline: TAG, picked: [cont[0]] }), env); eq(r.st, 200, 'CONT pick -> 200');
+  r = await call(req({ v: 1, tagline: TAG, picked: ['zzzzungrounded'] }), env); eq(r.st, 400, 'ungrounded pick still 400');
+
+  eq(PREDICT_CACHE_VERSION, 'v2', 'cache version');
+  const cache = mkCache();
+  await call(req({ v: 1, tagline: TAG, picked: [] }), mkEnv(mkAi(chat('{"words":[]}'))), { cache });
+  ok([...cache.store.keys()].some((k) => k.includes('/__predict/r/v2/')), 'cache key has /v2/');
+
+  // debug on vs off: identical bodies; debug line only when PREDICT_DEBUG=1
+  const run = async (dbg: boolean) => {
+    __resetForTests();
+    const lines: string[] = [];
+    const ai = mkAi(chat(JSON.stringify({ words: ['builds', 'zzzzungro', 'two words', ...goodWords(TAG, 3)] })));
+    const res = await handlePredict(req({ v: 1, tagline: TAG, picked: [] }), mkEnv(ai, dbg ? { PREDICT_DEBUG: '1' } as any : {}), { log: (l: string) => lines.push(l), cache: null } as any);
+    return { body: await res.text(), lines, headers: [...res.headers.entries()].join('|') };
+  };
+  const on = await run(true), off = await run(false);
+  eq(on.body, off.body, 'debug on/off identical body');
+  eq(on.headers, off.headers, 'debug on/off identical headers');
+  ok(on.lines.some((l) => l.startsWith('predict debug raw=[') && l.includes('rejected=[')), 'debug line present with PREDICT_DEBUG=1');
+  ok(!off.lines.some((l) => l.includes('predict debug')), 'no debug line without flag');
+  ok(off.lines.every((l) => !l.includes(TAG)), 'log never carries the tagline');
+  ok(off.lines.some((l) => /parse=ok raw=\d+ kept=\d+/.test(l)), 'counts in main log line');
+  ok(on.lines.find((l) => l.includes('debug'))?.includes(':ungrounded'), 'debug reasons');
+
+  // fallback
+  const excluded = new Set<string>([...FALLBACK_EXCLUDE, 'md', 'adnan', 'khalid']);
+  for (const t of ['Mechanical engineer turned', 'I train models that', 'Mechanical engineer who', 'I am a', 'From gears to']) {
+    const fb = fallbackWords(chunksFor(t), { W: Wfor(t), tagline: t, picked: [] });
+    eq(fb.length, 10, 'fallback 10 for ' + t);
+    ok(!fb.some((w) => excluded.has(w) || /[0-9]/.test(w)), 'fallback excluded token in ' + t + ': ' + fb.join(','));
+    ok(fb.every((w) => (Wfor(t).has(w) || CONT.has(w)) && !isBanned(w)), 'fallback allowed for ' + t);
+    console.log('fallback ' + JSON.stringify(t) + ' -> ' + fb.slice(0, 5).join(' '));
+  }
+  const fbOf = (t: string) => fallbackWords(chunksFor(t), { W: Wfor(t), tagline: t, picked: [] });
+  ok(VERBS_S.includes(fbOf('Mechanical engineer who')[0]), 'engineer who -> VERBS_S first');
+  ok(VERBS_BASE.includes(fbOf('I train models that')[0]), 'models that -> VERBS_BASE first');
+  ok(NOUNS_ROLE.includes(fbOf('I am a')[0]), 'a -> NOUNS_ROLE first');
+
+  // vocab invariants
+  const shape = /^[a-z0-9]{1,9}$/;
+  ok(CONT.size >= 300, 'CONT size ' + CONT.size);
+  ok([...CONT].every((w) => shape.test(w) && !isBanned(w)), 'CONT shape/banned');
+  for (const [nm, l] of Object.entries({ NOUNS_PL, NOUNS_ROLE, VERBS_BASE, VERBS_S, LINKERS })) {
+    ok(l.length >= 10, nm + ' has >= 10 entries');
+    ok(l.every((w) => CONT.has(w) && shape.test(w) && !isBanned(w)), nm + ' subset of CONT');
+  }
+  ok(![...CONT].some((w) => FALLBACK_EXCLUDE.has(w)), 'CONT disjoint from FALLBACK_EXCLUDE');
+
+  // salvage
+  ok(parseWords(chat('{"words":["a","b')).includes('a'), 'salvage truncated json');
+  ok(!parseWords(chat('{"words":["a","b')).includes('words'), 'salvage drops key');
+  eq(parseWords(chat('{"words":["alpha"')), ['alpha'], 'salvage one');
 }
 
 if (fails.length) { console.error('predict.check FAIL\n' + fails.join('\n')); process.exit(1); }

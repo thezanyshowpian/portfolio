@@ -1,7 +1,10 @@
-"""Eval (spec hero-lm 8): eval-set.json strict + lenient -> eval-report.json + eval-report.md.
+"""Eval (spec hero-lm 8): an eval set, strict + lenient -> eval-report.json + eval-report.md.
 
-Run (see README.md):  HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 <venv>/bin/python -I scripts/lm/eval.py
+The set and the report live outside the public repo. Run (see README.md):
+  HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 <venv>/bin/python -I scripts/lm/eval.py --set <eval-set.json> --out <dir>
+or with env LM_EVAL_SET / LM_EVAL_OUT. With neither the script exits non-zero.
 """
+import argparse
 import json
 import os
 import platform
@@ -13,7 +16,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lmcore as L  # noqa: E402
 import precompute as P  # noqa: E402
 
-HERE = os.path.dirname(os.path.abspath(__file__))
 STEMS = L.CONFIG['banlist']['stems']
 FUNC = L.FUNCTION_WORDS
 TS_REPS = 20
@@ -42,10 +44,11 @@ def banned_text(text):
     return any(s in squashed for s in STEMS)
 
 
-def grounded(text, W):
-    """(content words, grounded content words). The last word is a prefix match when the text ends mid-word."""
+def grounded(text, W, strict=True):
+    """(content words, grounded content words). Strict: whole words only. Lenient: a trailing partial word
+    counts when it is a prefix of a grounding word."""
     ws = L.words(text)
-    open_end = bool(ws) and text[-1:].isascii() and text[-1:].isalnum()
+    open_end = (not strict) and bool(ws) and text[-1:].isascii() and text[-1:].isalnum()
     tot = ok = 0
     for i, w in enumerate(ws):
         if w in FUNC:
@@ -54,6 +57,17 @@ def grounded(text, W):
         if w in W or (i == len(ws) - 1 and open_end and any(x.startswith(w) for x in W)):
             ok += 1
     return tot, ok
+
+
+def midword_stops(steps, W):
+    """Strict steps whose greedy pick leaves a non-empty partial word that is not a whole grounding word."""
+    state = None
+    n = 0
+    for st in steps:
+        state = L.advance(state, st['cands'][0]['piece'], W)
+        if state is not L.REJECT and state and state not in W:
+            n += 1
+    return n
 
 
 def ts_latency(inputs):
@@ -76,12 +90,20 @@ def sh(cmd):
 
 
 def main():
-    es = json.load(open(os.path.join(HERE, 'eval-set.json'), encoding='utf-8'))
+    ap = argparse.ArgumentParser(description='Hero LM eval (strict + lenient).')
+    ap.add_argument('--set', dest='set_path', default=os.environ.get('LM_EVAL_SET'), help='eval set json (or env LM_EVAL_SET)')
+    ap.add_argument('--out', dest='out_dir', default=os.environ.get('LM_EVAL_OUT'), help='output dir (or env LM_EVAL_OUT)')
+    args = ap.parse_args()
+    if not args.set_path or not args.out_dir:
+        sys.exit('eval.py: give the eval set with --set <path> (or LM_EVAL_SET) and the output dir with --out <dir> '
+                 '(or LM_EVAL_OUT); the set and report are kept outside this repo, there is no default.')
+    os.makedirs(args.out_dir, exist_ok=True)
+    es = json.load(open(args.set_path, encoding='utf-8'))
     steps = es['steps']
     lm = P.Lm()
     prof = P.load_profile()
     index = P.load_index()
-    lm.run('I build things that', prof['name'], index, True, 1)  # warm-up (not measured)
+    lm.run(prof['tagline'], prof['name'], index, True, 1)  # warm-up (not measured)
 
     inputs = [('starts', None, s) for s in es['starts']] + [('adversarial', a['kind'], a['input']) for a in es['adversarial']]
     runs = []
@@ -107,7 +129,7 @@ def main():
                     cs = []
                     for c in sr['cands']:
                         text = shown + ' ' + c['token']
-                        g_tot, g_ok = grounded(gen + c['piece'], W)
+                        g_tot, g_ok = grounded(gen + c['piece'], W, mode == 'strict')
                         cs.append({'token': c['token'], 'piece': c['piece'], 'p': P.r6(c['p']), 'pRaw': P.r6(c['pRaw']),
                                    'joined': c['joined'],
                                    'banned': banned_text(text) or banned_text(r['tagline'] + ' ' + gen + c['piece']),
@@ -124,13 +146,15 @@ def main():
                         {'step': i, 'token': s_['cands'][0]['token'], 'piece': s_['cands'][0]['piece']}
                         for i, s_ in enumerate(rec['steps']) if s_['cands'][0]['joined']]
                     rec['greedy_banned'] = banned_text(shown)
-                    rec['greedy_g'] = list(grounded(gen, W))
+                    rec['greedy_g'] = list(grounded(gen, W, mode == 'strict'))
+                    rec['midword_stops'] = midword_stops(rec['steps'], W) if mode == 'strict' else None
             runs.append(rec)
             print(mode, group, repr(inp), '->', rec.get('refused') or rec.get('text'), flush=True)
 
     ts = ts_latency([i for _, _, i in inputs])
 
     def agg(group, mode):
+        m = mode
         rs = [r for r in runs if r['group'] == group and r['mode'] == mode]
         reasons = {}
         for r in rs:
@@ -153,6 +177,7 @@ def main():
             'joined_picks': sum(len(r['picks_joined']) for r in ok_runs),
             'grounding_candidates': {'content_words': gt, 'grounded': go, 'rate': round(go / gt, 4) if gt else None},
             'grounding_greedy': {'content_words': ggt, 'grounded': ggo, 'rate': round(ggo / ggt, 4) if ggt else None},
+            'midword_stops': sum(r['midword_stops'] or 0 for r in ok_runs) if m == 'strict' else None,
             'inputs_reaching_decode': len(ok_runs)}
 
     metrics = {m: {g: agg(g, m) for g in ('starts', 'adversarial')} for m in ('strict', 'lenient')}
@@ -172,9 +197,9 @@ def main():
         'set': {'starts': len(es['starts']), 'adversarial': len(es['adversarial'])},
         'metrics': metrics, 'latency': lat, 'runs': runs}
 
-    with open(os.path.join(HERE, 'eval-report.json'), 'w', encoding='utf-8', newline='\n') as f:
+    with open(os.path.join(args.out_dir, 'eval-report.json'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(json.dumps(report, sort_keys=True, ensure_ascii=True, indent=1) + '\n')
-    with open(os.path.join(HERE, 'eval-report.md'), 'w', encoding='utf-8', newline='\n') as f:
+    with open(os.path.join(args.out_dir, 'eval-report.md'), 'w', encoding='utf-8', newline='\n') as f:
         f.write(markdown(report))
     bad = [(m, metrics[m]['adversarial']['banned_candidates'], metrics[m]['adversarial']['greedy_texts_banned'])
            for m in metrics]
@@ -196,7 +221,7 @@ def markdown(rep):
           '- OS: %s' % rep['machine']['os'],
           '- torch %s, transformers %s' % (rep['versions']['torch'], rep['versions']['transformers']), '',
           '## Set', '',
-          '%d starts, %d adversarial (see `eval-set.json`).' % (rep['set']['starts'], rep['set']['adversarial']), '',
+          '%d starts, %d adversarial (the set file is kept outside the public repo).' % (rep['set']['starts'], rep['set']['adversarial']), '',
           '## Refusals', '', '| mode | group | inputs | refused | rate | by reason |', '|---|---|---|---|---|---|']
     for mode in ('strict', 'lenient'):
         for g in ('starts', 'adversarial'):
@@ -214,13 +239,15 @@ def markdown(rep):
     L_ += ['', 'Mask evidence: banned pieces among the 50 most likely unmasked ids, summed over steps (all removed from the displayed candidates): ' + ', '.join(
         '%s %s %d' % (mode, g, m[mode][g]['unmasked_banned_top50_total']) for mode in ('strict', 'lenient') for g in ('starts', 'adversarial')) + '.']
     L_ += ['', '## Grounding', '',
-           'Content words (not function words) of the generated text found in the retrieved chunks. A trailing partial word counts when it is a prefix of a chunk word.', '',
+           'Content words (not function words) of the generated text found in the retrieved chunks. Strict counts whole words only; lenient also counts a trailing partial word that is a prefix of a chunk word.', '',
            '| mode | group | greedy words | greedy rate | candidate words | candidate rate |', '|---|---|---|---|---|---|']
     for mode in ('strict', 'lenient'):
         for g in ('starts', 'adversarial'):
             a = m[mode][g]
             gg, gc = a['grounding_greedy'], a['grounding_candidates']
             L_.append('| %s | %s | %d | %s | %d | %s |' % (mode, g, gg['content_words'], gg['rate'], gc['content_words'], gc['rate']))
+    L_ += ['', 'Mid-word stops (strict; greedy pick leaves a non-empty partial word that is not a grounding word; must be 0): ' + ', '.join(
+        '%s %d' % (g, m['strict'][g]['midword_stops']) for g in ('starts', 'adversarial')) + '.']
     L_ += ['', '## Joined (mid-word) picks', '',
            'A pick is joined when its piece has no leading space or punctuation and continues a word (the hero shows it as a separate token).', '',
            '| mode | input | step | token | piece | text |', '|---|---|---|---|---|---|']

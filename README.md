@@ -11,7 +11,7 @@ A single-page static portfolio built with Astro and TypeScript, using plain CSS 
 
 ## Prerequisites
 
-Node.js 20 or newer, with npm. `package.json` does not pin a version. The commands below were verified on Node 26.
+Node.js 22.23.4 or newer (required by Astro), with npm. `package.json` does not pin a version. The commands below were verified on Node 26. The `.ts` hero checks run directly with `node`, which needs a Node version that strips TypeScript types (22.18+ or newer).
 
 ## Run
 
@@ -129,5 +129,5 @@ The site is a static build and needs no adapter. The source is at github.com/the
    - Framework preset: Astro
    - Build command: `npm run build`
    - Build output directory: `dist`
-4. Under Settings, Variables and Secrets, add the environment variable `NODE_VERSION` with value `20` (or newer) for both Production and Preview.
+4. Under Settings, Variables and Secrets, add the environment variable `NODE_VERSION` with value `22` (or newer) for both Production and Preview.
 5. Save and deploy. Later pushes to the production branch redeploy automatically.

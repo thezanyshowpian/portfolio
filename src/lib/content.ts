@@ -16,13 +16,13 @@ export function getShell(): { user: string; host: string } { return { user: 'adn
 export async function getProjects(): Promise<Project[]> {
   const entries = await getCollection('projects');
   return entries
-    .map((e) => ({ slug: e.id, ...e.data }) as Project)
+    .map((e: { id: string; data: object }) => ({ slug: e.id, ...e.data }) as Project)
     .sort((a, b) => a.order - b.order);
 }
 
 export async function getBlogPosts(): Promise<BlogPost[]> {
   const entries = await getCollection('blog');
   return entries
-    .map((e) => ({ slug: e.id, ...e.data }) as BlogPost)
+    .map((e: { id: string; data: object }) => ({ slug: e.id, ...e.data }) as BlogPost)
     .sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
 }

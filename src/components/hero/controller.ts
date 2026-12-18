@@ -2,6 +2,7 @@
 import { DEFAULT_TOKENS, attnMatrix, maxN } from './model.ts';
 import { getPredictor, predictWithFallback, setPredictor } from './predictor.ts';
 import { precomputedPredictor } from '../../lm/precomputed.ts';
+import { cloudPredictor } from '../../lm/cloud.ts';
 import { svgHeight } from './layout.ts';
 import * as dg from './diagram.ts';
 import type { Handle } from './diagram.ts';
@@ -252,10 +253,21 @@ function main(): void {
     if (rm.matches) void staticFrame(inp.value, user);
     else void run(inp.value, user, first);
   };
+  const pc = precomputedPredictor();
+  const cp = cloudPredictor('/api/predict', pc, inp.defaultValue);
+  let installed = false;
+  const install = () => {
+    if (installed) return;
+    installed = true;
+    setPredictor(cp);
+    pc.prefetch();
+  };
   inp.addEventListener('keydown', e => {
     if (e.key !== 'Enter' || e.isComposing) return;
     inp.blur();
     unfocus();
+    install();
+    cp.arm(inp.value);
     go(true);
   });
   rm.addEventListener('change', () => go(false));
@@ -265,9 +277,7 @@ function main(): void {
   bt = G.labels.map(l => l.textContent ?? '');
   const start = () => {
     if (runId > 0) return;
-    const pc = precomputedPredictor();
-    setPredictor(pc);
-    pc.prefetch();
+    install();
     go(false, true);
   };
   const idle = () => (typeof requestIdleCallback === 'function' ? requestIdleCallback(start) : setTimeout(start, 200));

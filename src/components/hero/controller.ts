@@ -1,6 +1,7 @@
 // Hero run loop (spec 6.2, 6.4-6.9). DOM + timers.
 import { DEFAULT_TOKENS, attnMatrix, maxN } from './model.ts';
-import { getPredictor, predictWithFallback } from './predictor.ts';
+import { getPredictor, predictWithFallback, setPredictor } from './predictor.ts';
+import { precomputedPredictor } from '../../lm/precomputed.ts';
 import { svgHeight } from './layout.ts';
 import * as dg from './diagram.ts';
 import type { Handle } from './diagram.ts';
@@ -262,7 +263,13 @@ function main(): void {
   // index the SSR frame now so dial/hover work before the loop starts
   G = dg.adopt(svg, Array.from(svg.querySelectorAll('[data-g="tok"]'), e => e.textContent ?? ''));
   bt = G.labels.map(l => l.textContent ?? '');
-  const start = () => { if (runId > 0) return; go(false, true); };
+  const start = () => {
+    if (runId > 0) return;
+    const pc = precomputedPredictor();
+    setPredictor(pc);
+    pc.prefetch();
+    go(false, true);
+  };
   const idle = () => (typeof requestIdleCallback === 'function' ? requestIdleCallback(start) : setTimeout(start, 200));
   if (document.readyState === 'complete') idle();
   else addEventListener('load', idle, { once: true });

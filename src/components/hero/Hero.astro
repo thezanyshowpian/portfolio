@@ -1,17 +1,33 @@
 ---
 import './hero.css';
 import { getProfile } from '../../lib/content';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { DEFAULT_TOKENS, candidates, maxN, tokenize } from './model.ts';
-import { layout, svgHeight, toSvgString } from './layout.ts';
+import type { Cand } from './model.ts';
+import { ariaText, layout, svgHeight, toSvgString } from './layout.ts';
 import { GLOW_DEFS } from './diagram.ts';
 
 const profile = getProfile();
 const tokens = tokenize(profile.tagline);
 const base = tokens.length ? tokens : [...DEFAULT_TOKENS];
 const viewH = svgHeight(maxN(base));
-const frame = GLOW_DEFS + toSvgString(layout(base).nodes);
-const top = candidates(base)[0];
-const aria = `Transformer diagram for "${base.join(' ')}". Most likely next token: "${top[0]}" (${(top[1] * 100).toFixed(1)}%).`;
+// Idle frame: step 0 of the precomputed default when it matches this tagline; otherwise the scripted model.
+let idle: Cand[] = candidates(base);
+try {
+  const f = JSON.parse(readFileSync(join(process.cwd(), 'public/lm/default-tagline.json'), 'utf8'));
+  const s0 = f?.steps?.[0];
+  const ctx: unknown = s0?.context;
+  const cs: Cand[] = Array.isArray(s0?.cands) ? s0.cands.map((c: { token: string; p: number }): Cand => [c.token, c.p]) : [];
+  const same = Array.isArray(ctx) && ctx.length === tokens.length && tokens.every((t, i) => ctx[i] === t);
+  const valid = cs.length > 0 && cs.every((c) => typeof c[0] === 'string' && c[0] && Number.isFinite(c[1]) && c[1] >= 0)
+    && cs.reduce((a, c) => a + c[1], 0) <= 1 + 1e-6;
+  if (f?.version === 1 && f.tagline === profile.tagline && tokens.length && same && valid) idle = cs.slice(0, 9);
+} catch {
+  /* keep scripted */
+}
+const frame = GLOW_DEFS + toSvgString(layout(base, idle).nodes);
+const aria = ariaText(base, idle);
 const ticks = [0, 1, 2, 3].map((k) => {
   const a = ((-135 + k * 90) * Math.PI) / 180;
   return { k, x: +(29 + 25 * Math.sin(a)).toFixed(2), y: +(29 - 25 * Math.cos(a) + 3).toFixed(2) };

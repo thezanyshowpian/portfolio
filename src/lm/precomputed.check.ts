@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { precomputedPredictor } from './precomputed.ts';
+import { tokenize } from '../components/hero/model.ts';
 
 const cand = (token: string, id: number, p: number) => ({ token, piece: ' ' + token, id, p, pRaw: p, joined: false });
 const file = {
@@ -46,4 +48,15 @@ mock(ok(null));
 assert.deepEqual(await precomputedPredictor().predictNext(base), []);
 
 globalThis.fetch = real;
+
+// consistency of the REAL shipped file with the profile (cwd = site root)
+const rf = JSON.parse(readFileSync('public/lm/default-tagline.json', 'utf8'));
+const prof = JSON.parse(readFileSync('src/content/profile/profile.json', 'utf8'));
+assert.equal(rf.tagline, prof.tagline, 'default-tagline.json tagline matches profile');
+assert.deepEqual(rf.steps[0].context, tokenize(prof.tagline), 'steps[0].context === tokenize(tagline)');
+for (const [i, s] of rf.steps.entries()) {
+  const sum = s.cands.reduce((a: number, c: { p: number }) => a + c.p, 0);
+  assert.ok(sum <= 1 + 1e-6, `step ${i} sum p ${sum} <= 1`);
+}
+
 console.log('precomputed.check ok');

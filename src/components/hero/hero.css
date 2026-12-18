@@ -42,8 +42,8 @@
 #hero .blk.on{filter:var(--glow-filter)}
 #hero .bar{transform-box:fill-box;transform-origin:left center;transform:scaleX(0);transition:transform .8s cubic-bezier(.2,.8,.2,1)}
 #hero .cand{transition:fill .3s,opacity .3s}
-#hero #tf .cand.idle{opacity:.45}
-#hero #tf .bar.idle{opacity:.3}
+#hero #tf .cand.idle,#hero #tf .olab{opacity:.45}
+#hero #tf .bar.idle,#hero #tf .obar{opacity:.3}
 #hero #tf .cand.pick{fill:var(--trace);font-weight:600}
 #hero .foot{display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:10px;flex-wrap:wrap}
 #hero #sent{font-family:var(--mono);font-size:clamp(16px,2vw,22px);color:var(--text-2);min-height:30px}

@@ -23,6 +23,7 @@ export function precomputedPredictor(url = '/lm/default-tagline.json'): { predic
       const steps = await load();
       const s = steps.find(e => Array.isArray(e?.context) && e.context.length === tokens.length && e.context.every((t, i) => t === tokens[i]));
       if (!s || !Array.isArray(s.cands)) return [];
+      // p is the true (masked, un-renormalised) probability; the hero shows the remainder as "other".
       return s.cands.map(c => ({ token: c.token, id: c.id, p: c.p }));
     },
   };

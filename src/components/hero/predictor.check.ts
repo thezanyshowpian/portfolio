@@ -9,12 +9,14 @@ let r = await predictWithFallback(T);
 assert.equal(r.source, 'scripted');
 assert.deepEqual(r.c, candidates(T));
 
-const many = Array.from({ length: 12 }, (_, i) => ({ token: 't' + i, id: i, p: (i % 5) + 1 }));
+const many = Array.from({ length: 12 }, (_, i) => ({ token: 't' + i, id: i, p: ((i % 5) + 1) / 100 }));
 setPredictor({ predictNext: async () => many });
 r = await predictWithFallback(T);
 assert.equal(r.source, 'hook');
 assert.ok(r.c.length <= 9);
-assert.ok(Math.abs(r.c.reduce((a, b) => a + b[1], 0) - 1) < 1e-9);
+const top9 = [...many].sort((a, b) => b.p - a.p).slice(0, 9);
+assert.deepEqual(r.c, top9.map(e => [e.token, e.p]));
+assert.ok(r.c.reduce((a, b) => a + b[1], 0) < 1);
 assert.ok(r.c.every((e, i) => i === 0 || r.c[i - 1][1] >= e[1]));
 assert.equal(getPredictor().tokenize, scripted.tokenize);
 
@@ -32,6 +34,7 @@ const bad: Record<string, () => Promise<unknown>> = {
   nan: async () => [{ token: 'a', id: 1, p: NaN }],
   neg: async () => [{ token: 'a', id: 1, p: -1 }],
   notarray: async () => ({}),
+  over: async () => [{ token: 'a', id: 1, p: 0.7 }, { token: 'b', id: 2, p: 0.4 }],
   notoken: async () => [{ token: '', id: 1, p: 1 }],
 };
 for (const [k, f] of Object.entries(bad)) {
@@ -40,6 +43,11 @@ for (const [k, f] of Object.entries(bad)) {
   assert.equal(r.source, 'scripted', k);
   assert.deepEqual(r.c, candidates(T), k);
 }
+
+setPredictor({ predictNext: async () => [{ token: 'a', id: 1, p: 0.6 }, { token: 'b', id: 2, p: 0.4 + 5e-7 }] });
+r = await predictWithFallback(T, 50);
+assert.equal(r.source, 'hook', 'sum within tolerance');
+assert.deepEqual(r.c.map(e => e[1]), [0.6, 0.4 + 5e-7]);
 
 setPredictor(null);
 assert.equal(getPredictor(), scripted);

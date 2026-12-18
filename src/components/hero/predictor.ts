@@ -33,9 +33,11 @@ function normalise(out: unknown): Cand[] | null {
     list.push({ token: tk, p });
   }
   const top = list.sort((a, b) => b.p - a.p).slice(0, 9);
+  if (list.reduce((a, b) => a + b.p, 0) > 1 + 1e-6) return null;
+  // True probabilities are kept as given (no renormalising); an over-full distribution (sum over all entries) is invalid.
   const sum = top.reduce((a, b) => a + b.p, 0);
   if (!(sum > 0)) return null;
-  return top.map((e): Cand => [e.token, e.p / sum]);
+  return top.map((e): Cand => [e.token, e.p]);
 }
 
 export async function predictWithFallback(tokens: string[], timeoutMs = 1500): Promise<{ c: Cand[]; source: 'hook' | 'scripted' }> {

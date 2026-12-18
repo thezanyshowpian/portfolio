@@ -1,0 +1,20 @@
+# Cloudflare Pages configuration for the portfolio.
+name = "portfolio"
+# Fixes the Workers runtime behaviour the functions run against.
+compatibility_date = "2026-12-01"
+# Static site output served by Pages.
+pages_build_output_dir = "dist"
+
+# Workers AI binding, exposed to functions as env.AI.
+[ai]
+binding = "AI"
+
+[vars]
+# Kill switch. "1" = on; anything else makes /api/predict answer 503 and the hero falls back to scripted.
+PREDICT_ENABLED = "1"
+# Maximum model calls per UTC day (per data centre, approximate).
+DAILY_CAP = "1200"
+# Timeout for the Workers AI call, in milliseconds.
+UPSTREAM_TIMEOUT_MS = "4000"
+# Extra allowed origins, comma separated. Same-origin requests are always allowed.
+ALLOWED_ORIGINS = ""

@@ -30,9 +30,64 @@ npm run test:e2e                   # Playwright; builds and serves the site on p
 npm run test:lh                    # Lighthouse (performance, accessibility, best practices)
 node src/components/hero/model.check.ts       # transformer model against golden cases
 node src/components/hero/predictor.check.ts   # next-token predictor check
+npm run check:lm                   # all language-model checks (core, precomputed, predict, cloud, hero)
+npm run functions:build            # compile functions/ with wrangler to check they build
 ```
 
 `npm run test:e2e` accepts Playwright flags after `--`, for example `npx playwright test --grep @hero` to run only the hero tests.
+
+## Deploy (Cloudflare Pages + Workers AI)
+
+### What runs where
+
+- The static site is served from `dist/`.
+- `functions/api/predict.ts` is a Pages Function. Custom hero taglines call it; the default tagline never does.
+- Model: `@cf/google/gemma-4-26b-a4b-it`, thinking off, JSON mode.
+
+### Human steps (agents never do these)
+
+1. `npx wrangler login`
+2. Create the Pages project: in the dashboard, connect the GitHub repo with build command `npm run build` and output directory `dist`. Or run `npx wrangler pages deploy dist`.
+3. AI binding: `wrangler.toml` has `[ai] binding = "AI"`, but Cloudflare's docs conflict on whether Pages reads it. Also add it in the dashboard: Pages project > Settings > Bindings > Add > Workers AI, variable name `AI` (Production and Preview).
+4. If the toml is not used, set the variables below in the dashboard too.
+
+### Local dev
+
+```bash
+npm run build && npx wrangler pages dev dist --ai=AI
+```
+
+This calls Workers AI on your real account even locally and uses (bills) neurons. Without `--ai` the endpoint answers 503 disabled.
+
+### Variables
+
+| Variable | Meaning |
+| --- | --- |
+| `PREDICT_ENABLED` | Kill switch. `"1"` is on; anything else returns 503 and the hero falls back to scripted. |
+| `DAILY_CAP` | Model calls per UTC day (1200). |
+| `UPSTREAM_TIMEOUT_MS` | Timeout for the model call (4000). |
+| `ALLOWED_ORIGINS` | Extra allowed origins. Same-origin is always allowed. |
+
+### Cost
+
+- The free allocation is 10,000 neurons per day, resetting at 00:00 UTC.
+- `gemma-4-26b-a4b-it` costs 9,091 neurons per million input tokens and 27,273 per million output tokens.
+- One call is about 620 input tokens worst case and at most 96 output tokens: about 6 to 7 neurons typical, 8.3 worst case.
+- `DAILY_CAP` of 1200 keeps typical use near 8,200 neurons.
+- Each custom tagline costs at most 3 calls (the browser memoises), so about 400 custom taglines a day.
+- Repeat requests are served from the Cache API for 24 hours and cost nothing.
+
+### Keep the account on the Workers Free plan
+
+On Free, Workers AI stops with an error (code 3036) after 10,000 neurons and the function answers 429 until midnight UTC. On Workers Paid, usage bills at $0.011 per 1,000 neurons instead, and the in-function cap (per data centre, approximate) is then the only guard.
+
+### Rate limit
+
+Add one WAF rate-limiting rule in the dashboard (Security > WAF > Rate limiting rules): match URI path equals `/api/predict`, count by IP, for example 10 requests per 10 seconds, action Block for 10 seconds. This needs the site on a custom domain in a Cloudflare zone; it is not possible on `*.pages.dev`. The Free plan allows one such rule.
+
+### Check usage
+
+Dashboard > AI > Workers AI analytics (neurons per day).
 
 ## Project structure
 
@@ -131,3 +186,4 @@ The site is a static build and needs no adapter. The source is at github.com/the
    - Build output directory: `dist`
 4. Under Settings, Variables and Secrets, add the environment variable `NODE_VERSION` with value `22` (or newer) for both Production and Preview.
 5. Save and deploy. Later pushes to the production branch redeploy automatically.
+6. Pages also picks up `functions/` (the `/api/predict` endpoint for custom hero taglines). Add the Workers AI binding and variables as described in "Deploy (Cloudflare Pages + Workers AI)" above; without the binding the endpoint answers 503 and the hero uses its scripted fallback.

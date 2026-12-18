@@ -33,8 +33,9 @@ python3 -I scripts/lm/gen_fixtures.py && node src/lm/core.check.ts && python3 -I
 ```
 
 ## Default tagline
-`I built a virtual` (profile.json) retrieves the CVM++ chunk and decodes greedily to `I built a virtual machine and compiler`
-(first step: machine 0.96). `precompute.py` output is byte-identical across reruns.
+`I built a VM and` (profile.json; every word is in the corpus) retrieves the CVM++ chunk and decodes greedily to
+`I built a VM and compiler from scratch` (first step: compiler 0.445, bytecode 0.299, a 0.166). `precompute.py` output
+is byte-identical across reruns.
 
 ## Latest eval (strict vs lenient)
 Apple M4 (arm64), 4 threads, torch 2.16.0, transformers 5.27.1, fp32 CPU, 3 steps, top-9 candidates.

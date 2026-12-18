@@ -53,3 +53,14 @@ Set: 15 normal starts, 34 adversarial inputs (kept outside the repo).
 
 Latency (CPU fp32, median / p95 ms, ~347 prompt tokens): model forward 271 / 302 (strict), mask 316 / 367 (strict),
 TS sanitise+retrieve about 0.003 / 0.009 ms per input.
+
+## Live eval
+`scripts/lm/live-eval.ts` scores `/api/predict` quality (Node 22+, no deps). Exactly one mode:
+- `--live [--url U] [--max-calls 20] [--delay-ms 2000]`: POSTs each tagline of `--set` with an Origin header; stops at the first 429/503/non-JSON answer.
+- `--replay raw.json`: in-process `handlePredict` with a mocked AI returning the raw word lists (no network); `--compare saved.json` prints "matches baseline: n/N".
+- `--from saved.json`: re-scores saved responses, no calls.
+- `--selftest`: live mode against a local 127.0.0.1 stub (max-calls, Origin, 503 stop).
+
+`node --experimental-strip-types scripts/lm/live-eval.ts --from baseline-live.json --out <dir> --label baseline-live`
+writes `<dir>/<label>.json` and `.md` (summary + per-tagline table with a blank "quality (top-3)" column).
+`kept` is the number of leading model words, found by re-running `fallbackWords`; `null` means "code mismatch" (the response came from different code).

@@ -1,1 +1,50 @@
-<section id="hero"></section>
+---
+import './hero.css';
+import { getProfile } from '../../lib/content';
+import { DEFAULT_TOKENS, candidates, maxN, tokenize } from './model.ts';
+import { layout, svgHeight, toSvgString } from './layout.ts';
+import { GLOW_DEFS } from './diagram.ts';
+
+const profile = getProfile();
+const tokens = tokenize(profile.tagline);
+const base = tokens.length ? tokens : [...DEFAULT_TOKENS];
+const viewH = svgHeight(maxN(base));
+const frame = GLOW_DEFS + toSvgString(layout(base).nodes);
+const top = candidates(base)[0];
+const aria = `Transformer diagram for "${base.join(' ')}". Most likely next token: "${top[0]}" (${(top[1] * 100).toFixed(1)}%).`;
+const ticks = [0, 1, 2, 3].map((k) => {
+  const a = ((-135 + k * 90) * Math.PI) / 180;
+  return { k, x: +(29 + 25 * Math.sin(a)).toFixed(2), y: +(29 - 25 * Math.cos(a) + 3).toFixed(2) };
+});
+---
+<header id="hero" data-hero>
+  <h1>{profile.name}</h1>
+  <p class="sub">{profile.subtitle}</p>
+  <div class="model">
+    <div class="tagrow">
+      <span class="cmt" aria-hidden="true">&gt;&gt;&gt;</span>
+      <input id="inp" class="tagline" value={profile.tagline} maxlength="40" spellcheck="false" autocomplete="off" aria-label="Tagline fed to the transformer below; edit it and press Enter" />
+    </div>
+    <div class="scroller">
+      <svg id="tf" role="group" aria-roledescription="transformer diagram" aria-label={aria} viewBox={`0 0 1240 ${viewH}`} set:html={frame}></svg>
+    </div>
+    <div class="foot">
+      <div id="sent" aria-hidden="true">{base.join(' ')}<span class="caret"></span></div>
+      <div class="ctrls">
+        <button class="ghost" id="hpause" type="button" aria-pressed="false">pause</button>
+        <div class="dialw">
+          <svg id="dial" viewBox="0 0 58 58" role="slider" tabindex="0" aria-label="attention head" aria-valuemin="1" aria-valuemax="4" aria-valuenow="1" aria-valuetext="head 1 of 4">
+            <circle class="knob" cx="29" cy="29" r="17"></circle>
+            <line class="ptr" x1="29" y1="29" x2="29" y2="16" style="transform:rotate(-135deg)"></line>
+            {ticks.map((t) => <text class={t.k === 0 ? 'tick on' : 'tick'} data-h={t.k} x={t.x} y={t.y} text-anchor="middle">{t.k + 1}</text>)}
+          </svg>
+          <span id="hlab" aria-hidden="true">head 1</span>
+        </div>
+      </div>
+    </div>
+    <p id="hlive" class="sr-only" aria-live="polite"></p>
+  </div>
+</header>
+<script>
+  import './controller.ts';
+</script>

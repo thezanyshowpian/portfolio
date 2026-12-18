@@ -1,1 +1,52 @@
-<section id="fit"></section>
+---
+---
+<svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+  <defs>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="2.6" result="b"></feGaussianBlur>
+      <feMerge>
+        <feMergeNode in="b"></feMergeNode>
+        <feMergeNode in="SourceGraphic"></feMergeNode>
+      </feMerge>
+    </filter>
+  </defs>
+</svg>
+<svg id="fit" aria-hidden="true">
+  <path class="truth" id="truth" d=""></path>
+  <path class="band" id="band" d=""></path>
+  <g id="pts"></g>
+  <path class="curve" id="curve" d=""></path>
+</svg>
+<div id="mlp" aria-hidden="true">
+  <div id="mlpInfo">
+    <div id="mlpT" class="t"></div>
+    <div id="mlpC"></div>
+  </div>
+  <svg id="mlpS" viewBox="0 0 240 110"></svg>
+</div>
+
+<style is:global>
+  #fit{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none;opacity:0}
+  #fit .pt{fill:var(--pt)}
+  #fit .band{transition:opacity .25s;fill:var(--trace);fill-opacity:.10}
+  #fit .curve{fill:none;stroke:var(--trace);stroke-width:2.5;filter:var(--glow-drop)}
+  #fit .truth{fill:none;stroke:var(--muted);stroke-width:1;stroke-dasharray:3 5}
+  #mlp{position:fixed;left:18px;bottom:18px;z-index:2;width:240px;font-family:var(--mono);font-size:11px;color:var(--muted);opacity:0;transition:opacity .4s;cursor:help}
+  #mlpInfo{position:absolute;left:0;bottom:118px;background:var(--panel);border:1px solid var(--grid);border-radius:8px;padding:8px 10px;white-space:nowrap;opacity:0;transition:opacity .2s;pointer-events:none}
+  #mlpInfo.show{opacity:1}
+  #mlp .t{color:var(--trace);margin-bottom:2px}
+  #mlp svg{display:block;width:100%;height:110px}
+  #mlp line{stroke:var(--trace);stroke-opacity:.25}
+  #mlp circle{fill:var(--bg);stroke:var(--trace);stroke-width:1.3;filter:var(--glow-filter)}
+  :root[data-theme="light"] #fit .curve{stroke-width:2.8;filter:none}
+  :root[data-theme="light"] #fit .band{fill-opacity:.14}
+  :root[data-theme="light"] #mlp circle{filter:none}
+  @media (max-width:980px){#mlp{display:none}}
+  @media (max-width:760px){#mlp{width:200px}}
+  @media (prefers-reduced-motion:reduce){#mlp,#fit .band,#mlpInfo{transition:none}}
+</style>
+
+<script>
+  import { initFit } from './render';
+  initFit();
+</script>

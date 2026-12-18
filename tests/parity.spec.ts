@@ -164,6 +164,7 @@ test.describe('hero @hero', () => {
   });
 
   test('custom tagline on Enter re-runs and announces', async ({ page }) => {
+    test.setTimeout(60000); // spec 6.6/D7: announce after 3rd appended token (~37 s)
     await page.goto('/');
     const inp = page.locator('#inp');
     await expect(inp).toHaveValue(profile.tagline);
@@ -174,7 +175,7 @@ test.describe('hero @hero', () => {
     await expect(inp).not.toBeFocused();
     await expect(page.locator('#tf')).not.toHaveAttribute('aria-label', before!, { timeout: 5000 });
     await expect(page.locator('#tf')).toHaveAttribute('aria-label', /hello/i);
-    await expect(page.locator('#hlive')).toContainText('Model continues', { timeout: 15000 });
+    await expect(page.locator('#hlive')).toContainText('Model continues', { timeout: 45000 });
   });
 
   test('dial keyboard', async ({ page }) => {

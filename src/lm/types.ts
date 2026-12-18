@@ -24,10 +24,10 @@ export type Sanitised = { ok: true; text: string } | { ok: false; reason: 'empty
 /** Grounding automaton state: null = boundary required (right after user text); string = current partial word. */
 export type GState = string | null;
 
-export type Cand = { token: string; piece: string; id: number; p: number; pRaw: number; joined: boolean };
+export type Cand = { token: string; piece: string; id: number; p: number; pRaw: number; joined: boolean; pModel?: number; biased?: boolean };
 export type PrecomputedFile = {
   version: 1; model: 'Qwen/Qwen2.5-0.5B'; revision: string; dtype: 'float32'; mode: 'strict';
   tagline: string; prompt: string; retrieved: string[];
-  steps: { context: string[]; allowedMass: number; cands: Cand[] }[];
+  steps: { context: string[]; allowedMass: number; cands: Cand[]; bias?: { token: string; pModel: number; rankRaw: number; rankMasked: number; dropped: number } | null }[];
   text: string;
 };

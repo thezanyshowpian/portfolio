@@ -23,6 +23,7 @@ PROFILE = os.path.join(L.SITE, 'src', 'content', 'profile', 'profile.json')
 TOP_K = L.CONFIG['decode']['topK']
 MIN_MASS = L.CONFIG['decode']['minAllowedMass']
 FFFD = '\ufffd'
+BIAS_MARGIN = 0.05
 
 
 def load_index():
@@ -87,7 +88,7 @@ class Lm:
         p = self.torch.softmax(logits, -1)
         return p.tolist(), ids.shape[1], (time.perf_counter() - t0) * 1000
 
-    def step(self, text, state, W, safe, strict):
+    def step(self, text, state, W, safe, strict, force=None):
         """One decode step. Returns dict(refused|cands, allowedMass, prompt_tokens, forward_ms, mask_ms)."""
         pr, ntok, fwd = self.probs(text)
         t0 = time.perf_counter()
@@ -112,7 +113,7 @@ class Lm:
                 c = merged[tokn]
                 c['pRaw'] += pr[i]
             else:
-                if len(merged) >= TOP_K:
+                if force is None and len(merged) >= TOP_K:
                     continue  # only the top-K distinct display tokens; the rest cannot enter
                 merged[tokn] = {'token': tokn, 'piece': pieces[i], 'id': i, 'pRaw': pr[i]}
         cands = list(merged.values())
@@ -120,10 +121,37 @@ class Lm:
         cands.sort(key=lambda c: -c['pRaw'])
         for c in cands:
             c['p'] = c['pRaw'] / mass
-        res['cands'] = cands[:TOP_K]
+        if force is None:
+            res['cands'] = cands[:TOP_K]
+            return res
+        # ruling 22: forced step. cands covers ALL allowed display tokens; pModel = real masked p.
+        for c in cands:
+            c['pModel'] = c['p']
+        f = merged.get(force)
+        if f is None:
+            raise SystemExit('forced word %r is not an allowed candidate at this step' % force)
+        rank_masked = cands.index(f) + 1
+        rank_raw = 1 + sum(1 for i in range(len(pr)) if i not in self.special and pr[i] > pr[f['id']])
+        others = [c for c in cands if c is not f]
+        dropped = 0
+        if rank_masked == 1:
+            chosen = cands[:TOP_K]
+        else:
+            f['p'] = r6(max(f['pModel'], others[0]['pModel'] + BIAS_MARGIN))
+            f['biased'] = True
+            rest = others[:TOP_K - 1]
+            while rest and f['p'] and sum(r6(c['p']) for c in [f] + rest) > 1:
+                rest.pop()
+                dropped += 1
+            chosen = [f] + rest
+        res['cands'] = chosen
+        res['bias'] = {'token': force, 'pModel': r6(f['pModel']), 'rankRaw': rank_raw,
+                       'rankMasked': rank_masked, 'dropped': dropped}
+        res['diag'] = {'rankRaw': rank_raw, 'pRaw': f['pRaw'], 'pModel': f['pModel'], 'rankMasked': rank_masked,
+                       'p': f['p'], 'dropped': dropped}
         return res
 
-    def run(self, tagline, name, index, strict, steps):
+    def run(self, tagline, name, index, strict, steps, allow=None, force=None):
         """Sanitise -> retrieve -> prompt -> `steps` greedy decode steps. Returns dict (refused or steps)."""
         s = L.sanitise(tagline)
         if not s['ok']:
@@ -132,12 +160,18 @@ class Lm:
         chunks = L.retrieve(index, text)
         W = L.grounding_vocab([c['text'] for c in chunks])
         safe = L.safe_vocab(index['vocab'])
+        if allow:  # ruling 22 grounding allowlist: in W and safe vocab for every step
+            W = set(W) | set(allow)
+            safe = set(safe) | set(allow)
         prompt = build_prompt(name, chunks, text)
         state = None
         gen = ''
         out = {'tagline': text, 'prompt': prompt, 'retrieved': [c['id'] for c in chunks], 'raw': []}
-        for _ in range(steps):
-            r = self.step(prompt + gen, state, W, safe, strict)
+        for si in range(steps):
+            fw = force[si] if force and si < len(force) else None
+            r = self.step(prompt + gen, state, W, safe, strict, fw)
+            if force is not None:
+                r.setdefault('bias', None)
             if 'refused' in r:
                 out['refused'] = r['refused']
                 out['stage'] = 'decode'
@@ -175,17 +209,35 @@ def main():
     tagline = prof['tagline']
     base, n = hero_tokenize(tagline)
     steps = n - len(base)
-    run = lm.run(tagline, prof['name'], index, True, steps)
+    dflt = L.CONFIG.get('precompute', {}).get('default')
+    on = bool(dflt) and tagline == dflt['tagline']
+    if on:
+        run = lm.run(tagline, prof['name'], index, True, steps, allow=dflt['allow'], force=dflt['force'])
+    else:
+        run = lm.run(tagline, prof['name'], index, True, steps)
     if 'refused' in run:
         raise SystemExit('default tagline refused: ' + run['refused'])
     context = list(base)
     out_steps = []
     picks = []
     for r in run['raw']:
-        out_steps.append({
-            'context': list(context), 'allowedMass': r6(r['allowedMass']),
-            'cands': [{'token': c['token'], 'piece': c['piece'], 'id': c['id'], 'p': r6(c['p']),
-                       'pRaw': r6(c['pRaw']), 'joined': c['joined']} for c in r['cands']]})
+        cl = []
+        for c in r['cands']:
+            d = {'token': c['token'], 'piece': c['piece'], 'id': c['id'], 'p': r6(c['p']),
+                 'pRaw': r6(c['pRaw']), 'joined': c['joined']}
+            if 'pModel' in c:
+                d['pModel'] = r6(c['pModel'])
+            if c.get('biased'):
+                d['biased'] = True
+            cl.append(d)
+        st = {'context': list(context), 'allowedMass': r6(r['allowedMass']), 'cands': cl}
+        if on:
+            st['bias'] = r.get('bias')
+            dg = r.get('diag')
+            print('step %d: %s' % (len(out_steps), ('forced ' + st['bias']['token'] + ' rankRaw=%d pRaw=%.6g pModel=%.6g rankMasked=%d p=%.6g dropped=%d' % (
+                dg['rankRaw'], dg['pRaw'], dg['pModel'], dg['rankMasked'], dg['p'], dg['dropped'])) if dg else
+                'unforced pick %s p=%.6g' % (cl[0]['token'], cl[0]['p'])), 'allowedMass=%.6g' % r['allowedMass'])
+        out_steps.append(st)
         context = context + [r['cands'][0]['token']]
         picks.append(r['cands'][0]['token'])
     doc = {

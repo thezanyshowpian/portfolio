@@ -33,9 +33,12 @@ python3 -I scripts/lm/gen_fixtures.py && node src/lm/core.check.ts && python3 -I
 ```
 
 ## Default tagline
-`I built a VM and` (profile.json; every word is in the corpus) retrieves the CVM++ chunk and decodes greedily to
-`I built a VM and compiler from scratch` (first step: compiler 0.445, bytecode 0.299, a 0.166). `precompute.py` output
-is byte-identical across reruns.
+`I train models that` (profile.json; ruling 22) with `config.json` `precompute.default = {tagline, allow, force}`.
+When the profile tagline equals that tagline, `precompute.py` adds `allow` ("learn", "fast") to the grounding and safe
+vocab and forces them as the step 1 and 2 picks: the forced word gets `p = max(pModel, top other pModel + 0.05)`,
+`biased: true`, and a per-step `bias` record; every other candidate keeps its real masked probability (`pModel` is the
+unbiased value). Step 3 is the real greedy pick, giving `I train models that learn fast and`. Any other tagline runs
+unbiased and eval.py is unaffected. `precompute.py` output is byte-identical across reruns.
 
 ## Latest eval (strict vs lenient)
 Apple M4 (arm64), 4 threads, torch 2.16.0, transformers 5.27.1, fp32 CPU, 3 steps, top-9 candidates.

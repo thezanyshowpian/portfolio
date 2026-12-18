@@ -1,0 +1,274 @@
+// Hero run loop (spec 6.2, 6.4-6.9). DOM + timers.
+import { DEFAULT_TOKENS, attnMatrix, candidates, maxN, tokenize } from './model.ts';
+import { svgHeight } from './layout.ts';
+import * as dg from './diagram.ts';
+import type { Handle } from './diagram.ts';
+
+const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms));
+const byId = <T extends Element>(id: string) => document.getElementById(id) as unknown as T;
+
+function main(): void {
+  const hero = byId<HTMLElement>('hero');
+  const svg = byId<SVGSVGElement>('tf');
+  const inp = byId<HTMLInputElement>('inp');
+  const sent = byId<HTMLElement>('sent');
+  const hlive = byId<HTMLElement>('hlive');
+  const hpause = byId<HTMLButtonElement>('hpause');
+  const dial = byId<SVGSVGElement>('dial');
+  const hlab = byId<HTMLElement>('hlab');
+  if (!hero || !svg || !inp || !sent || !hlive || !hpause || !dial || !hlab) return;
+
+  const rm = matchMedia('(prefers-reduced-motion: reduce)');
+  const src = { hover: false, user: false, offscreen: false, hidden: document.hidden };
+  const paused = () => src.hover || src.user || src.offscreen || src.hidden;
+  const syncPaused = () => {
+    const p = src.user || src.offscreen || src.hidden;
+    svg.classList.toggle('paused', p);
+    sent.classList.toggle('paused', p);
+  };
+
+  let G: Handle = dg.adopt(svg, []);
+  let head = 0, runId = 0, hovered = -1, lastTouch = 0;
+  let base: string[] = [], toks: string[] = [], bt: string[] = [];
+
+  // sentence (D3: DOM nodes only)
+  const renderSent = () => {
+    const gen = toks.slice(base.length);
+    const nodes: (Node | string)[] = [base.join(' ')];
+    if (gen.length) {
+      const g = document.createElement('span');
+      g.className = 'gen';
+      g.textContent = gen.join(' ');
+      nodes.push(' ', g);
+    }
+    const caret = document.createElement('span');
+    caret.className = 'caret';
+    nodes.push(caret);
+    sent.replaceChildren(...nodes);
+  };
+
+  // freeze (6.4)
+  const focus = (i: number) => {
+    hovered = i;
+    src.hover = true;
+    dg.focusTok(svg, G, bt, i, head);
+  };
+  const unfocus = () => {
+    hovered = -1;
+    src.hover = false;
+    dg.unfocus(svg);
+  };
+  const labelIdx = (t: EventTarget | null): number => {
+    const e = t instanceof Element ? t : null;
+    return e && e.getAttribute('data-g') === 'tok' && svg.contains(e) ? Number(e.getAttribute('data-row')) : -1;
+  };
+  const rove = (i: number) => G.labels.forEach((l, k) => l.setAttribute('tabindex', k === i ? '0' : '-1'));
+
+  svg.addEventListener('mouseover', e => {
+    if (Date.now() - lastTouch < 600) return;
+    const i = labelIdx(e.target);
+    if (i >= 0 && i !== hovered) focus(i);
+  });
+  svg.addEventListener('mouseout', e => {
+    if (Date.now() - lastTouch < 600) return;
+    const i = labelIdx(e.target);
+    if (i >= 0 && labelIdx(e.relatedTarget) !== i && labelIdx(document.activeElement) !== i) unfocus();
+  });
+  svg.addEventListener('focusin', e => {
+    const i = labelIdx(e.target);
+    if (i >= 0) { rove(i); if (i !== hovered) focus(i); }
+  });
+  svg.addEventListener('focusout', e => {
+    if (labelIdx(e.target) >= 0 && labelIdx(e.relatedTarget) < 0) unfocus();
+  });
+  svg.addEventListener('keydown', e => {
+    const i = labelIdx(e.target);
+    if (i < 0) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const n = Math.max(0, Math.min(G.labels.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)));
+      (G.labels[n] as unknown as SVGElement).focus();
+    } else if (e.key === 'Escape') {
+      unfocus();
+      (e.target as SVGElement).blur();
+    }
+  });
+  document.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch') return;
+    lastTouch = Date.now();
+    const i = labelIdx(e.target);
+    if (i >= 0) { if (hovered === i) unfocus(); else focus(i); }
+    else if (hovered >= 0 && !svg.contains(e.target as Node)) unfocus();
+  });
+
+  // head dial (6.5)
+  const ptr = dial.querySelector<SVGElement>('.ptr');
+  const ticks = dial.querySelectorAll<SVGElement>('.tick');
+  const setHead = (h: number, show = true) => {
+    head = (h + 4) % 4;
+    hlab.textContent = `head ${head + 1}`;
+    if (ptr) ptr.style.transform = `rotate(${-135 + head * 90}deg)`;
+    ticks.forEach(t => t.classList.toggle('on', Number(t.dataset.h) === head));
+    dial.setAttribute('aria-valuenow', String(head + 1));
+    dial.setAttribute('aria-valuetext', `head ${head + 1} of 4`);
+    if (hovered >= 0) { const k = hovered; unfocus(); focus(k); }
+    if (show) dg.setDots(G, bt, head);
+  };
+  dial.addEventListener('click', e => {
+    const t = (e.target as Element).closest('[data-h]') as SVGElement | null;
+    setHead(t ? Number(t.dataset.h) : head + 1);
+  });
+  dial.addEventListener('keydown', e => {
+    const d: Record<string, number> = { ArrowRight: 1, ArrowUp: 1, PageUp: 1, ArrowLeft: -1, ArrowDown: -1, PageDown: -1 };
+    if (e.key in d) setHead(head + d[e.key]);
+    else if (e.key === 'Home') setHead(0);
+    else if (e.key === 'End') setHead(3);
+    else return;
+    e.preventDefault();
+  });
+
+  // pause sources (6.8)
+  hpause.addEventListener('click', () => {
+    src.user = !src.user;
+    hpause.setAttribute('aria-pressed', String(src.user));
+    hpause.textContent = src.user ? 'play' : 'pause';
+    syncPaused();
+  });
+  new IntersectionObserver(es => {
+    src.offscreen = !es[es.length - 1].isIntersecting;
+    syncPaused();
+  }, { threshold: 0 }).observe(hero);
+  document.addEventListener('visibilitychange', () => { src.hidden = document.hidden; syncPaused(); });
+
+  const prep = (text: string) => {
+    unfocus();
+    base = tokenize(text);
+    if (!base.length) base = [...DEFAULT_TOKENS];
+    toks = [...base];
+    renderSent();
+    const viewH = svgHeight(maxN(base));
+    svg.setAttribute('viewBox', `0 0 1240 ${viewH}`);
+    return viewH;
+  };
+
+  // reduced motion (6.9, D1): one completed frame, no loop
+  const staticFrame = (text: string, user: boolean) => {
+    ++runId;
+    const viewH = prep(text);
+    svg.style.opacity = '1';
+    G = dg.build(svg, base, head, viewH);
+    bt = [...base];
+    const c = candidates(bt);
+    dg.setAria(svg, bt, c);
+    setHead(head, false);
+    dg.setDots(G, bt, head);
+    dg.showLogits(G, c);
+    dg.growBars(G, c);
+    dg.pickTop(G);
+    toks = [...base, c[0][0]];
+    renderSent();
+    if (user) hlive.textContent = 'Model continues: ' + toks.join(' ');
+  };
+
+  // run loop (6.2)
+  async function run(text: string, user = false, first = false): Promise<void> {
+    const id = ++runId;
+    const alive = () => id === runId;
+    const W = async (ms: number) => {
+      await sleep(ms);
+      while (paused() && alive()) await sleep(80);
+      return alive();
+    };
+    const viewH = prep(text);
+    if (user) hlive.textContent = '';
+    const labels0 = Array.from(svg.querySelectorAll('[data-g="tok"]'), e => e.textContent);
+    let ssr = first && labels0.length === base.length && labels0.every((t, i) => t === base[i]);
+    let fp = first;
+    let announced = false;
+    while (alive()) {
+      if (toks.length >= maxN(base)) {
+        if (!await W(1200)) return;
+        toks = [...base];
+        renderSent();
+      }
+      if (!fp) {
+        dg.glow(G, []);
+        if (!await W(500)) return;
+        svg.style.opacity = '.35';
+        if (!await W(450)) return;
+      }
+      G = fp && ssr ? dg.adopt(svg, toks) : dg.build(svg, toks, head, viewH);
+      bt = [...toks];
+      const c = candidates(bt);
+      dg.setAria(svg, bt, c);
+      setHead(head, false);
+      dg.glow(G, []);
+      svg.style.opacity = '1';
+      const fade = !(fp && ssr);
+      const fresh = fp || toks.length === base.length ? G.labels : [G.labels[G.labels.length - 1]];
+      if (fade) fresh.forEach(e => { e.style.opacity = '0'; });
+      for (const e of fresh) {
+        if (!await W(90)) return;
+        if (fade) { e.style.transition = 'opacity .5s'; e.style.opacity = '1'; }
+      }
+      if (!await W(500)) return;
+      dg.glow(G, ['emb']);
+      if (!await W(1500)) return;
+      dg.glow(G, ['qkv', 'q', 'k', 'v']);
+      if (!await W(1600)) return;
+      dg.glow(G, ['q', 'k']);
+      const A = attnMatrix(bt, head);
+      for (let i = 0; i < G.rows; i++) {
+        A[i].forEach((w, j) => G.dots[i][j].setAttribute('fill-opacity', (.15 + w * .85).toFixed(2)));
+        dg.hlRow(svg, i, true);
+        if (!await W(420)) return;
+        dg.hlRow(svg, i, false);
+      }
+      if (!await W(400)) return;
+      dg.glow(G, ['v', 'out']);
+      if (!await W(1600)) return;
+      dg.glow(G, ['mlp']);
+      if (!await W(1400)) return;
+      dg.glow(G, []);
+      dg.showLogits(G, c);
+      if (!await W(40)) return;
+      dg.growBars(G, c);
+      if (!await W(1700)) return;
+      dg.pickTop(G);
+      if (!await W(1100)) return;
+      toks = [...toks, c[0][0]];
+      if (toks.length > 8) toks = toks.slice(-8);
+      renderSent();
+      if (user && !announced && toks.length >= maxN(base)) {
+        announced = true;
+        hlive.textContent = 'Model continues: ' + toks.join(' ');
+      }
+      fp = false;
+      ssr = false;
+    }
+  }
+
+  const go = (user: boolean, first = false) => {
+    if (rm.matches) staticFrame(inp.value, user);
+    else void run(inp.value, user, first);
+  };
+  inp.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || e.isComposing) return;
+    inp.blur();
+    unfocus();
+    go(true);
+  });
+  const applyRm = () => { hpause.hidden = rm.matches; };
+  applyRm();
+  rm.addEventListener('change', () => { applyRm(); go(false); });
+
+  // index the SSR frame now so dial/hover work before the loop starts
+  G = dg.adopt(svg, Array.from(svg.querySelectorAll('[data-g="tok"]'), e => e.textContent ?? ''));
+  bt = G.labels.map(l => l.textContent ?? '');
+  const start = () => go(false, true);
+  const idle = () => (typeof requestIdleCallback === 'function' ? requestIdleCallback(start) : setTimeout(start, 200));
+  if (document.readyState === 'complete') idle();
+  else addEventListener('load', idle, { once: true });
+}
+
+main();

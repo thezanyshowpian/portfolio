@@ -311,6 +311,27 @@ const TAG = 'I build things that';
   delete (globalThis as any).caches;
 }
 
+// ---- cap reached: cached answers still served; colo counter ahead of the isolate is respected
+{
+  __resetForTests();
+  const mk = (q: string) => ({ v: 1, tagline: q, picked: [] });
+  const cache = mkCache();
+  const ai = mkAi(chat(JSON.stringify(goodWords('I build things'))));
+  const env = mkEnv(ai, { DAILY_CAP: '3' });
+  const now = () => Date.UTC(2026, 11, 19, 12, 0, 0);
+  const waits: Promise<unknown>[] = [];
+  const ctx = { cache, now, waitUntil: (p: Promise<unknown>) => { waits.push(p); } };
+  eq((await call(req(mk('I build things')), env, ctx)).st, 200, 'pre-cap call');
+  await Promise.all(waits);
+  cache.store.set(`${O}/__predict/cap/2026-12-19`, '2'); // another isolate in this colo made a call
+  eq((await call(req(mk('I build models')), env, ctx)).st, 200, 'call 3 of 3');
+  await Promise.all(waits);
+  eq(cache.store.get(`${O}/__predict/cap/2026-12-19`), '3', 'counter = max(isolate, colo) + 1');
+  eq((await call(req(mk('I build agents')), env, ctx)).st, 429, 'cap reached');
+  eq((await call(req(mk('I build things')), env, ctx)).st, 200, 'cached answer served after cap');
+  eq(ai.calls.length, 2, 'no AI call after cap');
+}
+
 // ---- prompt sizes
 {
   const tags = ['I built a VM and', 'I build things that', ''];

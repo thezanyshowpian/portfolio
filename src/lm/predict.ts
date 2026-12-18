@@ -247,24 +247,7 @@ export async function handlePredict(req: Request, env: PredictEnv, ctx?: Handler
   if (!b.picked.every((p) => typeof p === 'string' && WORD_RE.test(p))) return err('bad_request');
   const picked = b.picked as string[];
 
-  // 5. daily cap
-  const t = now();
-  const day = utcDay(t);
-  const retryCap = { 'Retry-After': String(secsToMidnight(t)) };
-  if (latchUntil > t) return err('daily_cap', retryCap);
-  const capN = Number(env.DAILY_CAP);
-  const cap = Number.isFinite(capN) && env.DAILY_CAP !== undefined && env.DAILY_CAP !== '' ? capN : 1200;
   const cache = pickCache(ctx);
-  const capKey = `${own}/__predict/cap/${day}`;
-  if (iso.day !== day) iso = { day, n: 0 };
-  let count = iso.n;
-  if (cache) {
-    try {
-      const hit = await cache.match(capKey);
-      if (hit) count = Math.max(count, Number.parseInt(await hit.text(), 10) || 0);
-    } catch { /* isolate counter only */ }
-  }
-  if (count >= cap) return err('daily_cap', retryCap);
 
   // 6. sanitise, retrieve, validate picked
   const s = sanitise(b.tagline);
@@ -294,6 +277,24 @@ export async function handlePredict(req: Request, env: PredictEnv, ctx?: Handler
     } catch { /* miss */ }
   }
 
+  // 5. daily cap (after the response cache: cached answers cost nothing and keep serving)
+  const t = now();
+  const day = utcDay(t);
+  const retryCap = { 'Retry-After': String(secsToMidnight(t)) };
+  if (latchUntil > t) return err('daily_cap', retryCap);
+  const capN = Number(env.DAILY_CAP);
+  const cap = Number.isFinite(capN) && env.DAILY_CAP !== undefined && env.DAILY_CAP !== '' ? capN : 1200;
+  const capKey = `${own}/__predict/cap/${day}`;
+  if (iso.day !== day) iso = { day, n: 0 };
+  let count = iso.n;
+  if (cache) {
+    try {
+      const hit = await cache.match(capKey);
+      if (hit) count = Math.max(count, Number.parseInt(await hit.text(), 10) || 0);
+    } catch { /* isolate counter only */ }
+  }
+  if (count >= cap) return err('daily_cap', retryCap);
+
   // 8. model call
   const { system, user } = buildPrompt(s.text, picked, chunks);
   const tmN = Number(env.UPSTREAM_TIMEOUT_MS);
@@ -317,7 +318,7 @@ export async function handlePredict(req: Request, env: PredictEnv, ctx?: Handler
   } finally {
     if (timer !== undefined) clearTimeout(timer);
   }
-  iso.n += 1;
+  iso.n = Math.max(iso.n, count) + 1; // colo counter may be ahead of this isolate
   const wu = ctx?.waitUntil ? (p: Promise<unknown>) => ctx.waitUntil?.(p) : null;
   const defer = (p: Promise<unknown>) => { const q = p.catch(() => {}); if (wu) wu(q); return q; };
   if (cache) {

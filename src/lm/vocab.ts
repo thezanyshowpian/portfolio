@@ -20,14 +20,14 @@ const VERB_ING = w(`building designing training learning solving predicting codi
 const VERB_ED = w(`built designed trained learned solved predicted coded shipped traded optimized generated explored
   created written tested debugged deployed studied taught made developed improved turned found shared`);
 const NOUN_SG = w(`model system tool coder engineer builder developer quant student learner maker thinker hacker tinkerer
-  analyst researcher scientist designer programmer trader mechanic inventor creator problem signal market insight
+  analyst researcher scientist designer programmer trader mechanic inventor creator problem signal market insight focus goal value
   pattern program compiler engine machine robot network algorithm function project product prototype pipeline
   framework library language software code data research math maths physics science logic design machine mind idea
   story result skill craft game app website engine agent chatbot dataset feature metric loss gradient vector matrix
   tensor kernel sensor circuit gear motor turbine structure force energy motion fluid heat signal noise world future
   past habit hobby passion curiosity career journey path way team club lab course degree theory practice puzzle
   challenge solution answer question`);
-const NOUN_PL = w(`models systems tools coders engineers builders developers quants students learners makers thinkers
+const NOUN_PL = w(`things models systems tools coders engineers builders developers quants students learners makers thinkers
   hackers analysts researchers scientists designers programmers traders inventors creators problems signals markets
   insights patterns programs compilers engines machines robots networks algorithms functions projects products
   prototypes pipelines frameworks libraries languages ideas stories results skills games apps agents chatbots
@@ -41,7 +41,7 @@ const ADJ = w(`robust fast new deep curious daily real simple clean small large 
   other same different old young long short high low early live local global open free fun`);
 const ADV = w(`daily well fast slowly quickly carefully often always never together everyday nightly weekly again
   better faster deeper smarter simply clearly openly mostly mainly really truly quietly`);
-const MISC = w(`everything something nothing anything everyone someone people humans machines science tech technology
+const MISC = w(`ai ml everything something nothing anything everyone someone people humans machines science tech technology
   engineering mathematics statistics computing coffee music chess football cricket books papers puzzles
   ideas fun curiosity learning growth progress details basics scratch production practice theory reality`);
 

@@ -64,7 +64,7 @@ This calls Workers AI on your real account even locally and uses (bills) neurons
 | Variable | Meaning |
 | --- | --- |
 | `PREDICT_ENABLED` | Kill switch. `"1"` is on; anything else returns 503 and the hero falls back to scripted. |
-| `DAILY_CAP` | Model calls per UTC day (1200). |
+| `DAILY_CAP` | Model calls per UTC day (1100). |
 | `UPSTREAM_TIMEOUT_MS` | Timeout for the model call (4000). |
 | `ALLOWED_ORIGINS` | Extra allowed origins. Same-origin is always allowed. |
 
@@ -72,9 +72,9 @@ This calls Workers AI on your real account even locally and uses (bills) neurons
 
 - The free allocation is 10,000 neurons per day, resetting at 00:00 UTC.
 - `gemma-4-26b-a4b-it` costs 9,091 neurons per million input tokens and 27,273 per million output tokens.
-- One call is about 620 input tokens worst case and at most 96 output tokens: about 6 to 7 neurons typical, 8.3 worst case.
-- `DAILY_CAP` of 1200 keeps typical use near 8,200 neurons.
-- Each custom tagline costs at most 3 calls (the browser memoises), so about 400 custom taglines a day.
+- One call is about 620 input tokens worst case and at most 96 output tokens: about 7.2 neurons typical, 8.6 worst case.
+- `DAILY_CAP` of 1100 keeps worst case near 9,460 neurons (8.6 x 1100) and typical use near 7,920 (7.2 x 1100), under the 10,000 free allocation.
+- Each custom tagline costs at most 3 calls (the browser memoises), so at least 366 custom taglines a day.
 - Repeat requests are served from the Cache API for 24 hours and cost nothing.
 
 ### Keep the account on the Workers Free plan

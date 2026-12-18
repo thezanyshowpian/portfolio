@@ -13,7 +13,7 @@ binding = "AI"
 # Kill switch. "1" = on; anything else makes /api/predict answer 503 and the hero falls back to scripted.
 PREDICT_ENABLED = "1"
 # Maximum model calls per UTC day (per data centre, approximate).
-DAILY_CAP = "1200"
+DAILY_CAP = "1100"
 # Timeout for the Workers AI call, in milliseconds.
 UPSTREAM_TIMEOUT_MS = "4000"
 # Extra allowed origins, comma separated. Same-origin requests are always allowed.

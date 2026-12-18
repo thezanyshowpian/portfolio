@@ -8,3 +8,5 @@ test-results/
 playwright-report/
 scripts/lm/__pycache__/
 *.pyc
+.wrangler/
+.dev.vars

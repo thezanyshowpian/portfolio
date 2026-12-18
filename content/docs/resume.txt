@@ -1,0 +1,42 @@
+Md Adnan Khalid
+B.Tech - Mechanical Engineering, Minor in Mathematics, Indian Institute of Technology, Guwahati.
+Email: m.khalid@iitg.ac.in
+GitHub: github.com/thezanyshowpian
+LinkedIn: linkedin.com/in/adnanzany
+Codeforces: codeforces.com/ZanyShowpian
+
+Education
+B.Tech. Major, Indian Institute of Technology, Guwahati: CGPA 8.38 (Current), 2025-2029.
+B.Tech. Minor (Mathematics), Indian Institute of Technology, Guwahati: CGPA 8, 2026-2028.
+Senior Secondary, CBSE: 92.2%, 2025.
+Secondary, CBSE: 92.8%, 2023.
+
+Project: Systematic Alpha Engine - Algorithmic Long-Only Equity Strategy (Jan. 2026 - Feb. 2026)
+Kriti'26 (LevUp Quant Finance), Silver Medal.
+- Won the Silver Medal at Kriti'26 (inter-hostel) building a fully systematic, regime-aware long-only equity strategy on Indian market data, engineered around a cross-sectional four-quadrant stock-selection engine with breadth-based regime detection and walk-forward EMA trend signals.
+- Designed a genetic-algorithm portfolio optimizer with a multi-objective fitness function synthesizing Kelly growth, MPT efficiency, and HRP diversification penalties; enforced look-ahead-free T+1 execution with transaction costs and MAD-robust cross-sectional scoring.
+
+Project: CVM++ - Stack-Based Virtual Machine & Compiler (June 2026)
+C++17, Compiler Design. Has a Github link.
+- Engineered a complete stack-based virtual machine and bytecode compiler from scratch in C++17 across nine phases - lexer, recursive-descent parser/AST, bytecode compiler, and VM execution core with full control-flow support.
+- Built a CLI featuring a --debug instruction tracer and a six-suite automated test harness; maintained a clean, phase-by-phase git history accompanied by a LaTeX technical report.
+
+Technical Skills
+- Languages: C++, C, Python
+- Libraries: NumPy, Pandas, Matplotlib, Seaborn, scikit-learn
+- Core CS: Data Structures, Algorithms
+
+Achievements
+- Silver Medal, Kriti'26: Inter-hostel General Championship - LevUp Quant Finance problem statement.
+- 5th Place, Introductory Options Hackathon: Organized by the Finance and Economics Club (FEC), IIT Guwahati.
+- Competitive Programming: Codeforces Rating 1120 (handle: ZanyShowpian).
+
+Positions of Responsibility
+- Member, ML Module, Coding Club, IIT Guwahati (2026 - Present)
+- Quant Associate, Finance and Economics Club (FEC), IIT Guwahati (2026 - Present)
+- Associate, Consulting and Analytics Club, IIT Guwahati (2026 - Present)
+- Core Organizer, Mathematics Melee 2.0 - set and reviewed competition problems (2026)
+
+Key Courses Taken
+- Mathematics: Multivariable Calculus, Linear Algebra, Real Analysis, Abstract Algebra
+- Online Courses: Machine Learning Specialization (Andrew Ng), Introductory Options

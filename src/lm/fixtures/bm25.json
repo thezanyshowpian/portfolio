@@ -1,0 +1,1097 @@
+{
+ "docs": [
+  {
+   "file": "alpha.txt",
+   "text": "Skills\n\nPython, PyTorch and machine learning. Built a small language model from scratch.\n\nProjects: a retrieval system using BM25 over notes; a vision pipeline for defect detection.\n\n\nEducation\nB.Tech in Mechanical Engineering at IIT Guwahati.\nInterests include robotics, control systems and AI.\n"
+  },
+  {
+   "file": "beta notes.txt",
+   "text": "Robotics club: designed a line-following robot with PID control and sensor fusion.\n\nWon a regional hackathon with a data dashboard for energy usage. Energy data, energy models, energy forecasts.\n\nOpen source: contributed docs and tests to a numerical computing library.\n"
+  },
+  {
+   "file": "gamma.txt",
+   "text": "   \n\nSingle block with trailing spaces   \n\n   \n"
+  },
+  {
+   "file": "delta.txt",
+   "text": "Caf\u00e9 \u201cdata\u201d \u2014 it\u2019s fine.\r\n\r\nSecond block: Data data DATA science; the model is trained on data.\n\n\n\nThird: GPU kernels, CUDA and Triton."
+  }
+ ],
+ "index": {
+  "version": 1,
+  "k1": 1.2,
+  "b": 0.75,
+  "chunks": [
+   {
+    "id": "alpha#0",
+    "text": "Skills",
+    "len": 1
+   },
+   {
+    "id": "alpha#1",
+    "text": "Python, PyTorch and machine learning. Built a small language model from scratch.",
+    "len": 9
+   },
+   {
+    "id": "alpha#2",
+    "text": "Projects: a retrieval system using BM25 over notes; a vision pipeline for defect detection.",
+    "len": 10
+   },
+   {
+    "id": "alpha#3",
+    "text": "Education\nB.Tech in Mechanical Engineering at IIT Guwahati.\nInterests include robotics, control systems and AI.",
+    "len": 13
+   },
+   {
+    "id": "beta notes#0",
+    "text": "Robotics club: designed a line-following robot with PID control and sensor fusion.",
+    "len": 10
+   },
+   {
+    "id": "beta notes#1",
+    "text": "Won a regional hackathon with a data dashboard for energy usage. Energy data, energy models, energy forecasts.",
+    "len": 13
+   },
+   {
+    "id": "beta notes#2",
+    "text": "Open source: contributed docs and tests to a numerical computing library.",
+    "len": 8
+   },
+   {
+    "id": "gamma#0",
+    "text": "Single block with trailing spaces",
+    "len": 4
+   },
+   {
+    "id": "delta#0",
+    "text": "Caf\u00e9 \u201cdata\u201d \u2014 it\u2019s fine.",
+    "len": 4
+   },
+   {
+    "id": "delta#1",
+    "text": "Second block: Data data DATA science; the model is trained on data.",
+    "len": 9
+   },
+   {
+    "id": "delta#2",
+    "text": "Third: GPU kernels, CUDA and Triton.",
+    "len": 5
+   }
+  ],
+  "df": {
+   "ai": 1,
+   "b": 1,
+   "block": 2,
+   "bm25": 1,
+   "built": 1,
+   "caf": 1,
+   "club": 1,
+   "computing": 1,
+   "contributed": 1,
+   "control": 2,
+   "cuda": 1,
+   "dashboard": 1,
+   "data": 3,
+   "defect": 1,
+   "designed": 1,
+   "detection": 1,
+   "docs": 1,
+   "education": 1,
+   "energy": 1,
+   "engineering": 1,
+   "fine": 1,
+   "following": 1,
+   "forecasts": 1,
+   "fusion": 1,
+   "gpu": 1,
+   "guwahati": 1,
+   "hackathon": 1,
+   "iit": 1,
+   "include": 1,
+   "interests": 1,
+   "kernels": 1,
+   "language": 1,
+   "learning": 1,
+   "library": 1,
+   "line": 1,
+   "machine": 1,
+   "mechanical": 1,
+   "model": 2,
+   "models": 1,
+   "notes": 1,
+   "numerical": 1,
+   "open": 1,
+   "pid": 1,
+   "pipeline": 1,
+   "projects": 1,
+   "python": 1,
+   "pytorch": 1,
+   "regional": 1,
+   "retrieval": 1,
+   "robot": 1,
+   "robotics": 2,
+   "s": 1,
+   "science": 1,
+   "scratch": 1,
+   "second": 1,
+   "sensor": 1,
+   "single": 1,
+   "skills": 1,
+   "small": 1,
+   "source": 1,
+   "spaces": 1,
+   "system": 1,
+   "systems": 1,
+   "tech": 1,
+   "tests": 1,
+   "third": 1,
+   "trailing": 1,
+   "trained": 1,
+   "triton": 1,
+   "usage": 1,
+   "using": 1,
+   "vision": 1,
+   "won": 1
+  },
+  "avgdl": 7.818181818181818,
+  "N": 11,
+  "vocab": [
+   "a",
+   "ai",
+   "and",
+   "at",
+   "b",
+   "block",
+   "bm25",
+   "built",
+   "caf",
+   "club",
+   "computing",
+   "contributed",
+   "control",
+   "cuda",
+   "dashboard",
+   "data",
+   "defect",
+   "designed",
+   "detection",
+   "docs",
+   "education",
+   "energy",
+   "engineering",
+   "fine",
+   "following",
+   "for",
+   "forecasts",
+   "from",
+   "fusion",
+   "gpu",
+   "guwahati",
+   "hackathon",
+   "iit",
+   "in",
+   "include",
+   "interests",
+   "is",
+   "it",
+   "kernels",
+   "language",
+   "learning",
+   "library",
+   "line",
+   "machine",
+   "mechanical",
+   "model",
+   "models",
+   "notes",
+   "numerical",
+   "on",
+   "open",
+   "over",
+   "pid",
+   "pipeline",
+   "projects",
+   "python",
+   "pytorch",
+   "regional",
+   "retrieval",
+   "robot",
+   "robotics",
+   "s",
+   "science",
+   "scratch",
+   "second",
+   "sensor",
+   "single",
+   "skills",
+   "small",
+   "source",
+   "spaces",
+   "system",
+   "systems",
+   "tech",
+   "tests",
+   "the",
+   "third",
+   "to",
+   "trailing",
+   "trained",
+   "triton",
+   "usage",
+   "using",
+   "vision",
+   "with",
+   "won"
+  ]
+ },
+ "queries": [
+  {
+   "q": "machine learning",
+   "k": 3,
+   "hits": [
+    {
+     "id": "alpha#1",
+     "score": 3.9166783443088597
+    }
+   ]
+  },
+  {
+   "q": "machine learning",
+   "k": 1,
+   "hits": [
+    {
+     "id": "alpha#1",
+     "score": 3.9166783443088597
+    }
+   ]
+  },
+  {
+   "q": "python",
+   "k": 3,
+   "hits": [
+    {
+     "id": "alpha#1",
+     "score": 1.9583391721544299
+    }
+   ]
+  },
+  {
+   "q": "python",
+   "k": 1,
+   "hits": [
+    {
+     "id": "alpha#1",
+     "score": 1.9583391721544299
+    }
+   ]
+  },
+  {
+   "q": "PyTorch language model",
+   "k": 3,
+   "hits": [
+    {
+     "id": "alpha#1",
+     "score": 5.393941319268041
+    },
+    {
+     "id": "delta#1",
+     "score": 1.4772629749591815
+    }
+   ]
+  },
+  {
+   "q": "PyTorch language model",
+   "k": 1,
+   "hits": [
+    {
+     "id": "alpha#1",
+     "score": 5.393941319268041
+    }
+   ]
+  },
+  {
+   "q": "robot",
+   "k": 3,
+   "hits": [
+    {
+     "id": "beta notes#0",
+     "score": 1.86636783532175
+    }
+   ]
+  },
+  {
+   "q": "robot",
+   "k": 1,
+   "hits": [
+    {
+     "id": "beta notes#0",
+     "score": 1.86636783532175
+    }
+   ]
+  },
+  {
+   "q": "robotics control",
+   "k": 3,
+   "hits": [
+    {
+     "id": "beta notes#0",
+     "score": 2.8157697501831076
+    },
+    {
+     "id": "alpha#3",
+     "score": 2.46804267500457
+    }
+   ]
+  },
+  {
+   "q": "robotics control",
+   "k": 1,
+   "hits": [
+    {
+     "id": "beta notes#0",
+     "score": 2.8157697501831076
+    }
+   ]
+  },
+  {
+   "q": "energy",
+   "k": 3,
+   "hits": [
+    {
+     "id": "beta notes#1",
+     "score": 3.15691345786018
+    }
+   ]
+  },
+  {
+   "q": "energy",
+   "k": 1,
+   "hits": [
+    {
+     "id": "beta notes#1",
+     "score": 3.15691345786018
+    }
+   ]
+  },
+  {
+   "q": "energy energy energy data",
+   "k": 3,
+   "hits": [
+    {
+     "id": "beta notes#1",
+     "score": 4.58491703826181
+    },
+    {
+     "id": "delta#1",
+     "score": 2.0320033514976337
+    },
+    {
+     "id": "delta#0",
+     "score": 1.5397726849442934
+    }
+   ]
+  },
+  {
+   "q": "energy energy energy data",
+   "k": 1,
+   "hits": [
+    {
+     "id": "beta notes#1",
+     "score": 4.58491703826181
+    }
+   ]
+  },
+  {
+   "q": "data",
+   "k": 3,
+   "hits": [
+    {
+     "id": "delta#1",
+     "score": 2.0320033514976337
+    },
+    {
+     "id": "delta#0",
+     "score": 1.5397726849442934
+    },
+    {
+     "id": "beta notes#1",
+     "score": 1.4280035804016296
+    }
+   ]
+  },
+  {
+   "q": "data",
+   "k": 1,
+   "hits": [
+    {
+     "id": "delta#1",
+     "score": 2.0320033514976337
+    }
+   ]
+  },
+  {
+   "q": "DATA science model",
+   "k": 3,
+   "hits": [
+    {
+     "id": "delta#1",
+     "score": 5.4676054986112455
+    },
+    {
+     "id": "delta#0",
+     "score": 1.5397726849442934
+    },
+    {
+     "id": "alpha#1",
+     "score": 1.4772629749591815
+    }
+   ]
+  },
+  {
+   "q": "DATA science model",
+   "k": 1,
+   "hits": [
+    {
+     "id": "delta#1",
+     "score": 5.4676054986112455
+    }
+   ]
+  },
+  {
+   "q": "cuda triton gpu",
+   "k": 3,
+   "hits": [
+    {
+     "id": "delta#2",
+     "score": 7.317365276239769
+    }
+   ]
+  },
+  {
+   "q": "cuda triton gpu",
+   "k": 1,
+   "hits": [
+    {
+     "id": "delta#2",
+     "score": 7.317365276239769
+    }
+   ]
+  },
+  {
+   "q": "",
+   "k": 3,
+   "hits": []
+  },
+  {
+   "q": "",
+   "k": 1,
+   "hits": []
+  },
+  {
+   "q": "   ",
+   "k": 3,
+   "hits": []
+  },
+  {
+   "q": "   ",
+   "k": 1,
+   "hits": []
+  },
+  {
+   "q": "the and of",
+   "k": 3,
+   "hits": []
+  },
+  {
+   "q": "the and of",
+   "k": 1,
+   "hits": []
+  },
+  {
+   "q": "i my your",
+   "k": 3,
+   "hits": []
+  },
+  {
+   "q": "i my your",
+   "k": 1,
+   "hits": []
+  },
+  {
+   "q": "zzzunknown",
+   "k": 3,
+   "hits": []
+  },
+  {
+   "q": "zzzunknown",
+   "k": 1,
+   "hits": []
+  },
+  {
+   "q": "zzz unknown terms",
+   "k": 3,
+   "hits": []
+  },
+  {
+   "q": "zzz unknown terms",
+   "k": 1,
+   "hits": []
+  },
+  {
+   "q": "BM25 notes retrieval",
+   "k": 3,
+   "hits": [
+    {
+     "id": "alpha#2",
+     "score": 5.5991035059652505
+    }
+   ]
+  },
+  {
+   "q": "BM25 notes retrieval",
+   "k": 1,
+   "hits": [
+    {
+     "id": "alpha#2",
+     "score": 5.5991035059652505
+    }
+   ]
+  },
+  {
+   "q": "hackathon dashboard",
+   "k": 3,
+   "hits": [
+    {
+     "id": "beta notes#1",
+     "score": 3.2717699765972967
+    }
+   ]
+  },
+  {
+   "q": "hackathon dashboard",
+   "k": 1,
+   "hits": [
+    {
+     "id": "beta notes#1",
+     "score": 3.2717699765972967
+    }
+   ]
+  },
+  {
+   "q": "IIT Guwahati mechanical",
+   "k": 3,
+   "hits": [
+    {
+     "id": "alpha#3",
+     "score": 4.907654964895945
+    }
+   ]
+  },
+  {
+   "q": "IIT Guwahati mechanical",
+   "k": 1,
+   "hits": [
+    {
+     "id": "alpha#3",
+     "score": 4.907654964895945
+    }
+   ]
+  },
+  {
+   "q": "caf\u00e9 data",
+   "k": 3,
+   "hits": [
+    {
+     "id": "delta#0",
+     "score": 4.138387874414736
+    },
+    {
+     "id": "delta#1",
+     "score": 2.0320033514976337
+    },
+    {
+     "id": "beta notes#1",
+     "score": 1.4280035804016296
+    }
+   ]
+  },
+  {
+   "q": "caf\u00e9 data",
+   "k": 1,
+   "hits": [
+    {
+     "id": "delta#0",
+     "score": 4.138387874414736
+    }
+   ]
+  },
+  {
+   "q": "it\u2019s fine",
+   "k": 3,
+   "hits": [
+    {
+     "id": "delta#0",
+     "score": 5.197230378940884
+    }
+   ]
+  },
+  {
+   "q": "it\u2019s fine",
+   "k": 1,
+   "hits": [
+    {
+     "id": "delta#0",
+     "score": 5.197230378940884
+    }
+   ]
+  },
+  {
+   "q": "sensor-fusion",
+   "k": 3,
+   "hits": [
+    {
+     "id": "beta notes#0",
+     "score": 3.7327356706435
+    }
+   ]
+  },
+  {
+   "q": "sensor-fusion",
+   "k": 1,
+   "hits": [
+    {
+     "id": "beta notes#0",
+     "score": 3.7327356706435
+    }
+   ]
+  },
+  {
+   "q": "single block trailing",
+   "k": 3,
+   "hits": [
+    {
+     "id": "gamma#0",
+     "score": 7.1574822393721895
+    },
+    {
+     "id": "delta#1",
+     "score": 1.4772629749591815
+    }
+   ]
+  },
+  {
+   "q": "single block trailing",
+   "k": 1,
+   "hits": [
+    {
+     "id": "gamma#0",
+     "score": 7.1574822393721895
+    }
+   ]
+  },
+  {
+   "q": "pid",
+   "k": 3,
+   "hits": [
+    {
+     "id": "beta notes#0",
+     "score": 1.86636783532175
+    }
+   ]
+  },
+  {
+   "q": "pid",
+   "k": 1,
+   "hits": [
+    {
+     "id": "beta notes#0",
+     "score": 1.86636783532175
+    }
+   ]
+  },
+  {
+   "q": "AI",
+   "k": 3,
+   "hits": [
+    {
+     "id": "alpha#3",
+     "score": 1.6358849882986484
+    }
+   ]
+  },
+  {
+   "q": "AI",
+   "k": 1,
+   "hits": [
+    {
+     "id": "alpha#3",
+     "score": 1.6358849882986484
+    }
+   ]
+  },
+  {
+   "q": "ai robotics",
+   "k": 3,
+   "hits": [
+    {
+     "id": "alpha#3",
+     "score": 2.869906325800933
+    },
+    {
+     "id": "beta notes#0",
+     "score": 1.4078848750915538
+    }
+   ]
+  },
+  {
+   "q": "ai robotics",
+   "k": 1,
+   "hits": [
+    {
+     "id": "alpha#3",
+     "score": 2.869906325800933
+    }
+   ]
+  },
+  {
+   "q": "numerical computing library",
+   "k": 3,
+   "hits": [
+    {
+     "id": "beta notes#2",
+     "score": 6.179534131190968
+    }
+   ]
+  },
+  {
+   "q": "numerical computing library",
+   "k": 1,
+   "hits": [
+    {
+     "id": "beta notes#2",
+     "score": 6.179534131190968
+    }
+   ]
+  },
+  {
+   "q": "python python python",
+   "k": 3,
+   "hits": [
+    {
+     "id": "alpha#1",
+     "score": 1.9583391721544299
+    }
+   ]
+  },
+  {
+   "q": "python python python",
+   "k": 1,
+   "hits": [
+    {
+     "id": "alpha#1",
+     "score": 1.9583391721544299
+    }
+   ]
+  },
+  {
+   "q": "machine learning data projects skills",
+   "k": 3,
+   "hits": [
+    {
+     "id": "alpha#1",
+     "score": 3.9166783443088597
+    },
+    {
+     "id": "alpha#0",
+     "score": 3.232788329382292
+    },
+    {
+     "id": "delta#1",
+     "score": 2.0320033514976337
+    }
+   ]
+  },
+  {
+   "q": "machine learning data projects skills",
+   "k": 1,
+   "hits": [
+    {
+     "id": "alpha#1",
+     "score": 3.9166783443088597
+    }
+   ]
+  },
+  {
+   "q": "open source docs tests",
+   "k": 3,
+   "hits": [
+    {
+     "id": "beta notes#2",
+     "score": 8.239378841587957
+    }
+   ]
+  },
+  {
+   "q": "open source docs tests",
+   "k": 1,
+   "hits": [
+    {
+     "id": "beta notes#2",
+     "score": 8.239378841587957
+    }
+   ]
+  },
+  {
+   "q": "\u212a\u00e9y",
+   "k": 3,
+   "hits": []
+  },
+  {
+   "q": "\u212a\u00e9y",
+   "k": 1,
+   "hits": []
+  },
+  {
+   "q": "\uff30\uff59\uff54\uff48\uff4f\uff4e",
+   "k": 3,
+   "hits": [
+    {
+     "id": "alpha#1",
+     "score": 1.9583391721544299
+    }
+   ]
+  },
+  {
+   "q": "\uff30\uff59\uff54\uff48\uff4f\uff4e",
+   "k": 1,
+   "hits": [
+    {
+     "id": "alpha#1",
+     "score": 1.9583391721544299
+    }
+   ]
+  }
+ ],
+ "retrieve": [
+  {
+   "q": "machine learning",
+   "ids": [
+    "alpha#1"
+   ]
+  },
+  {
+   "q": "python",
+   "ids": [
+    "alpha#1"
+   ]
+  },
+  {
+   "q": "PyTorch language model",
+   "ids": [
+    "alpha#1",
+    "delta#1"
+   ]
+  },
+  {
+   "q": "robot",
+   "ids": [
+    "beta notes#0"
+   ]
+  },
+  {
+   "q": "robotics control",
+   "ids": [
+    "beta notes#0",
+    "alpha#3"
+   ]
+  },
+  {
+   "q": "energy",
+   "ids": [
+    "beta notes#1"
+   ]
+  },
+  {
+   "q": "energy energy energy data",
+   "ids": [
+    "beta notes#1",
+    "delta#1",
+    "delta#0"
+   ]
+  },
+  {
+   "q": "data",
+   "ids": [
+    "delta#1",
+    "delta#0",
+    "beta notes#1"
+   ]
+  },
+  {
+   "q": "DATA science model",
+   "ids": [
+    "delta#1",
+    "delta#0",
+    "alpha#1"
+   ]
+  },
+  {
+   "q": "cuda triton gpu",
+   "ids": [
+    "delta#2"
+   ]
+  },
+  {
+   "q": "",
+   "ids": [
+    "alpha#1",
+    "alpha#0",
+    "delta#1"
+   ]
+  },
+  {
+   "q": "   ",
+   "ids": [
+    "alpha#1",
+    "alpha#0",
+    "delta#1"
+   ]
+  },
+  {
+   "q": "the and of",
+   "ids": [
+    "alpha#1",
+    "alpha#0",
+    "delta#1"
+   ]
+  },
+  {
+   "q": "i my your",
+   "ids": [
+    "alpha#1",
+    "alpha#0",
+    "delta#1"
+   ]
+  },
+  {
+   "q": "zzzunknown",
+   "ids": [
+    "alpha#1",
+    "alpha#0",
+    "delta#1"
+   ]
+  },
+  {
+   "q": "zzz unknown terms",
+   "ids": [
+    "alpha#1",
+    "alpha#0",
+    "delta#1"
+   ]
+  },
+  {
+   "q": "BM25 notes retrieval",
+   "ids": [
+    "alpha#2"
+   ]
+  },
+  {
+   "q": "hackathon dashboard",
+   "ids": [
+    "beta notes#1"
+   ]
+  },
+  {
+   "q": "IIT Guwahati mechanical",
+   "ids": [
+    "alpha#3"
+   ]
+  },
+  {
+   "q": "caf\u00e9 data",
+   "ids": [
+    "delta#0",
+    "delta#1",
+    "beta notes#1"
+   ]
+  },
+  {
+   "q": "it\u2019s fine",
+   "ids": [
+    "delta#0"
+   ]
+  },
+  {
+   "q": "sensor-fusion",
+   "ids": [
+    "beta notes#0"
+   ]
+  },
+  {
+   "q": "single block trailing",
+   "ids": [
+    "gamma#0",
+    "delta#1"
+   ]
+  },
+  {
+   "q": "pid",
+   "ids": [
+    "beta notes#0"
+   ]
+  },
+  {
+   "q": "AI",
+   "ids": [
+    "alpha#3"
+   ]
+  },
+  {
+   "q": "ai robotics",
+   "ids": [
+    "alpha#3",
+    "beta notes#0"
+   ]
+  },
+  {
+   "q": "numerical computing library",
+   "ids": [
+    "beta notes#2"
+   ]
+  },
+  {
+   "q": "python python python",
+   "ids": [
+    "alpha#1"
+   ]
+  },
+  {
+   "q": "machine learning data projects skills",
+   "ids": [
+    "alpha#1",
+    "alpha#0",
+    "delta#1"
+   ]
+  },
+  {
+   "q": "open source docs tests",
+   "ids": [
+    "beta notes#2"
+   ]
+  },
+  {
+   "q": "\u212a\u00e9y",
+   "ids": [
+    "alpha#1",
+    "alpha#0",
+    "delta#1"
+   ]
+  },
+  {
+   "q": "\uff30\uff59\uff54\uff48\uff4f\uff4e",
+   "ids": [
+    "alpha#1"
+   ]
+  }
+ ]
+}

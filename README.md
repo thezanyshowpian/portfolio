@@ -1,11 +1,20 @@
 # Portfolio — Md Adnan Khalid
 
-Personal site: a transformer that reads my tagline, a scroll-driven curve-fitting story, and a contact network.
+Astro + TypeScript static site (plain CSS, vanilla TS). Normal view: transformer hero, scroll-driven curve-fitting story, projects, skills terminal, blog card, contact network. Kwazy mode is coming.
 
-Current state: single-page prototype (`index.html`). The full build (Astro + React islands, Cloudflare Pages) and the kwazy mode are in progress.
-
-Run locally:
+## Run
 
 ```bash
-python3 -m http.server 8000
+npm install
+npm run dev       # http://localhost:4321
+npm run build     # static output in dist/
+npm run preview   # serve dist/
 ```
+
+## Content
+
+All copy lives in `src/content/` and is read only through `src/lib/content.ts`. Colours live only in `src/styles/tokens.css`; use `var(--...)` everywhere else.
+
+### Add a project
+
+Create one file, `src/content/projects/<slug>.md`, with frontmatter (num, meta, title, summary, result, tags, more, soon, order). It appears in the grid sorted by `order`; `more: true` hides it behind "show more". The body is reserved for a future case study.

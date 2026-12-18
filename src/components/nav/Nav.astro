@@ -1,0 +1,34 @@
+---
+import { getProfile } from '../../lib/content';
+const profile = await getProfile();
+---
+<nav class="topnav" aria-label="Primary">
+  <span class="site-name">{profile.siteName}</span>
+  <span class="links">
+    <a href="#about">about</a><a href="#projects">projects</a><a href="#blog">blog</a><a href="#contact">contact</a>
+    <button class="navbtn" id="themeBtn" type="button" aria-label="toggle light mode" title="light / dark">◐</button>
+    <button class="navbtn" id="cvBtn" type="button" aria-haspopup="dialog">résumé</button>
+    <a class="kwazy" href="#" aria-disabled="true" title="coming soon">run --mode=kwazy</a>
+  </span>
+</nav>
+<script>
+  const btn = document.getElementById('themeBtn') as HTMLButtonElement | null;
+  const root = document.documentElement;
+  const sync = () => {
+    const light = root.getAttribute('data-theme') === 'light';
+    if (btn) {
+      btn.textContent = light ? '◑' : '◐';
+      btn.setAttribute('aria-label', light ? 'switch to dark mode' : 'switch to light mode');
+    }
+  };
+  sync();
+  btn?.addEventListener('click', () => {
+    const theme = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    root.setAttribute('data-theme', theme);
+    root.style.colorScheme = theme;
+    try { localStorage.setItem('theme', theme); } catch (e) {}
+    sync();
+    document.dispatchEvent(new CustomEvent('themechange', { detail: { theme } }));
+  });
+  document.querySelector('.kwazy')?.addEventListener('click', (e) => e.preventDefault());
+</script>

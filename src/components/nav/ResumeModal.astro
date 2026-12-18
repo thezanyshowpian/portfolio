@@ -1,0 +1,44 @@
+---
+import { getProfile } from '../../lib/content';
+const { resume } = await getProfile();
+---
+<div class="modal" id="cvModal" hidden>
+  <div class="mcard" role="dialog" aria-modal="true" aria-label="Résumé preview">
+    <div class="mbar">
+      <span>{resume.filename}</span>
+      <span>
+        <a class="navbtn" href={resume.href} download={resume.filename}>download ↓</a>
+        <button class="navbtn" id="cvClose" type="button" aria-label="close">✕</button>
+      </span>
+    </div>
+    <iframe src="about:blank" data-src={resume.href} title="Résumé preview"></iframe>
+  </div>
+</div>
+<script>
+  const m = document.getElementById('cvModal') as HTMLElement | null;
+  const openBtn = document.getElementById('cvBtn') as HTMLElement | null;
+  const closeBtn = document.getElementById('cvClose') as HTMLElement | null;
+  if (m && openBtn && closeBtn) {
+    const f = m.querySelector('iframe') as HTMLIFrameElement;
+    const focusable = () => Array.from(m.querySelectorAll<HTMLElement>('a[href], button'));
+    const open = () => {
+      if (f.getAttribute('src') === 'about:blank') f.src = f.dataset.src ?? 'about:blank';
+      m.hidden = false;
+      closeBtn.focus();
+    };
+    const close = () => { m.hidden = true; openBtn.focus(); };
+    openBtn.addEventListener('click', open);
+    closeBtn.addEventListener('click', close);
+    m.addEventListener('click', (e) => { if (e.target === m) close(); });
+    addEventListener('keydown', (e) => {
+      if (m.hidden) return;
+      if (e.key === 'Escape') { close(); return; }
+      if (e.key === 'Tab') {
+        const els = focusable();
+        const first = els[0], last = els[els.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    });
+  }
+</script>

@@ -1,0 +1,30 @@
+---
+import { getBlogPosts } from '../../lib/content';
+const post = (await getBlogPosts())[0];
+---
+<section class="s" id="blog">
+  <div class="pwrap">
+    <h2>Blog</h2>
+    {post && (
+      <a class="bcard" href={post.url} target="_blank" rel="noopener">
+        <div class:list={['bimg', { noimg: !post.image }]}>
+          {post.image && <img src={post.image} alt="" loading="lazy" data-fallback />}
+        </div>
+        <div class="btxt">
+          <div class="ptop"><span class="pk">{post.tag}</span><span class="pm">{post.date} · {post.readTime}</span></div>
+          <h3>{post.title}</h3>
+          <p>{post.summary}</p>
+          <div class="bparts">{post.parts.map((s) => <span>{s}</span>)}</div>
+          <div class="bfoot"><span>{post.byline}</span><span class="pres">read ↗</span></div>
+        </div>
+      </a>
+    )}
+  </div>
+</section>
+<script>
+  document.querySelectorAll<HTMLImageElement>('img[data-fallback]').forEach((img) => {
+    const fail = () => { img.parentElement?.classList.add('noimg'); img.remove(); };
+    img.addEventListener('error', fail);
+    if (img.complete && img.naturalWidth === 0) fail();
+  });
+</script>

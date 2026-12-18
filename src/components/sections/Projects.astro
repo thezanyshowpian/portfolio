@@ -1,0 +1,32 @@
+---
+import { getProjects } from '../../lib/content';
+const projects = await getProjects();
+const hasMore = projects.some((p) => p.more);
+---
+<section class="s" id="projects">
+  <div class="pwrap">
+    <h2>Projects</h2>
+    <div class="pgrid">
+      {projects.map((p) => (
+        <article class:list={['pcard', { more: p.more, soon: p.soon }]} hidden={p.more}>
+          <div class="ptop"><span class="pk">{p.num}</span><span class="pm">{p.meta}</span></div>
+          <h3>{p.title}</h3>
+          <p>{p.summary}</p>
+          <div class="pres">{p.result}</div>
+          <div class="tags">{p.tags.join(' · ')}</div>
+        </article>
+      ))}
+    </div>
+    {hasMore && <button class="morebtn" id="pmore" type="button" aria-expanded="false" aria-controls="projects"><span class="lbl">show more</span> <span class="arrow" aria-hidden="true">↓</span></button>}
+  </div>
+</section>
+<script>
+  const b = document.getElementById('pmore');
+  b?.addEventListener('click', () => {
+    const open = b.getAttribute('aria-expanded') !== 'true';
+    document.querySelectorAll<HTMLElement>('.pcard.more').forEach((c) => { c.hidden = !open; });
+    b.setAttribute('aria-expanded', String(open));
+    const l = b.querySelector('.lbl');
+    if (l) l.textContent = open ? 'show less' : 'show more';
+  });
+</script>

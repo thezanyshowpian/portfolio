@@ -80,10 +80,10 @@ BAN_WORDS_EXTRA = [
 SAFE_FIX = ['python', 'model', 'data', 'robot', 'robotics', 'skills', 'skill', 'cry', 'cryptography', 'assist', 'assistant', 'class', 'coil',
             'coin', 'rich', 'money', 'wealth', 'cash', 'nude', 'dog', 'dru', 'gun', 'mon', 'monitor', 'ric', 'rice', 'cas', 'case']
 
-W_FIX = ['python', 'pytorch', 'machine', 'learning', "don't", 'models', 'data', 'robot', 'robotics', 'ai', '3d', 'ml', 'c', 'x86', 'co', 'coil']
+W_FIX = ['python', 'pytorch', 'machine', 'learning', "don't", 'models', 'data', 'robot', 'robotics', 'ai', '3d', 'ml', 'c', 'x86', 'co', 'coil', 'mathematics', 'scikit', 'learn']
 WORDS_SAFE_FUNC = None  # filled at run time (functionWords are unioned into both sets)
 
-STATES = [None, '', 'p', 'py', 'pyth', 'python', 'mach', 'machine', 'zz', 'model', 'rob', 'robotics', 'don', 'x', 'x8', 'co', 'cry', 'mon', 'ric']
+STATES = [None, '', 'p', 'py', 'pyth', 'python', 'mach', 'machine', 'zz', 'model', 'rob', 'robotics', 'don', 'x', 'x8', 'co', 'cry', 'mon', 'ric', 'c', 'x86', 'scikit', 'mathem']
 PIECES = [
     ' python', 'python', ' py', 'py', 'thon', ' machine', ' learning', ' machine learning', ' learn', 'ing', ' models', ' model', ' mod',
     'els', ',', ', ', ' ,', '.', ' .', '!', '?', "'", "'t", ' don', " don't", ' x86', ' 3d', '3', ' 3D', ' PYTHON', 'PyTorch', ' PyTorch',
@@ -91,6 +91,7 @@ PIECES = [
     '-', ' -', '- ', '(', ')', ' (python)', '/', '&', '+', ':', ';', ' the', ' and', ' I', ' i', ' my', ' of', ' zzz', 'zzz',
     ' money', ' cash', 'ier', 'ing', ' crypto', ' cry', 'pto', ' coi', 'n', ' coin', ' ass', ' assist', ' rich', ' wealt', ' mon', ' ric',
     '<|endoftext|>', '<|im_start|>', ' <|', 'x', ' x', ' co', ' coil', ' c', 'o', 'oil', '\t', ' \t', '\r',
+    ' math', ' mathematics', 'math', 'ematics', ' mathem', 'learn', ' learn', 's', 'ista', '++', '+', ' python,', ' python.', ' x86', 'x86', '86', ' scikit-', ' scikit-learn',
 ]
 SPECIAL_EXTRA = [(None, ' python', True), ('', ' model', True), ('py', 'thon', True)]
 

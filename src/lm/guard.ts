@@ -93,6 +93,12 @@ export function allowedToken(
     const last = i === ws.length - 1 && partialEnd;
     if (isBanned(ws[i], last ? safe : undefined)) return false;
   }
-  if (strict && advance(state, piece, W) === undefined) return false;
+  if (strict) {
+    // whole-word rule (spec 4, ruling 19.4)
+    if (state !== null && state !== '' && /^[A-Za-z0-9]/.test(piece)) return false;
+    const end = advance(state, piece, W);
+    if (end === undefined) return false;
+    if (end !== null && end !== '' && !W.has(end)) return false;
+  }
   return true;
 }

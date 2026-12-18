@@ -167,7 +167,7 @@
  },
  "retrieval": {
   "k": 3,
-  "fallbackQuery": "machine learning data projects skills"
+  "fallbackQuery": "project alpha engine cvm skills"
  },
  "sanitiser": {
   "maxLen": 40,

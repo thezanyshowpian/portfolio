@@ -37,6 +37,13 @@ for (const c of g.advance) {
   eq(allowedToken(c.state, c.piece, W, safe, false), c.lenient, 'lenient ' + k);
 }
 for (const c of g.special) eq(allowedToken(c.state, c.piece, W, safe, false, c.special), c.out, 'special');
+// spec behaviours: whole-word rule (ruling 19.4)
+eq(allowedToken('', ' math', W, safe, true), false, 'prefix-only stop rejected');
+eq(allowedToken('', ' mathematics', W, safe, true), true, 'whole word accepted');
+eq(allowedToken('python', 's', W, safe, true), false, 'extending finished word rejected');
+eq(allowedToken('', 'learn', W, safe, true), true, 'letter after punctuation boundary ok');
+eq(allowedToken('c', '++', W, safe, true), true, 'complete word then punct ok');
+eq(allowedToken('', ' math', W, safe, false), true, 'lenient unchanged');
 
 if (fails.length) {
   console.error('FAIL (' + fails.length + ')\n - ' + fails.slice(0, 30).join('\n - '));

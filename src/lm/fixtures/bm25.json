@@ -794,30 +794,22 @@
    ]
   },
   {
-   "q": "machine learning data projects skills",
+   "q": "project alpha engine cvm skills",
    "k": 3,
    "hits": [
     {
-     "id": "alpha#1",
-     "score": 3.9166783443088597
-    },
-    {
      "id": "alpha#0",
      "score": 3.232788329382292
-    },
-    {
-     "id": "delta#1",
-     "score": 2.0320033514976337
     }
    ]
   },
   {
-   "q": "machine learning data projects skills",
+   "q": "project alpha engine cvm skills",
    "k": 1,
    "hits": [
     {
-     "id": "alpha#1",
-     "score": 3.9166783443088597
+     "id": "alpha#0",
+     "score": 3.232788329382292
     }
    ]
   },
@@ -944,49 +936,37 @@
   {
    "q": "",
    "ids": [
-    "alpha#1",
-    "alpha#0",
-    "delta#1"
+    "alpha#0"
    ]
   },
   {
    "q": "   ",
    "ids": [
-    "alpha#1",
-    "alpha#0",
-    "delta#1"
+    "alpha#0"
    ]
   },
   {
    "q": "the and of",
    "ids": [
-    "alpha#1",
-    "alpha#0",
-    "delta#1"
+    "alpha#0"
    ]
   },
   {
    "q": "i my your",
    "ids": [
-    "alpha#1",
-    "alpha#0",
-    "delta#1"
+    "alpha#0"
    ]
   },
   {
    "q": "zzzunknown",
    "ids": [
-    "alpha#1",
-    "alpha#0",
-    "delta#1"
+    "alpha#0"
    ]
   },
   {
    "q": "zzz unknown terms",
    "ids": [
-    "alpha#1",
-    "alpha#0",
-    "delta#1"
+    "alpha#0"
    ]
   },
   {
@@ -1066,11 +1046,9 @@
    ]
   },
   {
-   "q": "machine learning data projects skills",
+   "q": "project alpha engine cvm skills",
    "ids": [
-    "alpha#1",
-    "alpha#0",
-    "delta#1"
+    "alpha#0"
    ]
   },
   {
@@ -1082,9 +1060,7 @@
   {
    "q": "\u212a\u00e9y",
    "ids": [
-    "alpha#1",
-    "alpha#0",
-    "delta#1"
+    "alpha#0"
    ]
   },
   {

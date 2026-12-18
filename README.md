@@ -186,3 +186,4 @@ The site is a static build and needs no adapter. The source is at github.com/the
    - Build output directory: `dist`
 4. Under Settings, Variables and Secrets, add the environment variable `NODE_VERSION` with value `22` (or newer) for both Production and Preview.
 5. Save and deploy. Later pushes to the production branch redeploy automatically.
+6. Pages also picks up `functions/` (the `/api/predict` endpoint for custom hero taglines). Add the Workers AI binding and variables as described in "Deploy (Cloudflare Pages + Workers AI)" above; without the binding the endpoint answers 503 and the hero uses its scripted fallback.

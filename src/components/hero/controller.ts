@@ -152,6 +152,7 @@ function main(): void {
     const id = ++runId;
     const viewH = prep(text);
     svg.style.opacity = '1';
+    svg.classList.remove('assemble');
     G = dg.build(svg, base, head, viewH);
     bt = [...base];
     const { c } = await predictWithFallback(bt);
@@ -167,6 +168,11 @@ function main(): void {
     if (user) hlive.textContent = 'Model continues: ' + toks.join(' ');
   };
 
+  const buildIn = async () => {
+    await Promise.all(svg.getAnimations({ subtree: true }).map(a => a.finished.catch(() => undefined)));
+    svg.classList.remove('assemble');
+  };
+
   // run loop (6.2)
   async function run(text: string, user = false, first = false): Promise<void> {
     const id = ++runId;
@@ -180,7 +186,7 @@ function main(): void {
     if (user) hlive.textContent = '';
     const labels0 = Array.from(svg.querySelectorAll('[data-g="tok"]'), e => e.textContent);
     let ssr = first && labels0.length === base.length && labels0.every((t, i) => t === base[i]);
-    let fp = first;
+    let fp = true; // first pass of this run
     let announced = false;
     while (alive()) {
       if (toks.length >= maxN(base)) {
@@ -188,13 +194,20 @@ function main(): void {
         toks = [...base];
         renderSent();
       }
-      if (!fp) {
+      const bi = fp && !ssr;
+      if (fp && ssr) {
+        G = dg.adopt(svg, toks);
+      } else if (bi) {
         dg.glow(G, []);
-        if (!await W(500)) return;
-        svg.style.opacity = '.35';
+        svg.style.opacity = '0';
         if (!await W(450)) return;
+        G = dg.build(svg, toks, head, viewH);
+        svg.classList.add('assemble');
+      } else {
+        dg.glow(G, []);
+        if (!await W(600)) return;
+        G = dg.build(svg, toks, head, viewH);
       }
-      G = fp && ssr ? dg.adopt(svg, toks) : dg.build(svg, toks, head, viewH);
       bt = [...toks];
       const passBt = bt;
       const h = startPrediction(passBt);
@@ -203,7 +216,11 @@ function main(): void {
       setHead(head, false);
       dg.glow(G, []);
       svg.style.opacity = '1';
-      const fade = !(fp && ssr);
+      if (fp && (ssr || bi)) {
+        await buildIn();
+        if (!alive()) return;
+      }
+      const fade = !(fp && (ssr || bi));
       const fresh = fp || toks.length === base.length ? G.labels : [G.labels[G.labels.length - 1]];
       if (fade) fresh.forEach(e => { e.style.opacity = '0'; });
       for (const e of fresh) {

@@ -1,0 +1,11 @@
+{
+  "title": "How to Train your Model",
+  "url": "https://codingclub.in/blog/how-to-train-your-model",
+  "tag": "machine learning",
+  "date": "14 Oct 2026",
+  "readTime": "37 min read",
+  "summary": "From a line through three data points to the machinery that trains a hundred-billion-parameter LLM: choose a model, measure its wrongness, follow the gradient, compute it efficiently, and don't memorise noise.",
+  "parts": ["What is being learned", "How learning happens", "Where this goes next", "Unstructured data"],
+  "byline": "with Debarghya Das & Atrijo Pal · Coding Club IITG",
+  "image": "https://codingclub.in/api/blog/assets/c5e1b9cb7b75fff32dd2a6251e6855ba.png"
+}

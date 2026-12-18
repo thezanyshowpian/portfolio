@@ -1,20 +1,28 @@
-// STUB (p1-1). Ticket p1-2 replaces the bodies; signatures are final.
+import { getCollection } from 'astro:content';
 import type { BlogPost, Handle, Profile, Project, SkillGroup } from './types';
+import { profileSchema, skillsSchema } from '../content.config';
+import profileRaw from '../content/profile/profile.json';
+import skillsRaw from '../content/skills/skills.json';
 
-const profile: Profile = {
-  name: 'Md Adnan Khalid',
-  siteName: 'adnan.khalid',
-  subtitle: '',
-  tagline: 'I build things that',
-  about: [],
-  facts: [],
-  handles: [],
-  resume: { href: '/resume.pdf', filename: 'résumé.pdf' },
-  photo: { src: '/about.webp', alt: 'Md Adnan Khalid at Inter IIT Tech Meet 15.0', caption: 'inter iit tech meet 15.0' },
-};
+// profile + skills are read synchronously (contract ruling 5) and validated with the same zod schemas.
+const profile: Profile = profileSchema.parse(profileRaw);
+const skills: SkillGroup[] = skillsSchema.parse(skillsRaw).groups;
 
-export async function getProfile(): Promise<Profile> { return profile; }
-export async function getHandles(): Promise<Handle[]> { return profile.handles; }
-export async function getProjects(): Promise<Project[]> { return []; }
-export async function getSkills(): Promise<SkillGroup[]> { return []; }
-export async function getBlogPosts(): Promise<BlogPost[]> { return []; }
+export function getProfile(): Profile { return profile; }
+export function getHandles(): Handle[] { return profile.handles; }
+export function getSkills(): SkillGroup[] { return skills; }
+export function getShell(): { user: string; host: string } { return { user: 'adnan', host: 'portfolio' }; }
+
+export async function getProjects(): Promise<Project[]> {
+  const entries = await getCollection('projects');
+  return entries
+    .map((e) => ({ slug: e.id, ...e.data }) as Project)
+    .sort((a, b) => a.order - b.order);
+}
+
+export async function getBlogPosts(): Promise<BlogPost[]> {
+  const entries = await getCollection('blog');
+  return entries
+    .map((e) => ({ slug: e.id, ...e.data }) as BlogPost)
+    .sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
+}

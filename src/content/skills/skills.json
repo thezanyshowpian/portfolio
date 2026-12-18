@@ -1,0 +1,10 @@
+{
+  "groups": [
+    { "folder": "languages", "items": ["C++", "C", "Python"] },
+    { "folder": "ml-data", "items": ["NumPy", "Pandas", "scikit-learn", "Matplotlib", "Seaborn"] },
+    { "folder": "cs", "items": ["Data Structures", "Algorithms", "Compiler design"] },
+    { "folder": "maths", "items": ["Multivariable Calculus", "Linear Algebra", "Real Analysis", "Abstract Algebra"] },
+    { "folder": "quant", "items": ["Options", "Portfolio optimisation", "Backtesting"] },
+    { "folder": "tools", "items": ["Git", "LaTeX", "CLI"] }
+  ]
+}

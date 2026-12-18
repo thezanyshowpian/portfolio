@@ -346,7 +346,7 @@ export async function handlePredict(req: Request, env: PredictEnv, ctx?: Handler
   const retryCap = { 'Retry-After': String(secsToMidnight(t)) };
   if (latchUntil > t) return err('daily_cap', retryCap);
   const capN = Number(env.DAILY_CAP);
-  const cap = Number.isFinite(capN) && env.DAILY_CAP !== undefined && env.DAILY_CAP !== '' ? capN : 1200;
+  const cap = Number.isFinite(capN) && env.DAILY_CAP !== undefined && env.DAILY_CAP !== '' ? capN : 1100;
   const capKey = `${own}/__predict/cap/${day}`;
   if (iso.day !== day) iso = { day, n: 0 };
   let count = iso.n;

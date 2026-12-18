@@ -411,6 +411,24 @@ const TAG = 'I build things that';
   }
   ok(![...CONT].some((w) => FALLBACK_EXCLUDE.has(w)), 'CONT disjoint from FALLBACK_EXCLUDE');
 
+  // p4-13 vocab additions
+  for (const w of ['ai', 'ml', 'things', 'focus', 'goal', 'value']) {
+    ok(CONT.has(w), 'CONT has ' + w);
+    ok(/^[a-z0-9]{1,9}$/.test(w), 'okWord ' + w);
+    ok(!isBanned(w), 'not banned ' + w);
+  }
+
+  // default cap 1100 when DAILY_CAP unset
+  {
+    __resetForTests();
+    const ai = mkAi(chat(JSON.stringify(goodWords('I build things'))));
+    const env = mkEnv(ai);
+    const now = () => Date.UTC(2026, 11, 19, 12, 0, 0);
+    const sts: number[] = [];
+    for (let i = 0; i < 1101; i++) sts.push((await call(req({ v: 1, tagline: 'I build ' + 'x'.repeat(1 + (i % 9)) + String.fromCharCode(97 + Math.floor(i / 9) % 26) + String.fromCharCode(97 + Math.floor(i / 234)), picked: [] }), env, { cache: null, now })).st);
+    eq([sts.slice(0, 1100).every((s) => s === 200), sts[1100]], [true, 429], 'default cap is 1100');
+  }
+
   // salvage
   ok(parseWords(chat('{"words":["a","b')).includes('a'), 'salvage truncated json');
   ok(!parseWords(chat('{"words":["a","b')).includes('words'), 'salvage drops key');

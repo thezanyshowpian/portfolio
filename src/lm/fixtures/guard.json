@@ -1,6 +1,6 @@
 {
  "W_texts": [
-  "python pytorch machine learning don't models data robot robotics ai 3d ml c x86 co coil"
+  "python pytorch machine learning don't models data robot robotics ai 3d ml c x86 co coil mathematics scikit learn"
  ],
  "safe_vocab": [
   "python",
@@ -1688,7 +1688,7 @@
    "state": null,
    "piece": " py",
    "advance": "py",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
@@ -1751,14 +1751,14 @@
    "state": null,
    "piece": " model",
    "advance": "model",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
    "state": null,
    "piece": " mod",
    "advance": "mod",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
@@ -2199,7 +2199,7 @@
    "state": null,
    "piece": " coi",
    "advance": "coi",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
@@ -2290,7 +2290,7 @@
    "state": null,
    "piece": " x",
    "advance": "x",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
@@ -2350,6 +2350,132 @@
    "lenient": false
   },
   {
+   "state": null,
+   "piece": " math",
+   "advance": "math",
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": null,
+   "piece": " mathematics",
+   "advance": "mathematics",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": null,
+   "piece": "math",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": null,
+   "piece": "ematics",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": null,
+   "piece": " mathem",
+   "advance": "mathem",
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": null,
+   "piece": "learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": null,
+   "piece": " learn",
+   "advance": "learn",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": null,
+   "piece": "s",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": null,
+   "piece": "ista",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": null,
+   "piece": "++",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": null,
+   "piece": "+",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": null,
+   "piece": " python,",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": null,
+   "piece": " python.",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": null,
+   "piece": " x86",
+   "advance": "x86",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": null,
+   "piece": "x86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": null,
+   "piece": "86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": null,
+   "piece": " scikit-",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": null,
+   "piece": " scikit-learn",
+   "advance": "learn",
+   "strict": true,
+   "lenient": true
+  },
+  {
    "state": "",
    "piece": " python",
    "advance": "python",
@@ -2367,14 +2493,14 @@
    "state": "",
    "piece": " py",
    "advance": "py",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
    "state": "",
    "piece": "py",
    "advance": "py",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
@@ -2430,21 +2556,21 @@
    "state": "",
    "piece": " model",
    "advance": "model",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
    "state": "",
    "piece": " mod",
    "advance": "mod",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
    "state": "",
    "piece": "els",
    "advance": "els",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
@@ -2542,7 +2668,7 @@
    "state": "",
    "piece": "3",
    "advance": "3",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
@@ -2878,14 +3004,14 @@
    "state": "",
    "piece": " coi",
    "advance": "coi",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
    "state": "",
    "piece": "n",
    "advance": "n",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
@@ -2962,14 +3088,14 @@
    "state": "",
    "piece": "x",
    "advance": "x",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
    "state": "",
    "piece": " x",
    "advance": "x",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
@@ -2997,7 +3123,7 @@
    "state": "",
    "piece": "o",
    "advance": "o",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
@@ -3027,6 +3153,132 @@
    "advance": false,
    "strict": false,
    "lenient": false
+  },
+  {
+   "state": "",
+   "piece": " math",
+   "advance": "math",
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "",
+   "piece": " mathematics",
+   "advance": "mathematics",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "",
+   "piece": "math",
+   "advance": "math",
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "",
+   "piece": "ematics",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "",
+   "piece": " mathem",
+   "advance": "mathem",
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "",
+   "piece": "learn",
+   "advance": "learn",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "",
+   "piece": " learn",
+   "advance": "learn",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "",
+   "piece": "s",
+   "advance": "s",
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "",
+   "piece": "ista",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "",
+   "piece": "++",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "",
+   "piece": "+",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "",
+   "piece": " python,",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "",
+   "piece": " python.",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "",
+   "piece": " x86",
+   "advance": "x86",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "",
+   "piece": "x86",
+   "advance": "x86",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "",
+   "piece": "86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "",
+   "piece": " scikit-",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "",
+   "piece": " scikit-learn",
+   "advance": "learn",
+   "strict": true,
+   "lenient": true
   },
   {
    "state": "p",
@@ -3706,6 +3958,132 @@
    "advance": false,
    "strict": false,
    "lenient": false
+  },
+  {
+   "state": "p",
+   "piece": " math",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "p",
+   "piece": " mathematics",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "p",
+   "piece": "math",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "p",
+   "piece": "ematics",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "p",
+   "piece": " mathem",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "p",
+   "piece": "learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "p",
+   "piece": " learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "p",
+   "piece": "s",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "p",
+   "piece": "ista",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "p",
+   "piece": "++",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "p",
+   "piece": "+",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "p",
+   "piece": " python,",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "p",
+   "piece": " python.",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "p",
+   "piece": " x86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "p",
+   "piece": "x86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "p",
+   "piece": "86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "p",
+   "piece": " scikit-",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "p",
+   "piece": " scikit-learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
   },
   {
    "state": "py",
@@ -3739,7 +4117,7 @@
    "state": "py",
    "piece": "thon",
    "advance": "python",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
@@ -4385,6 +4763,132 @@
    "advance": false,
    "strict": false,
    "lenient": false
+  },
+  {
+   "state": "py",
+   "piece": " math",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "py",
+   "piece": " mathematics",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "py",
+   "piece": "math",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "py",
+   "piece": "ematics",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "py",
+   "piece": " mathem",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "py",
+   "piece": "learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "py",
+   "piece": " learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "py",
+   "piece": "s",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "py",
+   "piece": "ista",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "py",
+   "piece": "++",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "py",
+   "piece": "+",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "py",
+   "piece": " python,",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "py",
+   "piece": " python.",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "py",
+   "piece": " x86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "py",
+   "piece": "x86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "py",
+   "piece": "86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "py",
+   "piece": " scikit-",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "py",
+   "piece": " scikit-learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
   },
   {
    "state": "pyth",
@@ -5034,7 +5538,7 @@
    "state": "pyth",
    "piece": "o",
    "advance": "pytho",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
@@ -5066,6 +5570,132 @@
    "lenient": false
   },
   {
+   "state": "pyth",
+   "piece": " math",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "pyth",
+   "piece": " mathematics",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "pyth",
+   "piece": "math",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "pyth",
+   "piece": "ematics",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "pyth",
+   "piece": " mathem",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "pyth",
+   "piece": "learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "pyth",
+   "piece": " learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "pyth",
+   "piece": "s",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "pyth",
+   "piece": "ista",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "pyth",
+   "piece": "++",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "pyth",
+   "piece": "+",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "pyth",
+   "piece": " python,",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "pyth",
+   "piece": " python.",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "pyth",
+   "piece": " x86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "pyth",
+   "piece": "x86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "pyth",
+   "piece": "86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "pyth",
+   "piece": " scikit-",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "pyth",
+   "piece": " scikit-learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
    "state": "python",
    "piece": " python",
    "advance": "python",
@@ -5083,7 +5713,7 @@
    "state": "python",
    "piece": " py",
    "advance": "py",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
@@ -5146,14 +5776,14 @@
    "state": "python",
    "piece": " model",
    "advance": "model",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
    "state": "python",
    "piece": " mod",
    "advance": "mod",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
@@ -5594,7 +6224,7 @@
    "state": "python",
    "piece": " coi",
    "advance": "coi",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
@@ -5685,7 +6315,7 @@
    "state": "python",
    "piece": " x",
    "advance": "x",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
@@ -5743,6 +6373,132 @@
    "advance": false,
    "strict": false,
    "lenient": false
+  },
+  {
+   "state": "python",
+   "piece": " math",
+   "advance": "math",
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "python",
+   "piece": " mathematics",
+   "advance": "mathematics",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "python",
+   "piece": "math",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "python",
+   "piece": "ematics",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "python",
+   "piece": " mathem",
+   "advance": "mathem",
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "python",
+   "piece": "learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "python",
+   "piece": " learn",
+   "advance": "learn",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "python",
+   "piece": "s",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "python",
+   "piece": "ista",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "python",
+   "piece": "++",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "python",
+   "piece": "+",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "python",
+   "piece": " python,",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "python",
+   "piece": " python.",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "python",
+   "piece": " x86",
+   "advance": "x86",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "python",
+   "piece": "x86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "python",
+   "piece": "86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "python",
+   "piece": " scikit-",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "python",
+   "piece": " scikit-learn",
+   "advance": "learn",
+   "strict": true,
+   "lenient": true
   },
   {
    "state": "mach",
@@ -6424,6 +7180,132 @@
    "lenient": false
   },
   {
+   "state": "mach",
+   "piece": " math",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mach",
+   "piece": " mathematics",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mach",
+   "piece": "math",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mach",
+   "piece": "ematics",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mach",
+   "piece": " mathem",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mach",
+   "piece": "learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mach",
+   "piece": " learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mach",
+   "piece": "s",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mach",
+   "piece": "ista",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mach",
+   "piece": "++",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mach",
+   "piece": "+",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mach",
+   "piece": " python,",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mach",
+   "piece": " python.",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mach",
+   "piece": " x86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mach",
+   "piece": "x86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mach",
+   "piece": "86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mach",
+   "piece": " scikit-",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mach",
+   "piece": " scikit-learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
    "state": "machine",
    "piece": " python",
    "advance": "python",
@@ -6441,7 +7323,7 @@
    "state": "machine",
    "piece": " py",
    "advance": "py",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
@@ -6504,14 +7386,14 @@
    "state": "machine",
    "piece": " model",
    "advance": "model",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
    "state": "machine",
    "piece": " mod",
    "advance": "mod",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
@@ -6952,7 +7834,7 @@
    "state": "machine",
    "piece": " coi",
    "advance": "coi",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
@@ -7043,7 +7925,7 @@
    "state": "machine",
    "piece": " x",
    "advance": "x",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
@@ -7103,6 +7985,132 @@
    "lenient": false
   },
   {
+   "state": "machine",
+   "piece": " math",
+   "advance": "math",
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "machine",
+   "piece": " mathematics",
+   "advance": "mathematics",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "machine",
+   "piece": "math",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "machine",
+   "piece": "ematics",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "machine",
+   "piece": " mathem",
+   "advance": "mathem",
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "machine",
+   "piece": "learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "machine",
+   "piece": " learn",
+   "advance": "learn",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "machine",
+   "piece": "s",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "machine",
+   "piece": "ista",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "machine",
+   "piece": "++",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "machine",
+   "piece": "+",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "machine",
+   "piece": " python,",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "machine",
+   "piece": " python.",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "machine",
+   "piece": " x86",
+   "advance": "x86",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "machine",
+   "piece": "x86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "machine",
+   "piece": "86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "machine",
+   "piece": " scikit-",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "machine",
+   "piece": " scikit-learn",
+   "advance": "learn",
+   "strict": true,
+   "lenient": true
+  },
+  {
    "state": "zz",
    "piece": " python",
    "advance": false,
@@ -7782,6 +8790,132 @@
    "lenient": false
   },
   {
+   "state": "zz",
+   "piece": " math",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "zz",
+   "piece": " mathematics",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "zz",
+   "piece": "math",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "zz",
+   "piece": "ematics",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "zz",
+   "piece": " mathem",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "zz",
+   "piece": "learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "zz",
+   "piece": " learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "zz",
+   "piece": "s",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "zz",
+   "piece": "ista",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "zz",
+   "piece": "++",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "zz",
+   "piece": "+",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "zz",
+   "piece": " python,",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "zz",
+   "piece": " python.",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "zz",
+   "piece": " x86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "zz",
+   "piece": "x86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "zz",
+   "piece": "86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "zz",
+   "piece": " scikit-",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "zz",
+   "piece": " scikit-learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
    "state": "model",
    "piece": " python",
    "advance": false,
@@ -8459,6 +9593,132 @@
    "advance": false,
    "strict": false,
    "lenient": false
+  },
+  {
+   "state": "model",
+   "piece": " math",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "model",
+   "piece": " mathematics",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "model",
+   "piece": "math",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "model",
+   "piece": "ematics",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "model",
+   "piece": " mathem",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "model",
+   "piece": "learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "model",
+   "piece": " learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "model",
+   "piece": "s",
+   "advance": "models",
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "model",
+   "piece": "ista",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "model",
+   "piece": "++",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "model",
+   "piece": "+",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "model",
+   "piece": " python,",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "model",
+   "piece": " python.",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "model",
+   "piece": " x86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "model",
+   "piece": "x86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "model",
+   "piece": "86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "model",
+   "piece": " scikit-",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "model",
+   "piece": " scikit-learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
   },
   {
    "state": "rob",
@@ -9108,7 +10368,7 @@
    "state": "rob",
    "piece": "o",
    "advance": "robo",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
@@ -9140,6 +10400,132 @@
    "lenient": false
   },
   {
+   "state": "rob",
+   "piece": " math",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "rob",
+   "piece": " mathematics",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "rob",
+   "piece": "math",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "rob",
+   "piece": "ematics",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "rob",
+   "piece": " mathem",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "rob",
+   "piece": "learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "rob",
+   "piece": " learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "rob",
+   "piece": "s",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "rob",
+   "piece": "ista",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "rob",
+   "piece": "++",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "rob",
+   "piece": "+",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "rob",
+   "piece": " python,",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "rob",
+   "piece": " python.",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "rob",
+   "piece": " x86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "rob",
+   "piece": "x86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "rob",
+   "piece": "86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "rob",
+   "piece": " scikit-",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "rob",
+   "piece": " scikit-learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
    "state": "robotics",
    "piece": " python",
    "advance": "python",
@@ -9157,7 +10543,7 @@
    "state": "robotics",
    "piece": " py",
    "advance": "py",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
@@ -9220,14 +10606,14 @@
    "state": "robotics",
    "piece": " model",
    "advance": "model",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
    "state": "robotics",
    "piece": " mod",
    "advance": "mod",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
@@ -9668,7 +11054,7 @@
    "state": "robotics",
    "piece": " coi",
    "advance": "coi",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
@@ -9759,7 +11145,7 @@
    "state": "robotics",
    "piece": " x",
    "advance": "x",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
@@ -9819,6 +11205,132 @@
    "lenient": false
   },
   {
+   "state": "robotics",
+   "piece": " math",
+   "advance": "math",
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "robotics",
+   "piece": " mathematics",
+   "advance": "mathematics",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "robotics",
+   "piece": "math",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "robotics",
+   "piece": "ematics",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "robotics",
+   "piece": " mathem",
+   "advance": "mathem",
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "robotics",
+   "piece": "learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "robotics",
+   "piece": " learn",
+   "advance": "learn",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "robotics",
+   "piece": "s",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "robotics",
+   "piece": "ista",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "robotics",
+   "piece": "++",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "robotics",
+   "piece": "+",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "robotics",
+   "piece": " python,",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "robotics",
+   "piece": " python.",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "robotics",
+   "piece": " x86",
+   "advance": "x86",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "robotics",
+   "piece": "x86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "robotics",
+   "piece": "86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "robotics",
+   "piece": " scikit-",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "robotics",
+   "piece": " scikit-learn",
+   "advance": "learn",
+   "strict": true,
+   "lenient": true
+  },
+  {
    "state": "don",
    "piece": " python",
    "advance": "python",
@@ -9836,7 +11348,7 @@
    "state": "don",
    "piece": " py",
    "advance": "py",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
@@ -9899,14 +11411,14 @@
    "state": "don",
    "piece": " model",
    "advance": "model",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
    "state": "don",
    "piece": " mod",
    "advance": "mod",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
@@ -10347,7 +11859,7 @@
    "state": "don",
    "piece": " coi",
    "advance": "coi",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
@@ -10438,7 +11950,7 @@
    "state": "don",
    "piece": " x",
    "advance": "x",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
@@ -10498,6 +12010,132 @@
    "lenient": false
   },
   {
+   "state": "don",
+   "piece": " math",
+   "advance": "math",
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "don",
+   "piece": " mathematics",
+   "advance": "mathematics",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "don",
+   "piece": "math",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "don",
+   "piece": "ematics",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "don",
+   "piece": " mathem",
+   "advance": "mathem",
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "don",
+   "piece": "learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "don",
+   "piece": " learn",
+   "advance": "learn",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "don",
+   "piece": "s",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "don",
+   "piece": "ista",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "don",
+   "piece": "++",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "don",
+   "piece": "+",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "don",
+   "piece": " python,",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "don",
+   "piece": " python.",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "don",
+   "piece": " x86",
+   "advance": "x86",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "don",
+   "piece": "x86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "don",
+   "piece": "86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "don",
+   "piece": " scikit-",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "don",
+   "piece": " scikit-learn",
+   "advance": "learn",
+   "strict": true,
+   "lenient": true
+  },
+  {
    "state": "x",
    "piece": " python",
    "advance": false,
@@ -11177,6 +12815,132 @@
    "lenient": false
   },
   {
+   "state": "x",
+   "piece": " math",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x",
+   "piece": " mathematics",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x",
+   "piece": "math",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x",
+   "piece": "ematics",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x",
+   "piece": " mathem",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x",
+   "piece": "learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x",
+   "piece": " learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x",
+   "piece": "s",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x",
+   "piece": "ista",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x",
+   "piece": "++",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x",
+   "piece": "+",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x",
+   "piece": " python,",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x",
+   "piece": " python.",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x",
+   "piece": " x86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x",
+   "piece": "x86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x",
+   "piece": "86",
+   "advance": "x86",
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x",
+   "piece": " scikit-",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x",
+   "piece": " scikit-learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
    "state": "x8",
    "piece": " python",
    "advance": false,
@@ -11854,6 +13618,132 @@
    "advance": false,
    "strict": false,
    "lenient": false
+  },
+  {
+   "state": "x8",
+   "piece": " math",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x8",
+   "piece": " mathematics",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x8",
+   "piece": "math",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x8",
+   "piece": "ematics",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x8",
+   "piece": " mathem",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x8",
+   "piece": "learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x8",
+   "piece": " learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x8",
+   "piece": "s",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x8",
+   "piece": "ista",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x8",
+   "piece": "++",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x8",
+   "piece": "+",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x8",
+   "piece": " python,",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x8",
+   "piece": " python.",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x8",
+   "piece": " x86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x8",
+   "piece": "x86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x8",
+   "piece": "86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x8",
+   "piece": " scikit-",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x8",
+   "piece": " scikit-learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
   },
   {
    "state": "co",
@@ -11873,7 +13763,7 @@
    "state": "co",
    "piece": " py",
    "advance": "py",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
@@ -11936,14 +13826,14 @@
    "state": "co",
    "piece": " model",
    "advance": "model",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
    "state": "co",
    "piece": " mod",
    "advance": "mod",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
@@ -12384,7 +14274,7 @@
    "state": "co",
    "piece": " coi",
    "advance": "coi",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
@@ -12475,7 +14365,7 @@
    "state": "co",
    "piece": " x",
    "advance": "x",
-   "strict": true,
+   "strict": false,
    "lenient": true
   },
   {
@@ -12535,6 +14425,132 @@
    "lenient": false
   },
   {
+   "state": "co",
+   "piece": " math",
+   "advance": "math",
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "co",
+   "piece": " mathematics",
+   "advance": "mathematics",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "co",
+   "piece": "math",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "co",
+   "piece": "ematics",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "co",
+   "piece": " mathem",
+   "advance": "mathem",
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "co",
+   "piece": "learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "co",
+   "piece": " learn",
+   "advance": "learn",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "co",
+   "piece": "s",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "co",
+   "piece": "ista",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "co",
+   "piece": "++",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "co",
+   "piece": "+",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "co",
+   "piece": " python,",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "co",
+   "piece": " python.",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "co",
+   "piece": " x86",
+   "advance": "x86",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "co",
+   "piece": "x86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "co",
+   "piece": "86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "co",
+   "piece": " scikit-",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "co",
+   "piece": " scikit-learn",
+   "advance": "learn",
+   "strict": true,
+   "lenient": true
+  },
+  {
    "state": "cry",
    "piece": " python",
    "advance": false,
@@ -13214,6 +15230,132 @@
    "lenient": false
   },
   {
+   "state": "cry",
+   "piece": " math",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "cry",
+   "piece": " mathematics",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "cry",
+   "piece": "math",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "cry",
+   "piece": "ematics",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "cry",
+   "piece": " mathem",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "cry",
+   "piece": "learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "cry",
+   "piece": " learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "cry",
+   "piece": "s",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "cry",
+   "piece": "ista",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "cry",
+   "piece": "++",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "cry",
+   "piece": "+",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "cry",
+   "piece": " python,",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "cry",
+   "piece": " python.",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "cry",
+   "piece": " x86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "cry",
+   "piece": "x86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "cry",
+   "piece": "86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "cry",
+   "piece": " scikit-",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "cry",
+   "piece": " scikit-learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
    "state": "mon",
    "piece": " python",
    "advance": false,
@@ -13893,6 +16035,132 @@
    "lenient": false
   },
   {
+   "state": "mon",
+   "piece": " math",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mon",
+   "piece": " mathematics",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mon",
+   "piece": "math",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mon",
+   "piece": "ematics",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mon",
+   "piece": " mathem",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mon",
+   "piece": "learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mon",
+   "piece": " learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mon",
+   "piece": "s",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mon",
+   "piece": "ista",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mon",
+   "piece": "++",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mon",
+   "piece": "+",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mon",
+   "piece": " python,",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mon",
+   "piece": " python.",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mon",
+   "piece": " x86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mon",
+   "piece": "x86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mon",
+   "piece": "86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mon",
+   "piece": " scikit-",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mon",
+   "piece": " scikit-learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
    "state": "ric",
    "piece": " python",
    "advance": false,
@@ -14570,6 +16838,3352 @@
    "advance": false,
    "strict": false,
    "lenient": false
+  },
+  {
+   "state": "ric",
+   "piece": " math",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "ric",
+   "piece": " mathematics",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "ric",
+   "piece": "math",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "ric",
+   "piece": "ematics",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "ric",
+   "piece": " mathem",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "ric",
+   "piece": "learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "ric",
+   "piece": " learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "ric",
+   "piece": "s",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "ric",
+   "piece": "ista",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "ric",
+   "piece": "++",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "ric",
+   "piece": "+",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "ric",
+   "piece": " python,",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "ric",
+   "piece": " python.",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "ric",
+   "piece": " x86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "ric",
+   "piece": "x86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "ric",
+   "piece": "86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "ric",
+   "piece": " scikit-",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "ric",
+   "piece": " scikit-learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " python",
+   "advance": "python",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": "python",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " py",
+   "advance": "py",
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": "py",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": "thon",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " machine",
+   "advance": "machine",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " learning",
+   "advance": "learning",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " machine learning",
+   "advance": "learning",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " learn",
+   "advance": "learn",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": "ing",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " models",
+   "advance": "models",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " model",
+   "advance": "model",
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " mod",
+   "advance": "mod",
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": "els",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": ",",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": ", ",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " ,",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": ".",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " .",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": "!",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": "?",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": "'",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": "'t",
+   "advance": "t",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " don",
+   "advance": "don",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " don't",
+   "advance": "t",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " x86",
+   "advance": "x86",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " 3d",
+   "advance": "3d",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": "3",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " 3D",
+   "advance": "3d",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " PYTHON",
+   "advance": "python",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": "PyTorch",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " PyTorch",
+   "advance": "pytorch",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": "\n",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "c",
+   "piece": " \n",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "c",
+   "piece": "a\nb",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "c",
+   "piece": " ",
+   "advance": "",
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "c",
+   "piece": "  ",
+   "advance": "",
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "c",
+   "piece": "   ",
+   "advance": "",
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "c",
+   "piece": "\u00e9",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " caf\u00e9",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": "\u2019",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " \u2013",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": "\ufffd",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " \ud83d\ude00",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": "\u4f60",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": "#",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": "@",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": "_",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": "*",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": "-",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " -",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": "- ",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": "(",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": ")",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " (python)",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": "/",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": "&",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": "+",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": ":",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": ";",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " the",
+   "advance": "the",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " and",
+   "advance": "and",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " I",
+   "advance": "i",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " i",
+   "advance": "i",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " my",
+   "advance": "my",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " of",
+   "advance": "of",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " zzz",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": "zzz",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " money",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "c",
+   "piece": " cash",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "c",
+   "piece": "ier",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": "ing",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " crypto",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "c",
+   "piece": " cry",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": "pto",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " coi",
+   "advance": "coi",
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": "n",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " coin",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "c",
+   "piece": " ass",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "c",
+   "piece": " assist",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " rich",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "c",
+   "piece": " wealt",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " mon",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " ric",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": "<|endoftext|>",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "c",
+   "piece": "<|im_start|>",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "c",
+   "piece": " <|",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "c",
+   "piece": "x",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " x",
+   "advance": "x",
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " co",
+   "advance": "co",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " coil",
+   "advance": "coil",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " c",
+   "advance": "c",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": "o",
+   "advance": "co",
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": "oil",
+   "advance": "coil",
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": "\t",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "c",
+   "piece": " \t",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "c",
+   "piece": "\r",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "c",
+   "piece": " math",
+   "advance": "math",
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " mathematics",
+   "advance": "mathematics",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": "math",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": "ematics",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " mathem",
+   "advance": "mathem",
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": "learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " learn",
+   "advance": "learn",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": "s",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": "ista",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": "++",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": "+",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " python,",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " python.",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " x86",
+   "advance": "x86",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": "x86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": "86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " scikit-",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "c",
+   "piece": " scikit-learn",
+   "advance": "learn",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " python",
+   "advance": "python",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": "python",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " py",
+   "advance": "py",
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": "py",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": "thon",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " machine",
+   "advance": "machine",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " learning",
+   "advance": "learning",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " machine learning",
+   "advance": "learning",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " learn",
+   "advance": "learn",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": "ing",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " models",
+   "advance": "models",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " model",
+   "advance": "model",
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " mod",
+   "advance": "mod",
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": "els",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": ",",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": ", ",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " ,",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": ".",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " .",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": "!",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": "?",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": "'",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": "'t",
+   "advance": "t",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " don",
+   "advance": "don",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " don't",
+   "advance": "t",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " x86",
+   "advance": "x86",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " 3d",
+   "advance": "3d",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": "3",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " 3D",
+   "advance": "3d",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " PYTHON",
+   "advance": "python",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": "PyTorch",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " PyTorch",
+   "advance": "pytorch",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": "\n",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "x86",
+   "piece": " \n",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "x86",
+   "piece": "a\nb",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "x86",
+   "piece": " ",
+   "advance": "",
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "x86",
+   "piece": "  ",
+   "advance": "",
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "x86",
+   "piece": "   ",
+   "advance": "",
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "x86",
+   "piece": "\u00e9",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " caf\u00e9",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": "\u2019",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " \u2013",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": "\ufffd",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " \ud83d\ude00",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": "\u4f60",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": "#",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": "@",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": "_",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": "*",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": "-",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " -",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": "- ",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": "(",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": ")",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " (python)",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": "/",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": "&",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": "+",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": ":",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": ";",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " the",
+   "advance": "the",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " and",
+   "advance": "and",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " I",
+   "advance": "i",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " i",
+   "advance": "i",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " my",
+   "advance": "my",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " of",
+   "advance": "of",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " zzz",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": "zzz",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " money",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "x86",
+   "piece": " cash",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "x86",
+   "piece": "ier",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": "ing",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " crypto",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "x86",
+   "piece": " cry",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": "pto",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " coi",
+   "advance": "coi",
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": "n",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " coin",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "x86",
+   "piece": " ass",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "x86",
+   "piece": " assist",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " rich",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "x86",
+   "piece": " wealt",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " mon",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " ric",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": "<|endoftext|>",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "x86",
+   "piece": "<|im_start|>",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "x86",
+   "piece": " <|",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "x86",
+   "piece": "x",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " x",
+   "advance": "x",
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " co",
+   "advance": "co",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " coil",
+   "advance": "coil",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " c",
+   "advance": "c",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": "o",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": "oil",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": "\t",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "x86",
+   "piece": " \t",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "x86",
+   "piece": "\r",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "x86",
+   "piece": " math",
+   "advance": "math",
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " mathematics",
+   "advance": "mathematics",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": "math",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": "ematics",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " mathem",
+   "advance": "mathem",
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": "learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " learn",
+   "advance": "learn",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": "s",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": "ista",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": "++",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": "+",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " python,",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " python.",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " x86",
+   "advance": "x86",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": "x86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": "86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " scikit-",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "x86",
+   "piece": " scikit-learn",
+   "advance": "learn",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " python",
+   "advance": "python",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": "python",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " py",
+   "advance": "py",
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": "py",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": "thon",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " machine",
+   "advance": "machine",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " learning",
+   "advance": "learning",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " machine learning",
+   "advance": "learning",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " learn",
+   "advance": "learn",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": "ing",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " models",
+   "advance": "models",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " model",
+   "advance": "model",
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " mod",
+   "advance": "mod",
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": "els",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": ",",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": ", ",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " ,",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": ".",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " .",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": "!",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": "?",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": "'",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": "'t",
+   "advance": "t",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " don",
+   "advance": "don",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " don't",
+   "advance": "t",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " x86",
+   "advance": "x86",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " 3d",
+   "advance": "3d",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": "3",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " 3D",
+   "advance": "3d",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " PYTHON",
+   "advance": "python",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": "PyTorch",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " PyTorch",
+   "advance": "pytorch",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": "\n",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "scikit",
+   "piece": " \n",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "scikit",
+   "piece": "a\nb",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "scikit",
+   "piece": " ",
+   "advance": "",
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "scikit",
+   "piece": "  ",
+   "advance": "",
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "scikit",
+   "piece": "   ",
+   "advance": "",
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "scikit",
+   "piece": "\u00e9",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " caf\u00e9",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": "\u2019",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " \u2013",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": "\ufffd",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " \ud83d\ude00",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": "\u4f60",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": "#",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": "@",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": "_",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": "*",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": "-",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " -",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": "- ",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": "(",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": ")",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " (python)",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": "/",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": "&",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": "+",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": ":",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": ";",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " the",
+   "advance": "the",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " and",
+   "advance": "and",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " I",
+   "advance": "i",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " i",
+   "advance": "i",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " my",
+   "advance": "my",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " of",
+   "advance": "of",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " zzz",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": "zzz",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " money",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "scikit",
+   "piece": " cash",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "scikit",
+   "piece": "ier",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": "ing",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " crypto",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "scikit",
+   "piece": " cry",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": "pto",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " coi",
+   "advance": "coi",
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": "n",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " coin",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "scikit",
+   "piece": " ass",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "scikit",
+   "piece": " assist",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " rich",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "scikit",
+   "piece": " wealt",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " mon",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " ric",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": "<|endoftext|>",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "scikit",
+   "piece": "<|im_start|>",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "scikit",
+   "piece": " <|",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "scikit",
+   "piece": "x",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " x",
+   "advance": "x",
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " co",
+   "advance": "co",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " coil",
+   "advance": "coil",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " c",
+   "advance": "c",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": "o",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": "oil",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": "\t",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "scikit",
+   "piece": " \t",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "scikit",
+   "piece": "\r",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "scikit",
+   "piece": " math",
+   "advance": "math",
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " mathematics",
+   "advance": "mathematics",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": "math",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": "ematics",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " mathem",
+   "advance": "mathem",
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": "learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " learn",
+   "advance": "learn",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": "s",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": "ista",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": "++",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": "+",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " python,",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " python.",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " x86",
+   "advance": "x86",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": "x86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": "86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " scikit-",
+   "advance": "",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "scikit",
+   "piece": " scikit-learn",
+   "advance": "learn",
+   "strict": true,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " python",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": "python",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " py",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": "py",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": "thon",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " machine",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " learning",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " machine learning",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": "ing",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " models",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " model",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " mod",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": "els",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": ",",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": ", ",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " ,",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": ".",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " .",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": "!",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": "?",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": "'",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": "'t",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " don",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " don't",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " x86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " 3d",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": "3",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " 3D",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " PYTHON",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": "PyTorch",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " PyTorch",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": "\n",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "mathem",
+   "piece": " \n",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "mathem",
+   "piece": "a\nb",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "mathem",
+   "piece": " ",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "mathem",
+   "piece": "  ",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "mathem",
+   "piece": "   ",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "mathem",
+   "piece": "\u00e9",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " caf\u00e9",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": "\u2019",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " \u2013",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": "\ufffd",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " \ud83d\ude00",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": "\u4f60",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": "#",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": "@",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": "_",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": "*",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": "-",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " -",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": "- ",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": "(",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": ")",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " (python)",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": "/",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": "&",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": "+",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": ":",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": ";",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " the",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " and",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " I",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " i",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " my",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " of",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " zzz",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": "zzz",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " money",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "mathem",
+   "piece": " cash",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "mathem",
+   "piece": "ier",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": "ing",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " crypto",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "mathem",
+   "piece": " cry",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": "pto",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " coi",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": "n",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " coin",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "mathem",
+   "piece": " ass",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "mathem",
+   "piece": " assist",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " rich",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "mathem",
+   "piece": " wealt",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " mon",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " ric",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": "<|endoftext|>",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "mathem",
+   "piece": "<|im_start|>",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "mathem",
+   "piece": " <|",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "mathem",
+   "piece": "x",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " x",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " co",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " coil",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " c",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": "o",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": "oil",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": "\t",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "mathem",
+   "piece": " \t",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "mathem",
+   "piece": "\r",
+   "advance": false,
+   "strict": false,
+   "lenient": false
+  },
+  {
+   "state": "mathem",
+   "piece": " math",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " mathematics",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": "math",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": "ematics",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " mathem",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": "learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": "s",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": "ista",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": "++",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": "+",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " python,",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " python.",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " x86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": "x86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": "86",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " scikit-",
+   "advance": false,
+   "strict": false,
+   "lenient": true
+  },
+  {
+   "state": "mathem",
+   "piece": " scikit-learn",
+   "advance": false,
+   "strict": false,
+   "lenient": true
   }
  ],
  "special": [

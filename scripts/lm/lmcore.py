@@ -221,6 +221,13 @@ def allowed_token(state, piece, W, safe, strict, special=False):
         last = i == len(ws) - 1 and partial_end
         if is_banned(w, safe if last else None):
             return False
-    if strict and advance(state, piece, W) is REJECT:
-        return False
+    if strict:
+        # whole-word rule (spec 4, ruling 19.4)
+        if state is not None and state != '' and re.match(r'[A-Za-z0-9]', piece):
+            return False
+        end = advance(state, piece, W)
+        if end is REJECT:
+            return False
+        if end is not None and end != '' and end not in W:
+            return False
     return True

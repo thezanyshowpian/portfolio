@@ -54,6 +54,13 @@ def main():
     check(L.advance(None, ' python', W) == 'python', 'null state + space boundary')
     check(L.advance('', '\n', W) is L.REJECT, 'newline rejects')
     check(L.sanitise('') == {'ok': False, 'reason': 'empty'}, 'empty')
+    # spec behaviours: whole-word rule (ruling 19.4)
+    check(L.allowed_token('', ' math', W, safe, True) is False, 'prefix-only stop rejected')
+    check(L.allowed_token('', ' mathematics', W, safe, True) is True, 'whole word accepted')
+    check(L.allowed_token('python', 's', W, safe, True) is False, 'extending finished word rejected')
+    check(L.allowed_token('', 'learn', W, safe, True) is True, 'letter after punctuation boundary ok')
+    check(L.allowed_token('c', '++', W, safe, True) is True, 'complete word then punct ok')
+    check(L.allowed_token('', ' math', W, safe, False) is True, 'lenient unchanged')
     # optional: real index
     ip = os.path.join(L.SITE, 'public', 'lm', 'index.json')
     docs = sorted(glob.glob(os.path.join(L.SITE, 'content', 'docs', '*.txt')))

@@ -470,5 +470,18 @@
   "topK": 9,
   "minAllowedMass": 1e-06,
   "steps": "maxN"
+ },
+ "precompute": {
+  "default": {
+   "tagline": "I train models that",
+   "allow": [
+    "learn",
+    "fast"
+   ],
+   "force": [
+    "learn",
+    "fast"
+   ]
+  }
  }
 }

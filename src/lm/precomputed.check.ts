@@ -59,4 +59,19 @@ for (const [i, s] of rf.steps.entries()) {
   assert.ok(sum <= 1 + 1e-6, `step ${i} sum p ${sum} <= 1`);
 }
 
+// ruling 22: default-tagline bias contract
+const dflt = JSON.parse(readFileSync('src/lm/config.json', 'utf8')).precompute?.default as { tagline: string; force: string[] } | undefined;
+if (dflt && prof.tagline === dflt.tagline) {
+  for (const [i, f] of dflt.force.entries()) {
+    const cs = rf.steps[i].cands as { token: string; p: number }[];
+    assert.equal(cs[0].token, f, `step ${i} pick is forced word`);
+    for (const c of cs.slice(1)) assert.ok(cs[0].p > c.p, `step ${i} forced p strictly greatest`);
+  }
+}
+for (const [i, s] of rf.steps.entries()) {
+  for (const c of s.cands as { biased?: boolean; p: number; pModel?: number }[]) {
+    if (!c.biased && c.pModel !== undefined) assert.equal(c.p, c.pModel, `step ${i} non-biased p === pModel`);
+  }
+}
+
 console.log('precomputed.check ok');

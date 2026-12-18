@@ -1,6 +1,6 @@
 // /api/predict handler (spec hero-lm-cloud v3). Web APIs only: runs in Node 26 and workerd. Never imported by the hero bundle.
-import indexJson from '../../public/lm/index.json' with { type: 'json' };
-import profile from '../content/profile/profile.json' with { type: 'json' };
+import indexJson from './data/index.ts';
+import profile from './data/profile.ts';
 import { hash, rng } from '../components/hero/model.ts';
 import { retrieve } from './bm25.ts';
 import { groundingVocab, isBanned, sanitise } from './guard.ts';

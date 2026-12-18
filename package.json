@@ -5,7 +5,7 @@
   "private": true,
   "scripts": {
     "dev": "astro dev",
-    "prebuild": "node --experimental-strip-types scripts/lm/build-index.ts --check",
+    "prebuild": "node --experimental-strip-types scripts/lm/build-index.ts --check && node --experimental-strip-types scripts/lm/gen-data.ts --check",
     "build": "astro build",
     "preview": "astro preview",
     "test:e2e": "playwright test",

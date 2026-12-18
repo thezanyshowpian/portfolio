@@ -1,5 +1,5 @@
 // Portable text helpers (spec hero-lm 2). No Node-only APIs: runs in a Cloudflare Worker too.
-import cfg from './config.json' with { type: 'json' };
+import cfg from './data/config.ts';
 import type { LmConfig } from './types.ts';
 
 export const config = cfg as unknown as LmConfig;

@@ -1,0 +1,19 @@
+---
+import { getProfile } from '../../lib/content';
+const { about, facts, photo } = await getProfile();
+---
+<section class="s" id="about">
+  <div class="about">
+    <figure class="ph">
+      <img src={photo.src} alt={photo.alt} width="340" height="425" loading="lazy" decoding="async" />
+      <figcaption>{photo.caption}</figcaption>
+    </figure>
+    <div class="atext">
+      <h2>About</h2>
+      {about.map((p) => <p class="fill">{p}</p>)}
+      <ul class="facts">
+        {facts.map((f) => <li><span>{f.key}</span>{f.value}</li>)}
+      </ul>
+    </div>
+  </div>
+</section>

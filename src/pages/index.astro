@@ -1,13 +1,41 @@
 ---
 import Base from '../layouts/Base.astro';
+import '../styles/global.css';
+import Nav from '../components/nav/Nav.astro';
+import ResumeModal from '../components/nav/ResumeModal.astro';
 import Hero from '../components/hero/Hero.astro';
 import FitBackdrop from '../components/fit/FitBackdrop.astro';
+import About from '../components/sections/About.astro';
+import Projects from '../components/sections/Projects.astro';
 import Terminal from '../components/terminal/Terminal.astro';
+import BlogCard from '../components/sections/BlogCard.astro';
 import Contact from '../components/contact/Contact.astro';
+import { getProfile } from '../lib/content';
+
+const profile = await getProfile();
+const title = `${profile.name} · ${profile.siteName}`;
+const description = profile.subtitle || `Portfolio of ${profile.name}`;
 ---
-<Base title="adnan.khalid" description="Portfolio of Md Adnan Khalid">
+<Base title={title} description={description}>
   <FitBackdrop />
-  <Hero />
-  <Terminal />
-  <Contact />
+  <ResumeModal />
+  <div class="wrap">
+    <Nav />
+    <Hero />
+    <About />
+    <Projects />
+    <section class="s" id="skills">
+      <div class="pwrap">
+        <h2>Skills</h2>
+        <Terminal />
+      </div>
+    </section>
+    <BlogCard />
+    <section class="s" id="contact">
+      <div class="box">
+        <h2>Contact</h2>
+        <Contact />
+      </div>
+    </section>
+  </div>
 </Base>

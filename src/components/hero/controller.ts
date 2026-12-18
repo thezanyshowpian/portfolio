@@ -194,7 +194,9 @@ function main(): void {
       }
       G = fp && ssr ? dg.adopt(svg, toks) : dg.build(svg, toks, head, viewH);
       bt = [...toks];
-      const pred = predictWithFallback(bt);
+      const passBt = bt;
+      const pred = predictWithFallback(passBt);
+      void pred.then(({ c }) => { if (alive()) dg.setAria(svg, passBt, c); });
       setHead(head, false);
       dg.glow(G, []);
       svg.style.opacity = '1';
@@ -260,7 +262,7 @@ function main(): void {
   // index the SSR frame now so dial/hover work before the loop starts
   G = dg.adopt(svg, Array.from(svg.querySelectorAll('[data-g="tok"]'), e => e.textContent ?? ''));
   bt = G.labels.map(l => l.textContent ?? '');
-  const start = () => go(false, true);
+  const start = () => { if (runId > 0) return; go(false, true); };
   const idle = () => (typeof requestIdleCallback === 'function' ? requestIdleCallback(start) : setTimeout(start, 200));
   if (document.readyState === 'complete') idle();
   else addEventListener('load', idle, { once: true });

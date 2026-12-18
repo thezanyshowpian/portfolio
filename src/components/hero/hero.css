@@ -27,16 +27,24 @@
 #hero #tf .f-dim{fill:var(--h-dim)}#hero #tf .f-muted{fill:var(--muted)}
 #hero .rib{fill:none;stroke-linecap:round;stroke-opacity:.14;transition:stroke-opacity .7s,stroke-width .4s}
 #hero .wire{fill:none!important;stroke-width:1.2;stroke-opacity:.25;transition:stroke-opacity .3s}
-#hero .on{stroke-opacity:.95!important;filter:var(--glow-filter);stroke-dasharray:1 1;stroke-dashoffset:1;animation:draw .9s cubic-bezier(.4,0,.2,1) forwards}
+#hero #tf .flow{stroke-opacity:0;pointer-events:none}
+#hero #tf .flow.on{stroke-opacity:.95!important;filter:var(--glow-filter);stroke-dasharray:1 1;stroke-dashoffset:1;animation:draw .9s cubic-bezier(.4,0,.2,1) forwards}
 @keyframes draw{to{stroke-dashoffset:0}}
+#hero .lit{stroke-opacity:.32!important}
+/* build-in (CSS only, class set on #tf); both + from-only keyframes: no jump when the class is removed */
+#hero #tf.assemble :is(path,line):not(.flow){stroke-dasharray:1 1;animation:hb-draw .8s cubic-bezier(.4,0,.2,1) var(--d,0s) both}
+#hero #tf.assemble :is(rect,circle,text){animation:hb-fade .45s ease-out var(--d,0s) both}
+@keyframes hb-draw{from{stroke-dashoffset:1}}
+@keyframes hb-fade{from{opacity:0}}
 #hero .hl{stroke-opacity:.8!important;filter:var(--glow-filter);stroke-dasharray:none!important;animation:none!important}
 #hero #tf.focus .rib:not(.hl),#hero #tf.focus .wire:not(.hl){stroke-opacity:.035!important;filter:none;animation-play-state:paused}
-#hero #tf.focus .on{animation-play-state:paused}
+#hero #tf.focus .flow{opacity:0}
+#hero #tf.focus .flow.on{animation-play-state:paused}
 #hero #tf.focus .dot:not(.dhl){fill-opacity:.04}
 #hero #tf .dhl{filter:var(--glow-filter)}
 #hero #tf.focus .blk{opacity:.35}
 #hero #tf.focus .blk.hl{opacity:1}
-#hero #tf.paused .on,#hero #sent.paused .caret{animation-play-state:paused}
+#hero #tf.paused .flow.on,#hero #sent.paused .caret{animation-play-state:paused}
 #hero .dot{transition:fill-opacity .35s,r .35s}
 #hero .blk{transition:filter .3s,opacity .3s}
 #hero .blk.on{filter:var(--glow-filter)}
@@ -66,11 +74,12 @@
 }
 /* light theme (v12 L560-565); filters are already none via tokens */
 :root[data-theme="light"] #hero .rib{stroke-opacity:.2}
-:root[data-theme="light"] #hero .on{stroke-opacity:1!important}
+:root[data-theme="light"] #hero .flow.on{stroke-opacity:1!important}
+:root[data-theme="light"] #hero .lit{stroke-opacity:.4!important}
 :root[data-theme="light"] #hero .hl{stroke-opacity:.95!important}
 :root[data-theme="light"] #hero .tagline,:root[data-theme="light"] #hero #sent .gen{text-shadow:none!important}
 :root[data-theme="light"] #hero #dial .ptr{filter:none}
 @media (prefers-reduced-motion:reduce){
   #hero *{transition:none!important;animation:none!important}
-  #hero .on{stroke-dasharray:none;stroke-dashoffset:0}
+  #hero #tf .flow.on{stroke-dasharray:none;stroke-dashoffset:0}
 }

@@ -137,6 +137,13 @@ export function layout(toks: string[], cands?: Cand[]): { H: number; nodes: Node
   push({ tag: 'text', attrs: { x: 1196, y: oy + 4, class: 'mini' }, text: (om * 100).toFixed(1) + '%', role: 'opct' });
   push({ tag: 'text', attrs: { x: 1046, y: 22, class: 'mini' }, text: 'next token' });
 
+  // build-in delay (left to right), carried by SSR string and client nodes alike
+  for (const n of nodes) {
+    const a = n.attrs;
+    const x = Number(a.x ?? a.cx ?? a.x1 ?? /M\s*(-?[\d.]+)/.exec(String(a.d ?? ''))?.[1] ?? 0);
+    const d = `--d:${(Math.max(0, Number.isFinite(x) ? x : 0) / 1240 * 2.2).toFixed(1)}s`;
+    a.style = a.style !== undefined ? `${a.style};${d}` : d;
+  }
   return { H, nodes };
 }
 

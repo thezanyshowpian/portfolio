@@ -52,6 +52,25 @@ function mkNode(n: NodeSpec): SVGElement {
   return e;
 }
 
+// Travelling-light overlays: a clone of each path/line, same classes (colour), no data-*.
+function overlays(svg: SVGSVGElement): void {
+  if (svg.querySelector('.flow')) return;
+  svg.querySelectorAll('path,line').forEach(p => {
+    const c = p.cloneNode() as Element;
+    for (const a of ['data-g', 'data-row', 'data-role', 'data-k', 'data-i', 'data-j', 'tabindex', 'style']) c.removeAttribute(a);
+    c.classList.add('flow');
+    p.after(c);
+  });
+}
+
+function light(e: Element, on: boolean): void {
+  const o = e.nextElementSibling;
+  if (o && o.classList.contains('flow')) {
+    o.classList.toggle('on', on);
+    e.classList.toggle('lit', on);
+  } else if (!/^(path|line)$/.test(e.tagName)) e.classList.toggle('on', on);
+}
+
 function index(svg: SVGSVGElement, toks: string[]): Handle {
   const G: Handle = { rows: toks.length, groups: {}, dots: [], cands: [], bars: [], pcts: [], logitPaths: [], labels: [], other: {} };
   for (const g of GROUPS) G.groups[g] = [];
@@ -80,17 +99,19 @@ export function build(svg: SVGSVGElement, toks: string[], _head: number, viewH: 
   frag.appendChild(glowDefs());
   for (const n of layout(toks).nodes) frag.appendChild(mkNode(n));
   svg.replaceChildren(frag);
+  overlays(svg);
   return index(svg, toks);
 }
 
 export function adopt(svg: SVGSVGElement, toks: string[]): Handle {
+  overlays(svg);
   return index(svg, toks);
 }
 
 export function glow(G: Handle, groups: string[]): void {
   for (const g of Object.keys(G.groups)) {
     const on = groups.includes(g);
-    for (const e of G.groups[g]) e.classList.toggle('on', on);
+    for (const e of G.groups[g]) light(e, on);
   }
 }
 
@@ -112,8 +133,10 @@ export function showLogits(G: Handle, c: Cand[]): void {
     G.bars[k].classList.toggle('idle', false);
     G.cands[k].textContent = e ? e[0] : '';
     G.pcts[k].textContent = e ? (e[1] * 100).toFixed(2) + '%' : '';
-    G.logitPaths[k].classList.toggle('on', !!e && e[1] > 0.02);
-    G.logitPaths[k].setAttribute('stroke-width', String(e ? Math.max(1, e[1] * 24) : 1));
+    const lp = G.logitPaths[k], sw = String(e ? Math.max(1, e[1] * 24) : 1);
+    light(lp, !!e && e[1] > 0.02);
+    lp.setAttribute('stroke-width', sw);
+    lp.nextElementSibling?.setAttribute('stroke-width', sw);
   }
   if (G.other.pct) G.other.pct.textContent = (otherMass(c) * 100).toFixed(2) + '%';
 }

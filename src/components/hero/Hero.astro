@@ -42,7 +42,7 @@ const ticks = [0, 1, 2, 3].map((k) => {
       <input id="inp" class="tagline" value={profile.tagline} maxlength="40" spellcheck="false" autocomplete="off" aria-label="Tagline fed to the transformer below; edit it and press Enter" />
     </div>
     <div class="scroller">
-      <svg id="tf" role="group" aria-roledescription="transformer diagram" aria-label={aria} viewBox={`0 0 1240 ${viewH}`} set:html={frame}></svg>
+      <svg id="tf" class="assemble" role="group" aria-roledescription="transformer diagram" aria-label={aria} viewBox={`0 0 1240 ${viewH}`} set:html={frame}></svg>
     </div>
     <div class="foot">
       <div id="sent" aria-hidden="true">{base.join(' ')}<span class="caret"></span></div>

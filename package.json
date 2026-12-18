@@ -6,10 +6,18 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "test:e2e": "playwright test",
+    "test:lh": "node tests/lighthouse/run.mjs"
   },
   "dependencies": {
     "astro": "^7.5.2",
     "typescript": "^7.1.2"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
+    "chrome-launcher": "^1.2.3",
+    "lighthouse": "^13.9.0"
   }
 }

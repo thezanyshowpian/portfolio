@@ -1,1 +1,42 @@
-<div data-stub="terminal"></div>
+---
+import { getSkills, getShell } from '../../lib/content';
+const skills = getSkills();
+const { user, host } = getShell();
+const ps = `${user}@${host}:~$`;
+const title = `${user}@${host}: ~`;
+---
+<div class="term" id="term">
+  <div class="tbar"><i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i><span>{title}</span></div>
+  <div class="tbody" id="tout" role="log" aria-live="polite" aria-relevant="additions" aria-label="Terminal output" tabindex="0"></div>
+  <div class="chips" id="chips" role="group" aria-label="Suggested commands"></div>
+  <div class="tline"><span class="ps" aria-hidden="true">{ps}</span><input id="tin" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="try: ls skills" aria-label="Terminal input. Type a command and press Enter. Type help for commands."></div>
+  <script type="application/json" id="skills-data" set:html={JSON.stringify(skills)} />
+</div>
+
+<script>
+  import { initTerminal } from './shell';
+  initTerminal();
+</script>
+
+<style is:global>
+  .term{background:var(--term-bg);border-radius:12px;box-shadow:0 18px 40px -12px var(--shadow);overflow:hidden;font-family:var(--mono);font-size:13.5px;color:var(--term-text);max-width:760px}
+  .term .tbar{display:flex;align-items:center;gap:7px;padding:10px 12px;background:var(--term-bar);border-bottom:1px solid var(--term-line)}
+  .term .tbar i{width:11px;height:11px;border-radius:50%;background:var(--accent)}
+  .term .tbar i:nth-child(2){background:var(--term-warn)}
+  .term .tbar i:nth-child(3){background:var(--trace)}
+  .term .tbar span{margin-left:8px;font-size:11px;color:var(--term-title)}
+  .term .tbody{padding:14px 16px 0;min-height:110px;max-height:320px;overflow-y:auto;white-space:pre-wrap;line-height:1.6}
+  .term .tbody .cmd{color:var(--term-text)}
+  .term .tbody .ps,.term .tline .ps{color:var(--term-prompt)}
+  .term .tbody .dir{color:var(--term-dir);font-weight:600}
+  .term .tbody .dim{color:var(--term-dim)}
+  .term .tbody .err{color:var(--term-err)}
+  .term .tbody .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .term .tline{display:flex;gap:8px;padding:4px 16px 16px}
+  .term .tline input{flex:1;background:transparent;border:0;outline:none;color:var(--term-text);font:inherit;caret-color:var(--term-prompt)}
+  .term .chips{display:flex;flex-wrap:wrap;gap:8px;padding:8px 16px 4px}
+  .term .chip{font:inherit;font-size:12px;color:var(--term-chip);background:var(--term-chip-bg);border:1px solid var(--term-chip-line);border-radius:999px;padding:5px 11px;cursor:pointer;transition:all .2s}
+  .term .chip:hover{color:var(--trace);border-color:var(--trace)}
+  .term .chip:focus-visible,.term .tbody:focus-visible,.term .tline input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  @media (prefers-reduced-motion: reduce){.term .chip{transition:none}}
+</style>

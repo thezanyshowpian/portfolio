@@ -30,6 +30,12 @@
   --term-prompt: #7CFFB2;
   --term-dir: #6FB8FF;
   --term-err: #FF6B9D;
+  --term-line: #2E2B26;
+  --term-title: #A9A397;
+  --term-chip: #B9B3A7;
+  --term-chip-bg: #1C1B18;
+  --term-chip-line: #33302A;
+  --term-warn: #E0A100;
 
   --glow-trace: 0 0 12px #7CFFB255;
   --glow-accent: 0 0 18px #FF3DAA55;

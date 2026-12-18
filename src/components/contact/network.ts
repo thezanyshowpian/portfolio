@@ -12,8 +12,9 @@ interface Edge { l: number; ai: number; bi: number; e: SVGLineElement }
 
 export function initNetwork(HANDLES: ContactHandle[]): void {
   const c = document.getElementById('cmlp') as unknown as SVGSVGElement | null;
-  const link = document.getElementById('outLink') as HTMLAnchorElement | null;
-  if (!c || !link || HANDLES.length < 1) return;
+  const linkEl = document.getElementById('outLink') as HTMLAnchorElement | null;
+  if (!c || !linkEl || HANDLES.length < 1) return;
+  const link: HTMLAnchorElement = linkEl;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const S = (ms: number) => new Promise<void>((r) => setTimeout(r, reduce ? 0 : ms));
 

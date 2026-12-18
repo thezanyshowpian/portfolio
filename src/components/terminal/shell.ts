@@ -2,12 +2,13 @@ import { run, pushHistory, SUGGESTIONS, type SkillFolder, type Line } from './co
 
 export function initTerminal(): void {
   const root = document.getElementById('term');
-  const out = document.getElementById('tout');
+  const outEl = document.getElementById('tout');
   const tin = document.getElementById('tin') as HTMLInputElement | null;
   const chips = document.getElementById('chips');
   const data = document.getElementById('skills-data');
   const psEl = root?.querySelector('.tline .ps');
-  if (!root || !out || !tin || !chips || !data || !psEl) return;
+  if (!root || !outEl || !tin || !chips || !data || !psEl) return;
+  const out: HTMLElement = outEl;
   const skills: SkillFolder[] = JSON.parse(data.textContent || '[]');
   const prompt = psEl.textContent || '';
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');

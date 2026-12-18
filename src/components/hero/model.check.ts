@@ -68,6 +68,16 @@ const s4 = toSvgString(layout(DEFAULT_TOKENS).nodes);
 ok(s4.includes('data-g="tok"') && s4.includes('data-role="dot"') && s4.includes('data-row="0"') && s4.includes('data-k="8"'), 'data attrs present');
 ok(s4.includes('aria-label="token 1: I, show its attention"'), 'tok aria-label');
 
+const sOther = toSvgString(layout(DEFAULT_TOKENS).nodes);
+ok(['olabel', 'obar', 'opct'].every(r => sOther.includes(`data-role="${r}"`)), 'other-row nodes present');
+ok(!sOther.includes('data-role="cand" data-k="9"') && !sOther.includes('data-k="9"'), 'other row does not use k=9');
+const full: [string, number][] = [['a', .5], ['b', .25]];
+const oth = layout(DEFAULT_TOKENS, full).nodes;
+ok(oth.find(n => n.role === 'opct')?.text === '25.0%', 'other pct = 1 - sum shown');
+ok(oth.find(n => n.role === 'cand' && n.k === 0)?.text === 'a' && oth.find(n => n.role === 'cand' && n.k === 5)?.text === '', 'idle cands used; unused rows blank');
+ok(layout(DEFAULT_TOKENS).nodes.find(n => n.role === 'opct')?.text === '0.0%', 'scripted other = 0');
+ok(layout(eight, full).H === 486, 'viewBox unchanged with cands');
+
 if (fails.length) {
   console.error(`FAIL ${fails.length}/${checks}`);
   for (const f of fails.slice(0, 20)) console.error('  ' + f);

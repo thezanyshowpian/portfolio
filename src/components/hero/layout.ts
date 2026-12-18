@@ -1,6 +1,7 @@
 // Hero diagram geometry (spec 6.1, v12 build() L308-359). Pure data, no DOM.
 // Colours only via classes (c-* stroke, f-* fill); CSS lives in hero.css.
 import { candidates } from './model.ts';
+import type { Cand } from './model.ts';
 
 export type NodeSpec = {
   tag: string;
@@ -8,7 +9,7 @@ export type NodeSpec = {
   text?: string;
   group?: 'tok' | 'emb' | 'qkv' | 'q' | 'k' | 'v' | 'out' | 'mlp';
   row?: number;
-  role?: 'cand' | 'bar' | 'pct' | 'logit' | 'dot';
+  role?: 'cand' | 'bar' | 'pct' | 'logit' | 'dot' | 'olabel' | 'obar' | 'opct';
   k?: number;
   i?: number;
   j?: number;
@@ -36,7 +37,18 @@ const curve = (x1: number, y1: number, x2: number, y2: number): string => {
   return `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`;
 };
 
-export function layout(toks: string[]): { H: number; nodes: NodeSpec[] } {
+// Mass not shown in the (up to 9) candidate rows.
+export const otherMass = (c: Cand[]): number => {
+  const o = 1 - c.slice(0, 9).reduce((a, e) => a + e[1], 0);
+  return o > 1e-9 ? o : 0;
+};
+
+export function ariaText(toks: string[], c: Cand[]): string {
+  const top = c[0];
+  return `Transformer diagram for "${toks.join(' ')}". Most likely next token: "${top ? top[0] : ''}" (${top ? (top[1] * 100).toFixed(1) : '0.0'}%); other tokens ${(otherMass(c) * 100).toFixed(1)}%.`;
+}
+
+export function layout(toks: string[], cands?: Cand[]): { H: number; nodes: NodeSpec[] } {
   const N = toks.length;
   const H = svgHeight(N);
   const { kTop, qTop, vTop, mTop } = dims(N);
@@ -111,7 +123,7 @@ export function layout(toks: string[]): { H: number; nodes: NodeSpec[] } {
 
   // logits (idle state)
   const ly = (k: number) => 40 + k * 30;
-  const cand = candidates(toks);
+  const cand = cands && cands.length ? cands.slice(0, 9) : candidates(toks);
   for (let k = 0; k < 9; k++) {
     const c = cand[k];
     push({ tag: 'path', attrs: { d: curve(930, rowY(N - 1), 1040, ly(k)), class: 'rib c-trace', 'stroke-width': Math.max(1, 8 - k), pathLength: 1 }, role: 'logit', k });
@@ -119,6 +131,10 @@ export function layout(toks: string[]): { H: number; nodes: NodeSpec[] } {
     push({ tag: 'rect', attrs: { x: 1120, y: ly(k) - 3, width: 70, height: 6, rx: 3, class: c ? 'bar f-trace idle' : 'bar f-trace', ...(c ? { style: `transform:scaleX(${Math.max(0.002, c[1])})` } : {}) }, role: 'bar', k });
     push({ tag: 'text', attrs: { x: 1196, y: ly(k) + 4, class: 'mini' }, text: c ? (c[1] * 100).toFixed(1) + '%' : '', role: 'pct', k });
   }
+  const oy = ly(9), om = otherMass(cand);
+  push({ tag: 'text', attrs: { x: 1046, y: oy + 5, class: 'olab f-muted', style: 'font-size:14px' }, text: 'other', role: 'olabel' });
+  push({ tag: 'rect', attrs: { x: 1120, y: oy - 3, width: 70, height: 6, rx: 3, class: 'bar obar f-muted', style: `transform:scaleX(${Math.max(0.002, om)})` }, role: 'obar' });
+  push({ tag: 'text', attrs: { x: 1196, y: oy + 4, class: 'mini' }, text: (om * 100).toFixed(1) + '%', role: 'opct' });
   push({ tag: 'text', attrs: { x: 1046, y: 22, class: 'mini' }, text: 'next token' });
 
   return { H, nodes };

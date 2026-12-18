@@ -1,5 +1,5 @@
 // Hero diagram DOM (spec 6.1, 6.3, 6.4, 11). No timers, no style reads, text via textContent only.
-import { layout } from './layout.ts';
+import { ariaText, layout, otherMass } from './layout.ts';
 import type { NodeSpec } from './layout.ts';
 import { attnMatrix } from './model.ts';
 import type { Cand } from './model.ts';
@@ -13,6 +13,7 @@ export interface Handle {
   pcts: SVGTextElement[];
   logitPaths: SVGPathElement[];
   labels: SVGTextElement[];
+  other: { label?: SVGTextElement; bar?: SVGRectElement; pct?: SVGTextElement };
 }
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -52,7 +53,7 @@ function mkNode(n: NodeSpec): SVGElement {
 }
 
 function index(svg: SVGSVGElement, toks: string[]): Handle {
-  const G: Handle = { rows: toks.length, groups: {}, dots: [], cands: [], bars: [], pcts: [], logitPaths: [], labels: [] };
+  const G: Handle = { rows: toks.length, groups: {}, dots: [], cands: [], bars: [], pcts: [], logitPaths: [], labels: [], other: {} };
   for (const g of GROUPS) G.groups[g] = [];
   svg.querySelectorAll<SVGElement>('[data-g],[data-role]').forEach(e => {
     const g = e.dataset.g;
@@ -63,6 +64,9 @@ function index(svg: SVGSVGElement, toks: string[]): Handle {
       case 'cand': G.cands[k] = e as unknown as SVGTextElement; break;
       case 'bar': G.bars[k] = e as unknown as SVGRectElement; break;
       case 'pct': G.pcts[k] = e as unknown as SVGTextElement; break;
+      case 'olabel': G.other.label = e as unknown as SVGTextElement; break;
+      case 'obar': G.other.bar = e as unknown as SVGRectElement; break;
+      case 'opct': G.other.pct = e as unknown as SVGTextElement; break;
       case 'logit': G.logitPaths[k] = e as unknown as SVGPathElement; break;
     }
   });
@@ -102,18 +106,21 @@ export function setDots(G: Handle, toks: string[], head: number): void {
 }
 
 export function showLogits(G: Handle, c: Cand[]): void {
-  c.forEach(([t, p], k) => {
-    G.cands[k].classList.remove('idle');
-    G.bars[k].classList.remove('idle');
-    G.cands[k].textContent = t;
-    G.pcts[k].textContent = (p * 100).toFixed(2) + '%';
-    G.logitPaths[k].classList.toggle('on', p > 0.02);
-    G.logitPaths[k].setAttribute('stroke-width', String(Math.max(1, p * 24)));
-  });
+  for (let k = 0; k < G.cands.length; k++) {
+    const e = c[k];
+    G.cands[k].classList.toggle('idle', false);
+    G.bars[k].classList.toggle('idle', false);
+    G.cands[k].textContent = e ? e[0] : '';
+    G.pcts[k].textContent = e ? (e[1] * 100).toFixed(2) + '%' : '';
+    G.logitPaths[k].classList.toggle('on', !!e && e[1] > 0.02);
+    G.logitPaths[k].setAttribute('stroke-width', String(e ? Math.max(1, e[1] * 24) : 1));
+  }
+  if (G.other.pct) G.other.pct.textContent = (otherMass(c) * 100).toFixed(2) + '%';
 }
 
 export function growBars(G: Handle, c: Cand[]): void {
-  c.forEach(([, p], k) => { G.bars[k].style.transform = `scaleX(${Math.max(.002, p)})`; });
+  G.bars.forEach((b, k) => { b.style.transform = `scaleX(${c[k] ? Math.max(.002, c[k][1]) : 0})`; });
+  if (G.other.bar) G.other.bar.style.transform = `scaleX(${Math.max(.002, otherMass(c))})`;
 }
 
 export function pickTop(G: Handle): void {
@@ -152,6 +159,5 @@ export function unfocus(svg: SVGSVGElement): void {
 }
 
 export function setAria(svg: SVGSVGElement, toks: string[], c: Cand[]): void {
-  const top = c[0];
-  svg.setAttribute('aria-label', `Transformer diagram for "${toks.join(' ')}". Most likely next token: "${top ? top[0] : ''}" (${top ? (top[1] * 100).toFixed(1) : '0.0'}%).`);
+  svg.setAttribute('aria-label', ariaText(toks, c));
 }

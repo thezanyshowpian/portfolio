@@ -64,3 +64,13 @@ TS sanitise+retrieve about 0.003 / 0.009 ms per input.
 `node --experimental-strip-types scripts/lm/live-eval.ts --from baseline-live.json --out <dir> --label baseline-live`
 writes `<dir>/<label>.json` and `.md` (summary + per-tagline table with a blank "quality (top-3)" column).
 `kept` is the number of leading model words, found by re-running `fallbackWords`; `null` means "code mismatch" (the response came from different code).
+
+Post-push live re-eval (20 calls; the response cache key is versioned `v2`, so old cached answers are not reused):
+`node --experimental-strip-types scripts/lm/live-eval.ts --live --set ../project/lm-eval/live-set.json --out ../project/lm-eval --label live-new --max-calls 20`
+(run from `site/`; the eval set lives in the outer workspace, outside this repo).
+
+### Debug logging (`PREDICT_DEBUG`)
+Unset by default. To see raw model output: set `PREDICT_DEBUG=1` (Pages dashboard > Settings > Variables, or `[vars]`
+for a preview), run `npx wrangler pages deployment tail --project-name adnankhalid`, send a few custom taglines, and read
+the `predict debug raw=[...] kept=[...] rejected=[word:reason,...]` lines. Unset it afterwards. The HTTP response never
+changes; every call also logs `parse=ok|salvage|fail raw=<n> kept=<k>` without the flag.

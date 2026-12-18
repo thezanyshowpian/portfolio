@@ -1,0 +1,98 @@
+/* Design tokens. The ONLY file in src allowed to contain hex colours. */
+:root {
+  color-scheme: dark;
+  --bg: #141311;
+  --grid: #22201C;
+  --panel: #1B1A17;
+  --text: #ECE8DF;
+  --muted: #8A8478;
+  --trace: #7CFFB2;
+  --accent: #FF3DAA;
+  --q: #3DE3FF;
+  --k: #FF3DAA;
+  --v: #7CFFB2;
+  --o: #B18CFF;
+
+  --line: #2E2B26;
+  --panel-2: #24221E;
+  --text-2: #B8B2A6;
+  --text-3: #9A9488;
+  --on-trace: #141311;
+  --shadow: #000000;
+  --scrim: #000000b3;
+  --card-bg: #1B1A17b8;
+  --pt: #ECE8DF;
+
+  --term-bg: #0E0D0Bf2;
+  --term-bar: #1C1B18;
+  --term-text: #E8E4DA;
+  --term-dim: #A9A397;
+  --term-prompt: #7CFFB2;
+  --term-dir: #6FB8FF;
+  --term-err: #FF6B9D;
+
+  --glow-trace: 0 0 12px #7CFFB255;
+  --glow-accent: 0 0 18px #FF3DAA55;
+  --glow-trace-box: 0 0 12px #7CFFB266;
+  --glow-q: 0 0 12px #3DE3FF55;
+  --glow-o: 0 0 12px #B18CFF55;
+  --glow-filter: url(#glow);
+  --glow-drop: drop-shadow(0 0 6px var(--trace));
+
+  --mono: ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, monospace;
+  --sans: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #E6E4DD;
+  --grid: #D0CDC4;
+  --panel: #EFECE6;
+  --text: #1F1D19;
+  --muted: #5E594F;
+  --trace: #17825C;
+  --accent: #C2185B;
+  --q: #1D6FB8;
+  --k: #C2185B;
+  --v: #17825C;
+  --o: #6A3FC4;
+
+  --line: #C4C0B5;
+  --panel-2: #E3E0D8;
+  --text-2: #3A372F;
+  --text-3: #4D493F;
+  --on-trace: #FFFFFF;
+  --shadow: #1F1D19;
+  --scrim: #1F1D1999;
+  --card-bg: #EFECE6d9;
+  --pt: #1F1D19;
+
+  --glow-trace: none;
+  --glow-accent: none;
+  --glow-trace-box: none;
+  --glow-q: none;
+  --glow-o: none;
+  --glow-filter: none;
+  --glow-drop: none;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+}
+
+body {
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 32px 32px;
+  overflow-x: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}

@@ -2,7 +2,7 @@
 // node --experimental-strip-types scripts/lm/live-eval.ts <--live|--replay raw.json|--from saved.json|--selftest> [opts]
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import indexJson from '../../src/lm/data/index.ts';
 import { retrieve } from '../../src/lm/bm25.ts';
 import { groundingVocab, sanitise } from '../../src/lm/guard.ts';
@@ -39,7 +39,10 @@ export function score(s: Saved): Row {
   if (!san.ok) { row.mismatch = true; return row; }
   const chunks = retrieve(indexJson as any, san.text);
   const W = groundingVocab(chunks.map((c) => c.text));
-  for (let k = 0; k <= resp.length; k++) {
+  if (b.source === 'model') { row.kept = resp.length; return row; } // nothing to verify: no fill
+  // source bounds k: fallback -> 0, mixed -> 1..9 (k = 10 always "matches", so it must not be searched for mixed)
+  const [k0, k1] = b.source === 'fallback' ? [0, 0] : [1, Math.min(9, resp.length - 1)];
+  for (let k = k0; k <= k1; k++) {
     const lead = resp.slice(0, k);
     const full = [...lead, ...fallbackWords(chunks, { W, tagline: san.text, picked: s.picked }, lead)].slice(0, 10);
     if (sameArr(full, resp)) { row.kept = k; return row; }
@@ -71,6 +74,9 @@ export function summarise(rows: Row[], liveCalls: number) {
 
 function write(out: string, label: string, rows: Row[], sum: ReturnType<typeof summarise>, extra: Record<string, unknown>) {
   mkdirSync(out, { recursive: true });
+  const target = resolve(join(out, label + '.json'));
+  const inputs = process.argv.filter((a) => a.endsWith('.json')).map((a) => resolve(a));
+  if (inputs.includes(target)) throw new Error(`refusing to overwrite input ${target}; pick another --label or --out`);
   writeFileSync(join(out, label + '.json'), JSON.stringify({ label, ...extra, summary: sum, rows }, null, 1));
   const md = [
     `# ${label}`, '', '| metric | value |', '|---|---|',

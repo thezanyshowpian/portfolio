@@ -1,6 +1,6 @@
 // Hero run loop (spec 6.2, 6.4-6.9). DOM + timers.
-import { DEFAULT_TOKENS, attnMatrix, maxN } from './model.ts';
-import { getPredictor, predictWithFallback, setPredictor } from './predictor.ts';
+import { DEFAULT_TOKENS, attnMatrix, candidates, maxN } from './model.ts';
+import { getPredictor, predictWithFallback, setPredictor, startPrediction } from './predictor.ts';
 import { precomputedPredictor } from '../../lm/precomputed.ts';
 import { cloudPredictor } from '../../lm/cloud.ts';
 import { svgHeight } from './layout.ts';
@@ -197,8 +197,9 @@ function main(): void {
       G = fp && ssr ? dg.adopt(svg, toks) : dg.build(svg, toks, head, viewH);
       bt = [...toks];
       const passBt = bt;
-      const pred = predictWithFallback(passBt);
-      void pred.then(({ c }) => { if (alive()) dg.setAria(svg, passBt, c); });
+      const h = startPrediction(passBt);
+      dg.setAria(svg, passBt, candidates(passBt)); // interim label; hook answer overrides
+      void h.early.then(({ c }) => { if (alive()) dg.setAria(svg, passBt, c); });
       setHead(head, false);
       dg.glow(G, []);
       svg.style.opacity = '1';
@@ -228,7 +229,7 @@ function main(): void {
       dg.glow(G, ['mlp']);
       if (!await W(1400)) return;
       dg.glow(G, []);
-      const { c } = await pred;
+      const { c } = await h.settle();
       if (!alive()) return;
       dg.setAria(svg, bt, c);
       dg.showLogits(G, c);

@@ -1,5 +1,6 @@
 // Hero run loop (spec 6.2, 6.4-6.9). DOM + timers.
-import { DEFAULT_TOKENS, attnMatrix, candidates, maxN, tokenize } from './model.ts';
+import { DEFAULT_TOKENS, attnMatrix, maxN } from './model.ts';
+import { getPredictor, predictWithFallback } from './predictor.ts';
 import { svgHeight } from './layout.ts';
 import * as dg from './diagram.ts';
 import type { Handle } from './diagram.ts';
@@ -13,16 +14,15 @@ function main(): void {
   const inp = byId<HTMLInputElement>('inp');
   const sent = byId<HTMLElement>('sent');
   const hlive = byId<HTMLElement>('hlive');
-  const hpause = byId<HTMLButtonElement>('hpause');
   const dial = byId<SVGSVGElement>('dial');
   const hlab = byId<HTMLElement>('hlab');
-  if (!hero || !svg || !inp || !sent || !hlive || !hpause || !dial || !hlab) return;
+  if (!hero || !svg || !inp || !sent || !hlive || !dial || !hlab) return;
 
   const rm = matchMedia('(prefers-reduced-motion: reduce)');
-  const src = { hover: false, user: false, offscreen: false, hidden: document.hidden };
-  const paused = () => src.hover || src.user || src.offscreen || src.hidden;
+  const src = { hover: false, offscreen: false, hidden: document.hidden };
+  const paused = () => src.hover || src.offscreen || src.hidden;
   const syncPaused = () => {
-    const p = src.user || src.offscreen || src.hidden;
+    const p = src.offscreen || src.hidden;
     svg.classList.toggle('paused', p);
     sent.classList.toggle('paused', p);
   };
@@ -128,12 +128,6 @@ function main(): void {
   });
 
   // pause sources (6.8)
-  hpause.addEventListener('click', () => {
-    src.user = !src.user;
-    hpause.setAttribute('aria-pressed', String(src.user));
-    hpause.textContent = src.user ? 'play' : 'pause';
-    syncPaused();
-  });
   new IntersectionObserver(es => {
     src.offscreen = !es[es.length - 1].isIntersecting;
     syncPaused();
@@ -142,7 +136,7 @@ function main(): void {
 
   const prep = (text: string) => {
     unfocus();
-    base = tokenize(text);
+    try { base = getPredictor().tokenize(text).map(t => t.token).slice(-8); } catch { base = []; }
     if (!base.length) base = [...DEFAULT_TOKENS];
     toks = [...base];
     renderSent();
@@ -152,13 +146,14 @@ function main(): void {
   };
 
   // reduced motion (6.9, D1): one completed frame, no loop
-  const staticFrame = (text: string, user: boolean) => {
-    ++runId;
+  const staticFrame = async (text: string, user: boolean) => {
+    const id = ++runId;
     const viewH = prep(text);
     svg.style.opacity = '1';
     G = dg.build(svg, base, head, viewH);
     bt = [...base];
-    const c = candidates(bt);
+    const { c } = await predictWithFallback(bt);
+    if (id !== runId) return;
     dg.setAria(svg, bt, c);
     setHead(head, false);
     dg.setDots(G, bt, head);
@@ -199,8 +194,7 @@ function main(): void {
       }
       G = fp && ssr ? dg.adopt(svg, toks) : dg.build(svg, toks, head, viewH);
       bt = [...toks];
-      const c = candidates(bt);
-      dg.setAria(svg, bt, c);
+      const pred = predictWithFallback(bt);
       setHead(head, false);
       dg.glow(G, []);
       svg.style.opacity = '1';
@@ -230,6 +224,9 @@ function main(): void {
       dg.glow(G, ['mlp']);
       if (!await W(1400)) return;
       dg.glow(G, []);
+      const { c } = await pred;
+      if (!alive()) return;
+      dg.setAria(svg, bt, c);
       dg.showLogits(G, c);
       if (!await W(40)) return;
       dg.growBars(G, c);
@@ -249,7 +246,7 @@ function main(): void {
   }
 
   const go = (user: boolean, first = false) => {
-    if (rm.matches) staticFrame(inp.value, user);
+    if (rm.matches) void staticFrame(inp.value, user);
     else void run(inp.value, user, first);
   };
   inp.addEventListener('keydown', e => {
@@ -258,9 +255,7 @@ function main(): void {
     unfocus();
     go(true);
   });
-  const applyRm = () => { hpause.hidden = rm.matches; };
-  applyRm();
-  rm.addEventListener('change', () => { applyRm(); go(false); });
+  rm.addEventListener('change', () => go(false));
 
   // index the SSR frame now so dial/hover work before the loop starts
   G = dg.adopt(svg, Array.from(svg.querySelectorAll('[data-g="tok"]'), e => e.textContent ?? ''));

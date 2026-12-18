@@ -30,8 +30,6 @@ const ticks = [0, 1, 2, 3].map((k) => {
     </div>
     <div class="foot">
       <div id="sent" aria-hidden="true">{base.join(' ')}<span class="caret"></span></div>
-      <div class="ctrls">
-        <button class="ghost" id="hpause" type="button" aria-pressed="false">pause</button>
         <div class="dialw">
           <svg id="dial" viewBox="0 0 58 58" role="slider" tabindex="0" aria-label="attention head" aria-valuemin="1" aria-valuemax="4" aria-valuenow="1" aria-valuetext="head 1 of 4">
             <circle class="knob" cx="29" cy="29" r="17"></circle>
@@ -40,7 +38,6 @@ const ticks = [0, 1, 2, 3].map((k) => {
           </svg>
           <span id="hlab" aria-hidden="true">head 1</span>
         </div>
-      </div>
     </div>
     <p id="hlive" class="sr-only" aria-live="polite"></p>
   </div>

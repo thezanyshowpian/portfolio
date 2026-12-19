@@ -140,9 +140,7 @@ test.describe('320px viewport @hero', () => {
     expect(o.sw, JSON.stringify(o)).toBeLessThanOrEqual(o.cw);
     expect(o.right, JSON.stringify(o)).toBeLessThanOrEqual(o.vw + 0.5);
   });
-  // KNOWN: at 320px the document is 374px wide because of the Skills terminal (not the hero). Remove .fail() once fixed.
-  test('KNOWN BUG: whole document has no horizontal overflow at 320px (Skills terminal)', async ({ page }) => {
-    test.fail();
+  test('whole document has no horizontal overflow at 320px (Skills terminal)', async ({ page }) => {
     await page.goto('/');
     await page.waitForTimeout(500);
     const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));

@@ -38,7 +38,7 @@ nav a.kwazy:hover { color: var(--accent); }
 section.s { position: relative; min-height: 90vh; display: grid; grid-template-columns: 1fr; align-items: center; justify-items: center; }
 section.s h2 { font-size: 32px; letter-spacing: -.02em; margin: 0 0 8px; }
 section.s p { color: var(--text-2); line-height: 1.6; margin: 0; }
-.pwrap { width: min(1000px, 100%); }
+.pwrap { width: min(1000px, 100%); min-width: 0; }
 .pwrap h2 { margin: 0 0 16px; }
 .box { background: var(--card-bg); border: 1px solid var(--grid); border-radius: 14px; padding: 22px; width: min(640px, 100%); }
 #contact .box { width: min(820px, 100%); }

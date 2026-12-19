@@ -140,12 +140,13 @@ function main(): void {
   let N = 0;
   const prep = (text: string) => {
     unfocus();
+    // user text must be tokenized last: cloud.ts keeps lastText
+    let dB: string[] = [];
+    try { dB = getPredictor().tokenize(inp.defaultValue).map(t => t.token).slice(-8); } catch { /* none */ }
     try { base = getPredictor().tokenize(text).map(t => t.token).slice(-8); } catch { base = []; }
     if (!base.length) base = [...DEFAULT_TOKENS];
     toks = [...base];
     renderSent();
-    let dB: string[] = [];
-    try { dB = getPredictor().tokenize(inp.defaultValue).map(t => t.token).slice(-8); } catch { /* none */ }
     N = gen && dB.length === base.length && dB.every((t, i) => t === base[i]) ? runMax(base, gen) : maxN(base);
     const viewH = svgHeight(N);
     svg.setAttribute('viewBox', `0 0 1240 ${viewH}`);

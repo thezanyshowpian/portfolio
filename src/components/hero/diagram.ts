@@ -20,10 +20,10 @@ const NS = 'http://www.w3.org/2000/svg';
 const GROUPS = ['tok', 'emb', 'qkv', 'q', 'k', 'v', 'out', 'mlp'];
 
 // SSR string; build() creates the identical node tree below.
-export const GLOW_DEFS =
-  '<defs><filter id="hero-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
+export const GLOW_DEFS = (id = 'hero-glow'): string =>
+  '<defs><filter id="' + id + '" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>';
 
-function glowDefs(): SVGElement {
+function glowDefs(id: string): SVGElement {
   const mk = (tag: string, attrs: Record<string, string>, parent?: Element): SVGElement => {
     const e = document.createElementNS(NS, tag);
     for (const k in attrs) e.setAttribute(k, attrs[k]);
@@ -31,7 +31,7 @@ function glowDefs(): SVGElement {
     return e;
   };
   const defs = mk('defs', {});
-  const f = mk('filter', { id: 'hero-glow', x: '-50%', y: '-50%', width: '200%', height: '200%' }, defs);
+  const f = mk('filter', { id, x: '-50%', y: '-50%', width: '200%', height: '200%' }, defs);
   mk('feGaussianBlur', { stdDeviation: '2.6', result: 'b' }, f);
   const m = mk('feMerge', {}, f);
   mk('feMergeNode', { in: 'b' }, m);
@@ -93,11 +93,12 @@ function index(svg: SVGSVGElement, toks: string[]): Handle {
   return G;
 }
 
-export function build(svg: SVGSVGElement, toks: string[], _head: number, viewH: number): Handle {
-  svg.setAttribute('viewBox', `0 0 1240 ${viewH}`);
+export type Lay = (toks: string[]) => { nodes: NodeSpec[] };
+
+export function build(svg: SVGSVGElement, toks: string[], lay: Lay = layout): Handle {
   const frag = document.createDocumentFragment();
-  frag.appendChild(glowDefs());
-  for (const n of layout(toks).nodes) frag.appendChild(mkNode(n));
+  frag.appendChild(glowDefs(svg.classList.contains('cp') ? 'hero-glow-c' : 'hero-glow'));
+  for (const n of lay(toks).nodes) frag.appendChild(mkNode(n));
   svg.replaceChildren(frag);
   overlays(svg);
   return index(svg, toks);

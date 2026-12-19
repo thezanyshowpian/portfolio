@@ -7,6 +7,7 @@ import { DEFAULT_TOKENS, candidates, runMax, tokenize } from './model.ts';
 import type { Cand } from './model.ts';
 import { ariaText, layout, svgHeight, toSvgString } from './layout.ts';
 import { GLOW_DEFS } from './diagram.ts';
+import { CW, layoutC, svgHeightC } from './compact.ts';
 
 const profile = getProfile();
 const tokens = tokenize(profile.tagline);
@@ -33,7 +34,10 @@ try {
   /* keep scripted */
 }
 const viewH = svgHeight(runMax(base, gen));
-const frame = GLOW_DEFS + toSvgString(layout(base, idle).nodes);
+const nMax = runMax(base, gen);
+const frame = GLOW_DEFS() + toSvgString(layout(base, idle).nodes);
+const viewHC = svgHeightC(nMax);
+const frameC = GLOW_DEFS('hero-glow-c') + toSvgString(layoutC(base, idle, nMax).nodes);
 const aria = ariaText(base, idle);
 const ticks = [0, 1, 2, 3].map((k) => {
   const a = ((-135 + k * 90) * Math.PI) / 180;
@@ -50,6 +54,9 @@ const ticks = [0, 1, 2, 3].map((k) => {
     </div>
     <div class="scroller">
       <svg id="tf" class="assemble" data-gen={gen} role="group" aria-roledescription="transformer diagram" aria-label={aria} viewBox={`0 0 1240 ${viewH}`} set:html={frame}></svg>
+    </div>
+    <div class="cmp">
+      <svg id="tfm" class="cp" data-gen={gen} role="group" aria-roledescription="transformer diagram" aria-label={aria} viewBox={`0 0 ${CW} ${viewHC}`} set:html={frameC}></svg>
     </div>
     <div class="foot">
       <div id="sent" aria-hidden="true">{base.join(' ')}<span class="caret"></span></div>

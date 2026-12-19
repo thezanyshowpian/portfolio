@@ -10,9 +10,17 @@ import type { Handle } from './diagram.ts';
 const sleep = (ms: number) => new Promise<void>(r => setTimeout(r, ms));
 const byId = <T extends Element>(id: string) => document.getElementById(id) as unknown as T;
 
-function main(): void {
+async function main(): Promise<void> {
   const hero = byId<HTMLElement>('hero');
-  const svg = byId<SVGSVGElement>('tf');
+  // phone layout (CSS has the same query): keep one diagram, drop the other
+  const mq = matchMedia('(max-width: 759.98px)');
+  const cm = mq.matches;
+  const svg = byId<SVGSVGElement>(cm ? 'tfm' : 'tf');
+  if (!svg) return;
+  byId(cm ? 'tf' : 'tfm')?.parentElement?.remove();
+  svg.id = 'tf';
+  mq.addEventListener('change', () => location.reload());
+  const C = cm ? await import('./compact.ts') : undefined;
   const inp = byId<HTMLInputElement>('inp');
   const sent = byId<HTMLElement>('sent');
   const hlive = byId<HTMLElement>('hlive');
@@ -137,7 +145,8 @@ function main(): void {
   document.addEventListener('visibilitychange', () => { src.hidden = document.hidden; syncPaused(); });
 
   const gen = Number(svg.dataset.gen) || undefined;
-  let N = 0;
+  let N = 0, NV = 0;
+  const lay: dg.Lay | undefined = C && (t => C.layoutC(t, undefined, NV));
   const prep = (text: string) => {
     unfocus();
     // user text must be tokenized last: cloud.ts keeps lastText
@@ -148,18 +157,19 @@ function main(): void {
     toks = [...base];
     renderSent();
     N = gen && dB.length === base.length && dB.every((t, i) => t === base[i]) ? runMax(base, gen) : maxN(base);
-    const viewH = svgHeight(N);
-    svg.setAttribute('viewBox', `0 0 1240 ${viewH}`);
+    NV = N;
+    const viewH = C ? C.svgHeightC(N) : svgHeight(N);
+    svg.setAttribute('viewBox', `0 0 ${C ? C.CW : 1240} ${viewH}`);
     return viewH;
   };
 
   // reduced motion (6.9, D1): one completed frame, no loop
   const staticFrame = async (text: string, user: boolean) => {
     const id = ++runId;
-    const viewH = prep(text);
+    prep(text);
     svg.style.opacity = '1';
     svg.classList.remove('assemble');
-    G = dg.build(svg, base, head, viewH);
+    G = dg.build(svg, base, lay);
     bt = [...base];
     const { c } = await predictWithFallback(bt);
     if (id !== runId) return;
@@ -188,7 +198,7 @@ function main(): void {
       while (paused() && alive()) await sleep(80);
       return alive();
     };
-    const viewH = prep(text);
+    prep(text);
     if (user) hlive.textContent = '';
     const labels0 = Array.from(svg.querySelectorAll('[data-g="tok"]'), e => e.textContent);
     let ssr = first && labels0.length === base.length && labels0.every((t, i) => t === base[i]);
@@ -207,12 +217,12 @@ function main(): void {
         dg.glow(G, []);
         svg.style.opacity = '0';
         if (!await W(450)) return;
-        G = dg.build(svg, toks, head, viewH);
+        G = dg.build(svg, toks, lay);
         svg.classList.add('assemble');
       } else {
         dg.glow(G, []);
         if (!await W(600)) return;
-        G = dg.build(svg, toks, head, viewH);
+        G = dg.build(svg, toks, lay);
       }
       bt = [...toks];
       const passBt = bt;
@@ -310,4 +320,4 @@ function main(): void {
   else addEventListener('load', idle, { once: true });
 }
 
-main();
+void main();

@@ -3,7 +3,7 @@ import './hero.css';
 import { getProfile } from '../../lib/content';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { DEFAULT_TOKENS, candidates, maxN, tokenize } from './model.ts';
+import { DEFAULT_TOKENS, candidates, runMax, tokenize } from './model.ts';
 import type { Cand } from './model.ts';
 import { ariaText, layout, svgHeight, toSvgString } from './layout.ts';
 import { GLOW_DEFS } from './diagram.ts';
@@ -11,9 +11,9 @@ import { GLOW_DEFS } from './diagram.ts';
 const profile = getProfile();
 const tokens = tokenize(profile.tagline);
 const base = tokens.length ? tokens : [...DEFAULT_TOKENS];
-const viewH = svgHeight(maxN(base));
 // Idle frame: step 0 of the precomputed default when it matches this tagline; otherwise the scripted model.
 let idle: Cand[] = candidates(base);
+let gen: number | undefined;
 try {
   const f = JSON.parse(readFileSync(join(process.cwd(), 'public/lm/default-tagline.json'), 'utf8'));
   const s0 = f?.steps?.[0];
@@ -22,10 +22,17 @@ try {
   const same = Array.isArray(ctx) && ctx.length === tokens.length && tokens.every((t, i) => ctx[i] === t);
   const valid = cs.length > 0 && cs.every((c) => typeof c[0] === 'string' && c[0] && Number.isFinite(c[1]) && c[1] >= 0)
     && cs.reduce((a, c) => a + c[1], 0) <= 1 + 1e-6;
-  if (f?.version === 1 && f.tagline === profile.tagline && tokens.length && same && valid) idle = cs.slice(0, 9);
+  if (f?.version === 1 && f.tagline === profile.tagline && tokens.length && same && valid) {
+    idle = cs.slice(0, 9);
+    const st: unknown[] = Array.isArray(f.steps) ? f.steps : [];
+    let g = 0;
+    while (g < st.length && st[g] && typeof st[g] === 'object' && (st[g] as { bias?: unknown }).bias && typeof (st[g] as { bias?: unknown }).bias === 'object') g++;
+    gen = g || undefined;
+  }
 } catch {
   /* keep scripted */
 }
+const viewH = svgHeight(runMax(base, gen));
 const frame = GLOW_DEFS + toSvgString(layout(base, idle).nodes);
 const aria = ariaText(base, idle);
 const ticks = [0, 1, 2, 3].map((k) => {
@@ -42,7 +49,7 @@ const ticks = [0, 1, 2, 3].map((k) => {
       <input id="inp" class="tagline" value={profile.tagline} maxlength="40" spellcheck="false" autocomplete="off" aria-label="Tagline fed to the transformer below; edit it and press Enter" />
     </div>
     <div class="scroller">
-      <svg id="tf" class="assemble" role="group" aria-roledescription="transformer diagram" aria-label={aria} viewBox={`0 0 1240 ${viewH}`} set:html={frame}></svg>
+      <svg id="tf" class="assemble" data-gen={gen} role="group" aria-roledescription="transformer diagram" aria-label={aria} viewBox={`0 0 1240 ${viewH}`} set:html={frame}></svg>
     </div>
     <div class="foot">
       <div id="sent" aria-hidden="true">{base.join(' ')}<span class="caret"></span></div>

@@ -9,6 +9,8 @@ export type Scored = { k: number[]; prod: number[]; s: number };
 
 export const maxN = (base: string[]): number => Math.min(8, base.length + 3);
 
+export const runMax = (base: string[], gen?: number): number => gen && gen >= 1 && gen <= 3 ? Math.min(8, base.length + gen) : maxN(base);
+
 export function hash(s: string): number {
   let h = 2166136261;
   for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }

@@ -19,7 +19,7 @@ const WORD_RE = /^[A-Za-z0-9]{1,9}$/;
 const TAIL = ['and', 'with', 'for', 'to', 'in', 'of', 'the', 'on', 'by', 'at'];
 const T = [0.15, 0.10, 0.08, 0.06, 0.05, 0.04, 0.03, 0.02, 0.01];
 const DAY = 86400000;
-export const PREDICT_CACHE_VERSION = 'v3';
+export const PREDICT_CACHE_VERSION = 'v4';
 const NAME_TOKENS = new Set<string>(words(NAME));
 
 export type HandlerCtx = PredictCtx & {
@@ -49,6 +49,8 @@ export const FEWSHOT: readonly { role: 'user' | 'assistant'; content: string }[]
   { role: 'assistant', content: '{"words":["builds","trains","designs","ships","solves","learns","writes","predicts","tests","makes"],"end":false}' },
   { role: 'user', content: 'Tagline so far: Weekends spent' },
   { role: 'assistant', content: '{"words":["building","coding","reading","debugging","learning","testing","writing","tinkering","exploring","sketching"],"end":true}' },
+  { role: 'user', content: 'Tagline so far: A coder who builds' },
+  { role: 'assistant', content: '{"words":["software","systems","tools","models","products","engines","apps","games","compilers","robots"],"end":true}' },
   { role: 'user', content: 'Tagline so far: I turn data into' },
   { role: 'assistant', content: '{"words":["insights","models","decisions","products","signals","stories","systems","tools","answers","code"],"end":true}' },
 ];
@@ -56,7 +58,8 @@ export const FEWSHOT: readonly { role: 'user' | 'assistant'; content: string }[]
 export function buildPrompt(sanitised: string, picked: string[], chunks: Chunk[]): { system: string; user: string } {
   const notes = chunks.map((c) => '- ' + c.text.replace(/\s+/g, ' ').trim()).join('\n');
   const so = picked.length ? sanitised + ' ' + picked.join(' ') : sanitised;
-  return { system: SYSTEM, user: `Notes:\n${notes}\n\nTagline so far: ${so}` };
+  const nudge = picked.length >= 1 ? '\n(The tagline is getting long: if your first word can finish it, set "end" true.)' : '';
+  return { system: SYSTEM, user: `Notes:\n${notes}\n\nTagline so far: ${so}${nudge}` };
 }
 
 function aiInput(system: string, user: string): Record<string, unknown> {

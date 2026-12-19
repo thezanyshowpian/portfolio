@@ -78,7 +78,7 @@ const TAG = 'I build things that';
   eq(inp.chat_template_kwargs, { enable_thinking: false }, 'thinking off');
   eq(inp.max_completion_tokens, 96, 'max tokens');
   eq(inp.temperature, 0, 'temp');
-  eq(inp.messages.map((m: J) => m.role), ['system', 'user', 'assistant', 'user', 'assistant', 'user', 'assistant', 'user'], 'roles (system + 3 few-shot pairs + real turn)');
+  eq(inp.messages.map((m: J) => m.role), ['system', 'user', 'assistant', 'user', 'assistant', 'user', 'assistant', 'user', 'assistant', 'user'], 'roles (system + 4 few-shot pairs + real turn)');
   const lastMsg = inp.messages[inp.messages.length - 1];
   ok(lastMsg.content.startsWith('Notes:\n- ') && lastMsg.content.endsWith('Tagline so far: ' + TAG), 'user prompt shape');
   ok(!('max_tokens' in inp), 'no max_tokens');
@@ -109,7 +109,7 @@ const TAG = 'I build things that';
   const pick = goodWords(TAG, 3)[0];
   const r2 = await call(req({ v: 1, tagline: TAG, picked: [pick] }), mkEnv(ai2));
   eq(r2.st, 200, 'picked ok');
-  ok(ai2.calls[0].input.messages.at(-1).content.endsWith(`Tagline so far: ${TAG} ${pick}`), 'picked in prompt');
+  ok(ai2.calls[0].input.messages.at(-1).content.includes(`Tagline so far: ${TAG} ${pick}`), 'picked in prompt');
   ok(!r2.j.candidates.some((c: J) => c.token.toLowerCase() === pick.toLowerCase()), 'picked word not repeated');
 }
 
@@ -365,10 +365,10 @@ const TAG = 'I build things that';
   let r = await call(req({ v: 1, tagline: TAG, picked: [cont[0]] }), env); eq(r.st, 200, 'CONT pick -> 200');
   r = await call(req({ v: 1, tagline: TAG, picked: ['zzzzungrounded'] }), env); eq(r.st, 400, 'ungrounded pick still 400');
 
-  eq(PREDICT_CACHE_VERSION, 'v3', 'cache version');
+  eq(PREDICT_CACHE_VERSION, 'v4', 'cache version');
   const cache = mkCache();
   await call(req({ v: 1, tagline: TAG, picked: [] }), mkEnv(mkAi(chat('{"words":[]}'))), { cache });
-  ok([...cache.store.keys()].some((k) => k.includes('/__predict/r/v3/')), 'cache key has /v3/');
+  ok([...cache.store.keys()].some((k) => k.includes('/__predict/r/v4/')), 'cache key has /v4/');
 
   // debug on vs off: identical bodies; debug line only when PREDICT_DEBUG=1
   const run = async (dbg: boolean) => {

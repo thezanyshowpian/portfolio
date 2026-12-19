@@ -38,10 +38,11 @@ for (const [w, h] of [[375, 812], [412, 915]] as const) {
       await record(page);
       await page.goto('/');
       await expect(page.locator('#tf')).toBeVisible();
+      await buildDone(page, 1); // first load now builds in too (run 1)
       await page.locator('#inp').fill('I build small tools');
       await page.locator('#inp').press('Enter');
-      await buildDone(page, 1);
-      const s = await getStarts(page, 1);
+      await buildDone(page, 2);
+      const s = await getStarts(page, 2);
       expect(s.length).toBeGreaterThan(40);
       const y = buildOrder(s, 'yc');
       expect(y.stages).toBeGreaterThan(8);
@@ -59,7 +60,6 @@ for (const [w, h] of [[375, 812], [412, 915]] as const) {
     // SUSPECTED PRODUCT BUG (owner: P2 hero): Hero.astro renders #tf with class="assemble" but #tfm (compact) without it,
     // so on first load the phone hero has no build-in at all (only a prompt change builds in). Remove .fail() once fixed.
     test('first load plays the build-in (SSR frame carries the assemble class)', async ({ page }) => {
-      test.fail();
       await record(page);
       await page.goto('/');
       await expect(page.locator('#tf')).toBeVisible();

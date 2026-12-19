@@ -56,7 +56,7 @@ const ticks = [0, 1, 2, 3].map((k) => {
       <svg id="tf" class="assemble" data-gen={gen} role="group" aria-roledescription="transformer diagram" aria-label={aria} viewBox={`0 0 1240 ${viewH}`} set:html={frame}></svg>
     </div>
     <div class="cmp">
-      <svg id="tfm" class="cp" data-gen={gen} role="group" aria-roledescription="transformer diagram" aria-label={aria} viewBox={`0 0 ${CW} ${viewHC}`} set:html={frameC}></svg>
+      <svg id="tfm" class="cp assemble" data-gen={gen} role="group" aria-roledescription="transformer diagram" aria-label={aria} viewBox={`0 0 ${CW} ${viewHC}`} set:html={frameC}></svg>
     </div>
     <div class="foot">
       <div id="sent" aria-hidden="true">{base.join(' ')}<span class="caret"></span></div>

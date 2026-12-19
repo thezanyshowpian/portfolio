@@ -10,49 +10,49 @@
 #hero .tagline:hover,#hero .tagline:focus{border-bottom-color:color-mix(in srgb,var(--trace) 40%,transparent)}
 #hero .tagline:focus-visible{border-bottom:2px solid var(--trace);padding-bottom:1px}
 #hero .scroller{position:relative;overflow-x:auto}
-#hero #tf{display:block;width:100%;min-width:900px;height:auto;transition:opacity .45s}
-#hero #tf text{font-family:var(--sans);fill:var(--text-3)}
-#hero #tf .lbl{font-size:15px;fill:var(--text-2);cursor:pointer}
-#hero #tf .lbl:focus-visible{outline:2px solid var(--trace);outline-offset:2px}
-#hero #tf .mini{font-size:9px;font-family:var(--mono)}
-#hero #tf .ttl{font-size:14px;font-weight:500}
+#hero :is(#tf,#tfm){display:block;width:100%;min-width:900px;height:auto;transition:opacity .45s}
+#hero :is(#tf,#tfm) text{font-family:var(--sans);fill:var(--text-3)}
+#hero :is(#tf,#tfm) .lbl{font-size:15px;fill:var(--text-2);cursor:pointer}
+#hero :is(#tf,#tfm) .lbl:focus-visible{outline:2px solid var(--trace);outline-offset:2px}
+#hero :is(#tf,#tfm) .mini{font-size:9px;font-family:var(--mono)}
+#hero :is(#tf,#tfm) .ttl{font-size:14px;font-weight:500}
 /* colour classes written by layout.ts */
-#hero #tf .c-q{stroke:var(--q)}#hero #tf .c-k{stroke:var(--k)}#hero #tf .c-v{stroke:var(--v)}#hero #tf .c-o{stroke:var(--o)}
-#hero #tf .c-trace{stroke:var(--trace)}#hero #tf .c-line{stroke:var(--line)}#hero #tf .c-line2{stroke:var(--h-line-2)}
-#hero #tf .c-text3{stroke:var(--text-3)}#hero #tf .c-panel2{stroke:var(--panel-2)}#hero #tf .c-bg{stroke:var(--bg)}
-#hero #tf .c-dim{stroke:var(--h-dim)}#hero #tf .c-muted{stroke:var(--muted)}
-#hero #tf .f-q{fill:var(--q)}#hero #tf .f-k{fill:var(--k)}#hero #tf .f-v{fill:var(--v)}#hero #tf .f-o{fill:var(--o)}
-#hero #tf .f-trace{fill:var(--trace)}#hero #tf .f-line{fill:var(--line)}#hero #tf .f-line2{fill:var(--h-line-2)}
-#hero #tf .f-text3{fill:var(--text-3)}#hero #tf .f-panel2{fill:var(--panel-2)}#hero #tf .f-bg{fill:var(--bg)}
-#hero #tf .f-dim{fill:var(--h-dim)}#hero #tf .f-muted{fill:var(--muted)}
+#hero :is(#tf,#tfm) .c-q{stroke:var(--q)}#hero :is(#tf,#tfm) .c-k{stroke:var(--k)}#hero :is(#tf,#tfm) .c-v{stroke:var(--v)}#hero :is(#tf,#tfm) .c-o{stroke:var(--o)}
+#hero :is(#tf,#tfm) .c-trace{stroke:var(--trace)}#hero :is(#tf,#tfm) .c-line{stroke:var(--line)}#hero :is(#tf,#tfm) .c-line2{stroke:var(--h-line-2)}
+#hero :is(#tf,#tfm) .c-text3{stroke:var(--text-3)}#hero :is(#tf,#tfm) .c-panel2{stroke:var(--panel-2)}#hero :is(#tf,#tfm) .c-bg{stroke:var(--bg)}
+#hero :is(#tf,#tfm) .c-dim{stroke:var(--h-dim)}#hero :is(#tf,#tfm) .c-muted{stroke:var(--muted)}
+#hero :is(#tf,#tfm) .f-q{fill:var(--q)}#hero :is(#tf,#tfm) .f-k{fill:var(--k)}#hero :is(#tf,#tfm) .f-v{fill:var(--v)}#hero :is(#tf,#tfm) .f-o{fill:var(--o)}
+#hero :is(#tf,#tfm) .f-trace{fill:var(--trace)}#hero :is(#tf,#tfm) .f-line{fill:var(--line)}#hero :is(#tf,#tfm) .f-line2{fill:var(--h-line-2)}
+#hero :is(#tf,#tfm) .f-text3{fill:var(--text-3)}#hero :is(#tf,#tfm) .f-panel2{fill:var(--panel-2)}#hero :is(#tf,#tfm) .f-bg{fill:var(--bg)}
+#hero :is(#tf,#tfm) .f-dim{fill:var(--h-dim)}#hero :is(#tf,#tfm) .f-muted{fill:var(--muted)}
 #hero .rib{fill:none;stroke-linecap:round;stroke-opacity:.14;transition:stroke-opacity .7s,stroke-width .4s}
 #hero .wire{fill:none!important;stroke-width:1.2;stroke-opacity:.25;transition:stroke-opacity .3s}
-#hero #tf .flow{stroke-opacity:0;pointer-events:none}
-#hero #tf .flow.on{stroke-opacity:.95!important;filter:var(--glow-filter);stroke-dasharray:1 1;stroke-dashoffset:1;animation:draw .9s cubic-bezier(.4,0,.2,1) forwards}
+#hero :is(#tf,#tfm) .flow{stroke-opacity:0;pointer-events:none}
+#hero :is(#tf,#tfm) .flow.on{stroke-opacity:.95!important;filter:var(--glow-filter);stroke-dasharray:1 1;stroke-dashoffset:1;animation:draw .9s cubic-bezier(.4,0,.2,1) forwards}
 @keyframes draw{to{stroke-dashoffset:0}}
 #hero .lit{stroke-opacity:.32!important}
 /* build-in (CSS only, class set on #tf); both + from-only keyframes: no jump when the class is removed */
-#hero #tf.assemble :is(path,line):not(.flow){stroke-dasharray:1 1;animation:hb-draw .8s cubic-bezier(.4,0,.2,1) var(--d,0s) both}
-#hero #tf.assemble :is(rect,circle,text){animation:hb-fade .45s ease-out var(--d,0s) both}
+#hero :is(#tf,#tfm).assemble :is(path,line):not(.flow){stroke-dasharray:1 1;animation:hb-draw .8s cubic-bezier(.4,0,.2,1) var(--d,0s) both}
+#hero :is(#tf,#tfm).assemble :is(rect,circle,text){animation:hb-fade .45s ease-out var(--d,0s) both}
 @keyframes hb-draw{from{stroke-dashoffset:1}}
 @keyframes hb-fade{from{opacity:0}}
 #hero .hl{stroke-opacity:.8!important;filter:var(--glow-filter);stroke-dasharray:none!important;animation:none!important}
-#hero #tf.focus .rib:not(.hl),#hero #tf.focus .wire:not(.hl){stroke-opacity:.035!important;filter:none;animation-play-state:paused}
-#hero #tf.focus .flow{opacity:0}
-#hero #tf.focus .flow.on{animation-play-state:paused}
-#hero #tf.focus .dot:not(.dhl){fill-opacity:.04}
-#hero #tf .dhl{filter:var(--glow-filter)}
-#hero #tf.focus .blk{opacity:.35}
-#hero #tf.focus .blk.hl{opacity:1}
-#hero #tf.paused .flow.on,#hero #sent.paused .caret{animation-play-state:paused}
+#hero :is(#tf,#tfm).focus .rib:not(.hl),#hero :is(#tf,#tfm).focus .wire:not(.hl){stroke-opacity:.035!important;filter:none;animation-play-state:paused}
+#hero :is(#tf,#tfm).focus .flow{opacity:0}
+#hero :is(#tf,#tfm).focus .flow.on{animation-play-state:paused}
+#hero :is(#tf,#tfm).focus .dot:not(.dhl){fill-opacity:.04}
+#hero :is(#tf,#tfm) .dhl{filter:var(--glow-filter)}
+#hero :is(#tf,#tfm).focus .blk{opacity:.35}
+#hero :is(#tf,#tfm).focus .blk.hl{opacity:1}
+#hero :is(#tf,#tfm).paused .flow.on,#hero #sent.paused .caret{animation-play-state:paused}
 #hero .dot{transition:fill-opacity .35s,r .35s}
 #hero .blk{transition:filter .3s,opacity .3s}
 #hero .blk.on{filter:var(--glow-filter)}
 #hero .bar{transform-box:fill-box;transform-origin:left center;transform:scaleX(0);transition:transform .8s cubic-bezier(.2,.8,.2,1)}
 #hero .cand{transition:fill .3s,opacity .3s}
-#hero #tf .cand.idle,#hero #tf .olab{opacity:.45}
-#hero #tf .bar.idle,#hero #tf .obar{opacity:.3}
-#hero #tf .cand.pick{fill:var(--trace);font-weight:600}
+#hero :is(#tf,#tfm) .cand.idle,#hero :is(#tf,#tfm) .olab{opacity:.45}
+#hero :is(#tf,#tfm) .bar.idle,#hero :is(#tf,#tfm) .obar{opacity:.3}
+#hero :is(#tf,#tfm) .cand.pick{fill:var(--trace);font-weight:600}
 #hero .foot{display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:10px;flex-wrap:wrap}
 #hero #sent{font-family:var(--mono);font-size:clamp(16px,2vw,22px);color:var(--text-2);min-height:30px}
 #hero #sent .gen{color:var(--trace);text-shadow:var(--glow-trace)}
@@ -66,9 +66,19 @@
 #hero #dial .tick.on{fill:var(--o)}
 #hero #dial .ptr{stroke:var(--o);stroke-width:2.5;stroke-linecap:round;filter:drop-shadow(var(--glow-o));transition:transform .4s cubic-bezier(.3,1.4,.5,1);transform-origin:29px 29px}
 #hero .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+#hero .cmp{display:none}
+#hero :is(#tf,#tfm).cp{width:100%;min-width:0}
+:root:not([data-theme="light"]) #hero .cp{--glow-filter:url(#hero-glow-c)}
+#hero :is(#tf,#tfm).cp .ttl{font-size:12px}
+#hero :is(#tf,#tfm).cp .mini{font-size:10px}
+#hero :is(#tf,#tfm).cp .lbl{font-size:14px}
+@media (max-width:759.98px){
+  #hero .scroller{display:none}
+  #hero .cmp{display:block}
+}
 @media (max-width:760px){
   #hero .scroller{-webkit-mask-image:linear-gradient(90deg,black 85%,transparent);mask-image:linear-gradient(90deg,black 85%,transparent)}
-  #hero #tf{min-width:820px}
+  #hero :is(#tf,#tfm){min-width:820px}
   #hero .foot{flex-direction:row}
   #hero #sent{font-size:16px}
 }
@@ -81,5 +91,5 @@
 :root[data-theme="light"] #hero #dial .ptr{filter:none}
 @media (prefers-reduced-motion:reduce){
   #hero *{transition:none!important;animation:none!important}
-  #hero #tf .flow.on{stroke-dasharray:none;stroke-dashoffset:0}
+  #hero :is(#tf,#tfm) .flow.on{stroke-dasharray:none;stroke-dashoffset:0}
 }

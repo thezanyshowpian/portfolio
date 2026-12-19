@@ -73,12 +73,12 @@ const TAG = 'I build things that';
   eq(inp.response_format.type, 'json_schema', 'rf type');
   eq(inp.response_format.json_schema.name, 'next_words', 'schema name');
   eq(inp.response_format.json_schema.strict, true, 'strict');
-  eq(inp.response_format.json_schema.schema.required, ['words'], 'schema required');
+  eq(inp.response_format.json_schema.schema.required, ['words', 'end'], 'schema required');
   eq(inp.response_format.json_schema.schema.properties.words.minItems, 10, 'minItems');
   eq(inp.chat_template_kwargs, { enable_thinking: false }, 'thinking off');
   eq(inp.max_completion_tokens, 96, 'max tokens');
   eq(inp.temperature, 0, 'temp');
-  eq(inp.messages.map((m: J) => m.role), ['system', 'user', 'assistant', 'user', 'assistant', 'user'], 'roles (system + 2 few-shot pairs + real turn)');
+  eq(inp.messages.map((m: J) => m.role), ['system', 'user', 'assistant', 'user', 'assistant', 'user', 'assistant', 'user'], 'roles (system + 3 few-shot pairs + real turn)');
   const lastMsg = inp.messages[inp.messages.length - 1];
   ok(lastMsg.content.startsWith('Notes:\n- ') && lastMsg.content.endsWith('Tagline so far: ' + TAG), 'user prompt shape');
   ok(!('max_tokens' in inp), 'no max_tokens');
@@ -109,7 +109,7 @@ const TAG = 'I build things that';
   const pick = goodWords(TAG, 3)[0];
   const r2 = await call(req({ v: 1, tagline: TAG, picked: [pick] }), mkEnv(ai2));
   eq(r2.st, 200, 'picked ok');
-  ok(ai2.calls[0].input.messages[5].content.endsWith(`Tagline so far: ${TAG} ${pick}`), 'picked in prompt');
+  ok(ai2.calls[0].input.messages.at(-1).content.endsWith(`Tagline so far: ${TAG} ${pick}`), 'picked in prompt');
   ok(!r2.j.candidates.some((c: J) => c.token.toLowerCase() === pick.toLowerCase()), 'picked word not repeated');
 }
 
@@ -365,10 +365,10 @@ const TAG = 'I build things that';
   let r = await call(req({ v: 1, tagline: TAG, picked: [cont[0]] }), env); eq(r.st, 200, 'CONT pick -> 200');
   r = await call(req({ v: 1, tagline: TAG, picked: ['zzzzungrounded'] }), env); eq(r.st, 400, 'ungrounded pick still 400');
 
-  eq(PREDICT_CACHE_VERSION, 'v2', 'cache version');
+  eq(PREDICT_CACHE_VERSION, 'v3', 'cache version');
   const cache = mkCache();
   await call(req({ v: 1, tagline: TAG, picked: [] }), mkEnv(mkAi(chat('{"words":[]}'))), { cache });
-  ok([...cache.store.keys()].some((k) => k.includes('/__predict/r/v2/')), 'cache key has /v2/');
+  ok([...cache.store.keys()].some((k) => k.includes('/__predict/r/v3/')), 'cache key has /v3/');
 
   // debug on vs off: identical bodies; debug line only when PREDICT_DEBUG=1
   const run = async (dbg: boolean) => {
@@ -437,3 +437,12 @@ const TAG = 'I build things that';
 
 if (fails.length) { console.error('predict.check FAIL\n' + fails.join('\n')); process.exit(1); }
 console.log('predict.check OK');
+
+// ---- end-of-sentence flag ----
+{
+  const { parseEnd } = await import('./predict.ts');
+  ok(parseEnd({ response: { words: ['a'], end: true } }) === true, 'end obj true');
+  ok(parseEnd({ response: '{"words":["a"],"end":false}' }) === false, 'end str false');
+  ok(parseEnd({ response: '{"words":["a"]}' }) === false, 'end missing');
+  console.log('end-flag check ok');
+}

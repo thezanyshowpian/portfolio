@@ -262,6 +262,7 @@ function main(): void {
       dg.pickTop(G);
       if (!await W(1100)) return;
       toks = [...toks, c[0][0]];
+      if (user && toks.length - base.length >= 2 && cp.endsAfter(toks)) N = toks.length; // natural sentence end
       if (toks.length > 8) toks = toks.slice(-8);
       renderSent();
       if (user && !announced && toks.length >= N) {

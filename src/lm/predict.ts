@@ -19,7 +19,7 @@ const WORD_RE = /^[A-Za-z0-9]{1,9}$/;
 const TAIL = ['and', 'with', 'for', 'to', 'in', 'of', 'the', 'on', 'by', 'at'];
 const T = [0.15, 0.10, 0.08, 0.06, 0.05, 0.04, 0.03, 0.02, 0.01];
 const DAY = 86400000;
-export const PREDICT_CACHE_VERSION = 'v2';
+export const PREDICT_CACHE_VERSION = 'v3';
 const NAME_TOKENS = new Set<string>(words(NAME));
 
 export type HandlerCtx = PredictCtx & {
@@ -36,16 +36,21 @@ export function __resetForTests(): void { latchUntil = 0; iso = { day: '', n: 0 
 // ---- prompt ----
 const SYSTEM =
   `You predict the next word of a one-line portfolio tagline written by ${NAME}. ` +
-  'Reply only with JSON {"words":[...]} holding exactly 10 different LOWERCASE single words, most likely first. ' +
+  'Reply only with JSON {"words":[...],"end":true|false} holding exactly 10 different LOWERCASE single words, most likely first. ' +
   'Each word must grammatically continue the tagline right after its last word, so that the tagline plus the word reads as natural English. ' +
   'Prefer words that fit the notes; common English words are fine. ' +
-  'No punctuation, phrases, names, dates, numbers, places, emails or acronyms.';
+  'No punctuation, phrases, names, dates, numbers, places, emails or acronyms. ' +
+  'Taglines are short: aim to finish within about 2 to 4 added words. ' +
+  'Set "end" to true only if the tagline plus your FIRST word is already a complete, natural-sounding sentence that could end there; ' +
+  'once several words have been added, prefer a first word that completes it and set "end" true.';
 
 export const FEWSHOT: readonly { role: 'user' | 'assistant'; content: string }[] = [
   { role: 'user', content: 'Tagline so far: A coder who' },
-  { role: 'assistant', content: '{"words":["builds","trains","designs","ships","solves","learns","writes","predicts","tests","makes"]}' },
+  { role: 'assistant', content: '{"words":["builds","trains","designs","ships","solves","learns","writes","predicts","tests","makes"],"end":false}' },
   { role: 'user', content: 'Tagline so far: Weekends spent' },
-  { role: 'assistant', content: '{"words":["building","coding","reading","debugging","learning","testing","writing","tinkering","exploring","sketching"]}' },
+  { role: 'assistant', content: '{"words":["building","coding","reading","debugging","learning","testing","writing","tinkering","exploring","sketching"],"end":true}' },
+  { role: 'user', content: 'Tagline so far: I turn data into' },
+  { role: 'assistant', content: '{"words":["insights","models","decisions","products","signals","stories","systems","tools","answers","code"],"end":true}' },
 ];
 
 export function buildPrompt(sanitised: string, picked: string[], chunks: Chunk[]): { system: string; user: string } {
@@ -62,8 +67,8 @@ function aiInput(system: string, user: string): Record<string, unknown> {
       json_schema: {
         name: 'next_words', strict: true,
         schema: {
-          type: 'object', additionalProperties: false, required: ['words'],
-          properties: { words: { type: 'array', minItems: 10, maxItems: 10, items: { type: 'string' } } },
+          type: 'object', additionalProperties: false, required: ['words', 'end'],
+          properties: { words: { type: 'array', minItems: 10, maxItems: 10, items: { type: 'string' } }, end: { type: 'boolean' } },
         },
       },
     },
@@ -106,6 +111,18 @@ function salvage(s: string): string[] {
 }
 
 export type ParseMode = 'ok' | 'salvage' | 'fail';
+
+/** Reads the model's "end" flag; never throws, false when missing. */
+export function parseEnd(result: unknown): boolean {
+  try {
+    const r = result as { choices?: { message?: { content?: unknown } }[]; response?: unknown } | null;
+    for (const c of [r?.choices?.[0]?.message?.content, r?.response, result]) {
+      if (c && typeof c === 'object' && typeof (c as { end?: unknown }).end === 'boolean') return (c as { end: boolean }).end;
+      if (typeof c === 'string') { const m = /"end"\s*:\s*(true|false)/.exec(c); if (m) return m[1] === 'true'; }
+    }
+  } catch { /* none */ }
+  return false;
+}
 
 /** Never throws. */
 export function parseWordsInfo(result: unknown): { words: string[]; mode: ParseMode } {
@@ -391,6 +408,7 @@ export async function handlePredict(req: Request, env: PredictEnv, ctx?: Handler
 
   // 9. parse, filter, refill, distribute
   const parsed = parseWordsInfo(result);
+  const endFlag = parseEnd(result);
   const rejected: string[] = [];
   const model = filterWords(parsed.words, wctx, rejected);
   note = `parse=${parsed.mode} raw=${parsed.words.length} kept=${model.length}`;
@@ -403,7 +421,9 @@ export async function handlePredict(req: Request, env: PredictEnv, ctx?: Handler
   const ps = distribution(toks.length, hash(s.text + '\u0000' + picked.join(' ')));
   const candidates: PredictCand[] = toks.map((token, i) => ({ token, id: hash(token) % 50257, p: ps[i] }));
   const other = r4(1 - ps.reduce((a, c) => a + c, 0));
-  const ok: PredictOk = { v: 1, ok: true, candidates, other, source, model: PREDICT_MODEL };
+  // end only trusts the model when its own first word survived as the top candidate
+  const end = endFlag && parsed.words.length > 0 && toks[0] === parsed.words[0].trim().toLowerCase();
+  const ok: PredictOk = { v: 1, ok: true, candidates, other, source, model: PREDICT_MODEL, ...(end ? { end: true } : {}) };
   const json = JSON.stringify(ok);
   if (cache) {
     defer(cache.put(respKey, new Response(json, { headers: { 'Cache-Control': 'max-age=86400', 'Content-Type': 'application/json' } })));

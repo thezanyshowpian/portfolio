@@ -9,12 +9,13 @@ export function cloudPredictor(
   url: string,
   fallback: { predictNext(t: string[]): Promise<Pred[]> },
   defaultTagline: string,
-): { tokenize(text: string): Tok[]; predictNext(tokens: string[]): Promise<Pred[]>; arm(text: string): void } {
+): { tokenize(text: string): Tok[]; predictNext(tokens: string[]): Promise<Pred[]>; arm(text: string): void; endsAfter(tokens: string[]): boolean } {
   let lastText = '', armed = false, off = false, fetches = 0;
   const seen = new Set<string>();
   const memo = new Map<string, Promise<Pred[]>>();
+  const ends = new Set<string>(); // joined token lists after which the model said the sentence is complete
 
-  const call = async (body: PredictRequest): Promise<Pred[]> => {
+  const call = async (body: PredictRequest, tokens: string[]): Promise<Pred[]> => {
     const ac = new AbortController();
     const timer = setTimeout(() => ac.abort(), 6000);
     try {
@@ -28,6 +29,7 @@ export function cloudPredictor(
         out.push({ token: c.token, id: c.id, p: c.p });
       }
       out.forEach(c => seen.add(c.token));
+      if ((j as { end?: unknown }).end === true && out.length) ends.add([...tokens, out[0].token].join(' '));
       return out;
     } catch {
       return [];
@@ -40,6 +42,9 @@ export function cloudPredictor(
     tokenize(text) {
       lastText = text;
       return scripted.tokenize(text);
+    },
+    endsAfter(tokens) {
+      return armed && ends.has(tokens.join(' '));
     },
     arm(text) {
       armed = text.trim() !== '' && ws(text) !== ws(defaultTagline);
@@ -58,7 +63,7 @@ export function cloudPredictor(
         if (!m) {
           if (fetches >= 24) return [];
           fetches++;
-          m = call({ v: 1, tagline: lastText, picked });
+          m = call({ v: 1, tagline: lastText, picked }, tokens);
           memo.set(key, m);
         }
         return await m;

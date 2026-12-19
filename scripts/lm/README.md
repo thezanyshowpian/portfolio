@@ -3,10 +3,29 @@
 Offline tooling for the hero LM (spec `project/specs/hero-lm.md`). No model weights, HF caches or venvs are committed.
 
 ## Files
-- `lmcore.py` stdlib port of `src/lm/{text,bm25,guard}.ts`; `gen_fixtures.py` / `test_lmcore.py` cross-check it against the TS.
+- `lmcore.py` stdlib port of `src/lm/{text,bm25,guard}.ts`; `gen_fixtures.py` / `test_lmcore.py` cross-check it against the TS; `gen_banlist.py` builds the hashed banlist.
 - `build-index.ts` builds `public/lm/index.json` from `content/docs/*.txt`.
 - `precompute.py` runs Qwen2.5-0.5B (base, fp32, CPU, strict mode) and writes `public/lm/default-tagline.json`.
 - `eval.py` runs an eval set in strict and lenient mode and writes `eval-report.json` / `eval-report.md`. The set and the reports are kept outside this repo.
+
+## Hashed banlist
+The banned-word list is never stored in readable form in this repo. `src/lm/config.json` `banlist` holds only salted hashes
+(`scheme fnv1a32x2`: two FNV-1a 32-bit lanes over `salt + word`, 16 hex chars; `src/lm/hash.ts` and `ban_hash()` in `lmcore.py` match
+exactly, sync, no WebCrypto). Fields: `wordHashes`, `stemHashes` plus `stemLens` (every substring of those lengths is hashed
+and looked up), `prefixHashes` (prefixes >= `prefixMin` of banned words, for the partial-word guard), and the non-sensitive `suffixes`.
+Matching rules are unchanged (exact, suffix-stripped, substring stem, prefix guard).
+
+The plain list lives only in the local outer repo: `project/lm-eval/banlist-plain.json` (`{"words":[..],"stems":[..]}`), found via env
+`LM_PLAIN_DIR` or the first ancestor `project/lm-eval`. Leaky test cases (anything containing a banned word) live next to it in
+`guard-cases-plain.json` (inputs) and `guard-plain.json` (generated expectations); `core.check.ts` / `test_lmcore.py` run those only when the file exists.
+To change the list, edit the plain file and run, from `site/`:
+```
+python3 -I scripts/lm/gen_banlist.py        # rewrites config.json banlist, then verifies hashed matcher == plain reference
+node --experimental-strip-types scripts/lm/gen-data.ts   # refresh src/lm/data/config.ts (prebuild --check enforces it)
+python3 -I scripts/lm/gen_fixtures.py       # refresh src/lm/fixtures/guard.json (+ guard-plain.json when present)
+```
+`gen_banlist.py` aborts if the hashed matcher differs from the reference on the grounding vocab, the default tagline or any 1-4 letter
+string (collision / false-ban check); `core.check.ts` repeats a hash-only version (no hashed word may ban any vocabulary word).
 
 ## Environment
 Python venv with `requirements.txt` (torch 2.16.0, transformers 5.27.1). The model `Qwen/Qwen2.5-0.5B` (revision

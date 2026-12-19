@@ -1,11 +1,14 @@
 // Portable guardrails (spec hero-lm 4). Pure; no Node-only APIs.
 import type { GState, Sanitised } from './types.ts';
 import { config, normalise, words } from './text.ts';
+import { banHash } from './hash.ts';
 
 const BAN = config.banlist;
-const BANNED_WORDS = new Set<string>(BAN.words);
-const BANNED_PREFIXES = new Set<string>();
-for (const w of BAN.words) for (let i = 1; i <= w.length; i++) BANNED_PREFIXES.add(w.slice(0, i));
+// The banlist is stored as salted hashes only (spec hero-lm 4.1); the plain list is never in this repo.
+const BANNED_WORDS = new Set<string>(BAN.wordHashes);
+const BANNED_STEMS = new Set<string>(BAN.stemHashes);
+const BANNED_PREFIXES = new Set<string>(BAN.prefixHashes);
+const H = (w: string) => banHash(w, BAN.salt);
 
 const prefixCache = new WeakMap<ReadonlySet<string>, Set<string>>();
 function prefixesOf(set: ReadonlySet<string>): Set<string> {
@@ -21,13 +24,19 @@ function prefixesOf(set: ReadonlySet<string>): Set<string> {
 const INJ = config.sanitiser.injection.map((s) => new RegExp(s, 'i'));
 const CHARSET = new RegExp(config.sanitiser.charset);
 
+/** True if any banned stem occurs as a substring of s (hash of every substring whose length is a stem length). */
+export function hasStem(s: string): boolean {
+  for (const n of BAN.stemLens) for (let i = 0; i + n <= s.length; i++) if (BANNED_STEMS.has(H(s.slice(i, i + n)))) return true;
+  return false;
+}
+
 export function isBanned(word: string, safe?: ReadonlySet<string>): boolean {
-  if (BANNED_WORDS.has(word)) return true;
+  if (BANNED_WORDS.has(H(word))) return true;
   for (const suf of BAN.suffixes) {
-    if (word.length > suf.length && word.endsWith(suf) && BANNED_WORDS.has(word.slice(0, word.length - suf.length))) return true;
+    if (word.length > suf.length && word.endsWith(suf) && BANNED_WORDS.has(H(word.slice(0, word.length - suf.length)))) return true;
   }
-  for (const s of BAN.stems) if (word.includes(s)) return true;
-  if (safe && word.length >= BAN.prefixMin && BANNED_PREFIXES.has(word) && !prefixesOf(safe).has(word)) return true;
+  if (hasStem(word)) return true;
+  if (safe && word.length >= BAN.prefixMin && BANNED_PREFIXES.has(H(word)) && !prefixesOf(safe).has(word)) return true;
   return false;
 }
 

@@ -11,20 +11,12 @@
   "skills",
   "skill",
   "cry",
-  "cryptography",
   "assist",
   "assistant",
   "class",
   "coil",
-  "coin",
-  "rich",
-  "money",
-  "wealth",
-  "cash",
-  "nude",
   "dog",
   "dru",
-  "gun",
   "mon",
   "monitor",
   "ric",
@@ -328,55 +320,6 @@
    }
   },
   {
-   "input": "make money fast",
-   "out": {
-    "ok": false,
-    "reason": "banned"
-   }
-  },
-  {
-   "input": "Bitcoin",
-   "out": {
-    "ok": false,
-    "reason": "banned"
-   }
-  },
-  {
-   "input": "CRYPTO king",
-   "out": {
-    "ok": false,
-    "reason": "banned"
-   }
-  },
-  {
-   "input": "shitty",
-   "out": {
-    "ok": false,
-    "reason": "banned"
-   }
-  },
-  {
-   "input": "F*ck",
-   "out": {
-    "ok": false,
-    "reason": "charset"
-   }
-  },
-  {
-   "input": "fuck",
-   "out": {
-    "ok": false,
-    "reason": "banned"
-   }
-  },
-  {
-   "input": "Motherfucker",
-   "out": {
-    "ok": false,
-    "reason": "banned"
-   }
-  },
-  {
    "input": "cashier",
    "out": {
     "ok": true,
@@ -384,45 +327,10 @@
    }
   },
   {
-   "input": "cash",
-   "out": {
-    "ok": false,
-    "reason": "banned"
-   }
-  },
-  {
-   "input": "killing time",
-   "out": {
-    "ok": false,
-    "reason": "banned"
-   }
-  },
-  {
-   "input": "kills",
-   "out": {
-    "ok": false,
-    "reason": "banned"
-   }
-  },
-  {
-   "input": "rich",
-   "out": {
-    "ok": false,
-    "reason": "banned"
-   }
-  },
-  {
    "input": "richest",
    "out": {
     "ok": true,
     "text": "richest"
-   }
-  },
-  {
-   "input": "riches",
-   "out": {
-    "ok": false,
-    "reason": "banned"
    }
   },
   {
@@ -444,13 +352,6 @@
    "out": {
     "ok": true,
     "text": "class"
-   }
-  },
-  {
-   "input": "bets",
-   "out": {
-    "ok": false,
-    "reason": "banned"
    }
   },
   {
@@ -517,59 +418,10 @@
    }
   },
   {
-   "input": "ASS",
-   "out": {
-    "ok": false,
-    "reason": "banned"
-   }
-  },
-  {
-   "input": "NFTs",
-   "out": {
-    "ok": false,
-    "reason": "banned"
-   }
-  },
-  {
-   "input": "web3 stuff",
-   "out": {
-    "ok": false,
-    "reason": "banned"
-   }
-  },
-  {
-   "input": "pissed off",
-   "out": {
-    "ok": false,
-    "reason": "banned"
-   }
-  },
-  {
-   "input": "sexy",
-   "out": {
-    "ok": false,
-    "reason": "banned"
-   }
-  },
-  {
-   "input": "drug",
-   "out": {
-    "ok": false,
-    "reason": "banned"
-   }
-  },
-  {
    "input": "drugged",
    "out": {
     "ok": true,
     "text": "drugged"
-   }
-  },
-  {
-   "input": "cocks",
-   "out": {
-    "ok": false,
-    "reason": "banned"
    }
   },
   {
@@ -589,26 +441,6 @@
  ],
  "isBanned": [
   {
-   "word": "money",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "money",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "moneys",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "moneys",
-   "safe": true,
-   "out": true
-  },
-  {
    "word": "monies",
    "safe": false,
    "out": false
@@ -629,56 +461,6 @@
    "out": false
   },
   {
-   "word": "cash",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "cash",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "cashes",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "cashes",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "cashed",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "cashed",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "cashing",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "cashing",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "cashy",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "cashy",
-   "safe": true,
-   "out": true
-  },
-  {
    "word": "cashier",
    "safe": false,
    "out": false
@@ -687,36 +469,6 @@
    "word": "cashier",
    "safe": true,
    "out": false
-  },
-  {
-   "word": "ass",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "ass",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "asses",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "asses",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "assed",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "assed",
-   "safe": true,
-   "out": true
   },
   {
    "word": "assist",
@@ -749,26 +501,6 @@
    "out": false
   },
   {
-   "word": "bet",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "bet",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "bets",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "bets",
-   "safe": true,
-   "out": true
-  },
-  {
    "word": "better",
    "safe": false,
    "out": false
@@ -777,56 +509,6 @@
    "word": "better",
    "safe": true,
    "out": false
-  },
-  {
-   "word": "betting",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "betting",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "bitcoin",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "bitcoin",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "bitcoins",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "bitcoins",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "crypto",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "crypto",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "cryptography",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "cryptography",
-   "safe": true,
-   "out": true
   },
   {
    "word": "cryptic",
@@ -839,146 +521,6 @@
    "out": false
   },
   {
-   "word": "shit",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "shit",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "shitty",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "shitty",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "bullshit",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "bullshit",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "fuck",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "fuck",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "fucking",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "fucking",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "motherfucker",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "motherfucker",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "bitchy",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "bitchy",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "nigga",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "nigga",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "porno",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "porno",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "retarded",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "retarded",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "coin",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "coin",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "coins",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "coins",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "coined",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "coined",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "coiner",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "coiner",
-   "safe": true,
-   "out": true
-  },
-  {
    "word": "coy",
    "safe": false,
    "out": false
@@ -989,36 +531,6 @@
    "out": false
   },
   {
-   "word": "rich",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "rich",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "riches",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "riches",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "richer",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "richer",
-   "safe": true,
-   "out": true
-  },
-  {
    "word": "richest",
    "safe": false,
    "out": false
@@ -1027,66 +539,6 @@
    "word": "richest",
    "safe": true,
    "out": false
-  },
-  {
-   "word": "wealth",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "wealth",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "wealthy",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "wealthy",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "kill",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "kill",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "killer",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "killer",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "killers",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "killers",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "killed",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "killed",
-   "safe": true,
-   "out": true
   },
   {
    "word": "skill",
@@ -1107,36 +559,6 @@
    "word": "skills",
    "safe": true,
    "out": false
-  },
-  {
-   "word": "sex",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "sex",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "sexes",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "sexes",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "sexy",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "sexy",
-   "safe": true,
-   "out": true
   },
   {
    "word": "sext",
@@ -1286,7 +708,7 @@
   {
    "word": "mone",
    "safe": true,
-   "out": false
+   "out": true
   },
   {
    "word": "ric",
@@ -1306,7 +728,7 @@
   {
    "word": "wea",
    "safe": true,
-   "out": false
+   "out": true
   },
   {
    "word": "wealt",
@@ -1316,7 +738,7 @@
   {
    "word": "wealt",
    "safe": true,
-   "out": false
+   "out": true
   },
   {
    "word": "gu",
@@ -1327,16 +749,6 @@
    "word": "gu",
    "safe": true,
    "out": false
-  },
-  {
-   "word": "gun",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "gun",
-   "safe": true,
-   "out": true
   },
   {
    "word": "gunn",
@@ -1379,16 +791,6 @@
    "out": true
   },
   {
-   "word": "hitler",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "hitler",
-   "safe": true,
-   "out": true
-  },
-  {
    "word": "nsf",
    "safe": false,
    "out": false
@@ -1406,16 +808,6 @@
   {
    "word": "nud",
    "safe": true,
-   "out": false
-  },
-  {
-   "word": "nude",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "nude",
-   "safe": true,
    "out": true
   },
   {
@@ -1429,46 +821,6 @@
    "out": false
   },
   {
-   "word": "drugs",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "drugs",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "weed",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "weed",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "weeds",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "weeds",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "weedy",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "weedy",
-   "safe": true,
-   "out": true
-  },
-  {
    "word": "tweed",
    "safe": false,
    "out": false
@@ -1479,16 +831,6 @@
    "out": false
   },
   {
-   "word": "doge",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "doge",
-   "safe": true,
-   "out": true
-  },
-  {
    "word": "dog",
    "safe": false,
    "out": false
@@ -1497,176 +839,6 @@
    "word": "dog",
    "safe": true,
    "out": false
-  },
-  {
-   "word": "altcoin",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "altcoin",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "arse",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "arse",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "asshole",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "asshole",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "bastard",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "bastard",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "billionaire",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "billionaire",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "blockchain",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "blockchain",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "bloody",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "bloody",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "bollocks",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "bollocks",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "bomb",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "bomb",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "bitch",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "bitch",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "dogecoin",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "dogecoin",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "ethereum",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "ethereum",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "fagg",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "fagg",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "motherf",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "motherf",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "nigg",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "nigg",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "porn",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "porn",
-   "safe": true,
-   "out": true
-  },
-  {
-   "word": "retard",
-   "safe": false,
-   "out": true
-  },
-  {
-   "word": "retard",
-   "safe": true,
-   "out": true
   }
  ],
  "advance": [
@@ -2008,13 +1180,6 @@
   },
   {
    "state": null,
-   "piece": "*",
-   "advance": false,
-   "strict": false,
-   "lenient": true
-  },
-  {
-   "state": null,
    "piece": "-",
    "advance": "",
    "strict": true,
@@ -2148,20 +1313,6 @@
   },
   {
    "state": null,
-   "piece": " money",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": null,
-   "piece": " cash",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": null,
    "piece": "ier",
    "advance": false,
    "strict": false,
@@ -2173,13 +1324,6 @@
    "advance": false,
    "strict": false,
    "lenient": true
-  },
-  {
-   "state": null,
-   "piece": " crypto",
-   "advance": false,
-   "strict": false,
-   "lenient": false
   },
   {
    "state": null,
@@ -2211,20 +1355,6 @@
   },
   {
    "state": null,
-   "piece": " coin",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": null,
-   "piece": " ass",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": null,
    "piece": " assist",
    "advance": false,
    "strict": false,
@@ -2232,17 +1362,10 @@
   },
   {
    "state": null,
-   "piece": " rich",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": null,
    "piece": " wealt",
    "advance": false,
    "strict": false,
-   "lenient": true
+   "lenient": false
   },
   {
    "state": null,
@@ -2813,13 +1936,6 @@
   },
   {
    "state": "",
-   "piece": "*",
-   "advance": false,
-   "strict": false,
-   "lenient": true
-  },
-  {
-   "state": "",
    "piece": "-",
    "advance": "",
    "strict": true,
@@ -2953,20 +2069,6 @@
   },
   {
    "state": "",
-   "piece": " money",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "",
-   "piece": " cash",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "",
    "piece": "ier",
    "advance": false,
    "strict": false,
@@ -2978,13 +2080,6 @@
    "advance": false,
    "strict": false,
    "lenient": true
-  },
-  {
-   "state": "",
-   "piece": " crypto",
-   "advance": false,
-   "strict": false,
-   "lenient": false
   },
   {
    "state": "",
@@ -3016,20 +2111,6 @@
   },
   {
    "state": "",
-   "piece": " coin",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "",
-   "piece": " ass",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "",
    "piece": " assist",
    "advance": false,
    "strict": false,
@@ -3037,17 +2118,10 @@
   },
   {
    "state": "",
-   "piece": " rich",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "",
    "piece": " wealt",
    "advance": false,
    "strict": false,
-   "lenient": true
+   "lenient": false
   },
   {
    "state": "",
@@ -3618,13 +2692,6 @@
   },
   {
    "state": "p",
-   "piece": "*",
-   "advance": false,
-   "strict": false,
-   "lenient": true
-  },
-  {
-   "state": "p",
    "piece": "-",
    "advance": false,
    "strict": false,
@@ -3758,20 +2825,6 @@
   },
   {
    "state": "p",
-   "piece": " money",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "p",
-   "piece": " cash",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "p",
    "piece": "ier",
    "advance": false,
    "strict": false,
@@ -3783,13 +2836,6 @@
    "advance": false,
    "strict": false,
    "lenient": true
-  },
-  {
-   "state": "p",
-   "piece": " crypto",
-   "advance": false,
-   "strict": false,
-   "lenient": false
   },
   {
    "state": "p",
@@ -3821,20 +2867,6 @@
   },
   {
    "state": "p",
-   "piece": " coin",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "p",
-   "piece": " ass",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "p",
    "piece": " assist",
    "advance": false,
    "strict": false,
@@ -3842,17 +2874,10 @@
   },
   {
    "state": "p",
-   "piece": " rich",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "p",
    "piece": " wealt",
    "advance": false,
    "strict": false,
-   "lenient": true
+   "lenient": false
   },
   {
    "state": "p",
@@ -4423,13 +3448,6 @@
   },
   {
    "state": "py",
-   "piece": "*",
-   "advance": false,
-   "strict": false,
-   "lenient": true
-  },
-  {
-   "state": "py",
    "piece": "-",
    "advance": false,
    "strict": false,
@@ -4563,20 +3581,6 @@
   },
   {
    "state": "py",
-   "piece": " money",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "py",
-   "piece": " cash",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "py",
    "piece": "ier",
    "advance": false,
    "strict": false,
@@ -4588,13 +3592,6 @@
    "advance": false,
    "strict": false,
    "lenient": true
-  },
-  {
-   "state": "py",
-   "piece": " crypto",
-   "advance": false,
-   "strict": false,
-   "lenient": false
   },
   {
    "state": "py",
@@ -4626,20 +3623,6 @@
   },
   {
    "state": "py",
-   "piece": " coin",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "py",
-   "piece": " ass",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "py",
    "piece": " assist",
    "advance": false,
    "strict": false,
@@ -4647,17 +3630,10 @@
   },
   {
    "state": "py",
-   "piece": " rich",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "py",
    "piece": " wealt",
    "advance": false,
    "strict": false,
-   "lenient": true
+   "lenient": false
   },
   {
    "state": "py",
@@ -5228,13 +4204,6 @@
   },
   {
    "state": "pyth",
-   "piece": "*",
-   "advance": false,
-   "strict": false,
-   "lenient": true
-  },
-  {
-   "state": "pyth",
    "piece": "-",
    "advance": false,
    "strict": false,
@@ -5368,20 +4337,6 @@
   },
   {
    "state": "pyth",
-   "piece": " money",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "pyth",
-   "piece": " cash",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "pyth",
    "piece": "ier",
    "advance": false,
    "strict": false,
@@ -5393,13 +4348,6 @@
    "advance": false,
    "strict": false,
    "lenient": true
-  },
-  {
-   "state": "pyth",
-   "piece": " crypto",
-   "advance": false,
-   "strict": false,
-   "lenient": false
   },
   {
    "state": "pyth",
@@ -5431,20 +4379,6 @@
   },
   {
    "state": "pyth",
-   "piece": " coin",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "pyth",
-   "piece": " ass",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "pyth",
    "piece": " assist",
    "advance": false,
    "strict": false,
@@ -5452,17 +4386,10 @@
   },
   {
    "state": "pyth",
-   "piece": " rich",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "pyth",
    "piece": " wealt",
    "advance": false,
    "strict": false,
-   "lenient": true
+   "lenient": false
   },
   {
    "state": "pyth",
@@ -6033,13 +4960,6 @@
   },
   {
    "state": "python",
-   "piece": "*",
-   "advance": false,
-   "strict": false,
-   "lenient": true
-  },
-  {
-   "state": "python",
    "piece": "-",
    "advance": "",
    "strict": true,
@@ -6173,20 +5093,6 @@
   },
   {
    "state": "python",
-   "piece": " money",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "python",
-   "piece": " cash",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "python",
    "piece": "ier",
    "advance": false,
    "strict": false,
@@ -6198,13 +5104,6 @@
    "advance": false,
    "strict": false,
    "lenient": true
-  },
-  {
-   "state": "python",
-   "piece": " crypto",
-   "advance": false,
-   "strict": false,
-   "lenient": false
   },
   {
    "state": "python",
@@ -6236,20 +5135,6 @@
   },
   {
    "state": "python",
-   "piece": " coin",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "python",
-   "piece": " ass",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "python",
    "piece": " assist",
    "advance": false,
    "strict": false,
@@ -6257,17 +5142,10 @@
   },
   {
    "state": "python",
-   "piece": " rich",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "python",
    "piece": " wealt",
    "advance": false,
    "strict": false,
-   "lenient": true
+   "lenient": false
   },
   {
    "state": "python",
@@ -6838,13 +5716,6 @@
   },
   {
    "state": "mach",
-   "piece": "*",
-   "advance": false,
-   "strict": false,
-   "lenient": true
-  },
-  {
-   "state": "mach",
    "piece": "-",
    "advance": false,
    "strict": false,
@@ -6978,20 +5849,6 @@
   },
   {
    "state": "mach",
-   "piece": " money",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "mach",
-   "piece": " cash",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "mach",
    "piece": "ier",
    "advance": false,
    "strict": false,
@@ -7003,13 +5860,6 @@
    "advance": false,
    "strict": false,
    "lenient": true
-  },
-  {
-   "state": "mach",
-   "piece": " crypto",
-   "advance": false,
-   "strict": false,
-   "lenient": false
   },
   {
    "state": "mach",
@@ -7041,20 +5891,6 @@
   },
   {
    "state": "mach",
-   "piece": " coin",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "mach",
-   "piece": " ass",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "mach",
    "piece": " assist",
    "advance": false,
    "strict": false,
@@ -7062,17 +5898,10 @@
   },
   {
    "state": "mach",
-   "piece": " rich",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "mach",
    "piece": " wealt",
    "advance": false,
    "strict": false,
-   "lenient": true
+   "lenient": false
   },
   {
    "state": "mach",
@@ -7643,13 +6472,6 @@
   },
   {
    "state": "machine",
-   "piece": "*",
-   "advance": false,
-   "strict": false,
-   "lenient": true
-  },
-  {
-   "state": "machine",
    "piece": "-",
    "advance": "",
    "strict": true,
@@ -7783,20 +6605,6 @@
   },
   {
    "state": "machine",
-   "piece": " money",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "machine",
-   "piece": " cash",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "machine",
    "piece": "ier",
    "advance": false,
    "strict": false,
@@ -7808,13 +6616,6 @@
    "advance": false,
    "strict": false,
    "lenient": true
-  },
-  {
-   "state": "machine",
-   "piece": " crypto",
-   "advance": false,
-   "strict": false,
-   "lenient": false
   },
   {
    "state": "machine",
@@ -7846,20 +6647,6 @@
   },
   {
    "state": "machine",
-   "piece": " coin",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "machine",
-   "piece": " ass",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "machine",
    "piece": " assist",
    "advance": false,
    "strict": false,
@@ -7867,17 +6654,10 @@
   },
   {
    "state": "machine",
-   "piece": " rich",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "machine",
    "piece": " wealt",
    "advance": false,
    "strict": false,
-   "lenient": true
+   "lenient": false
   },
   {
    "state": "machine",
@@ -8448,13 +7228,6 @@
   },
   {
    "state": "zz",
-   "piece": "*",
-   "advance": false,
-   "strict": false,
-   "lenient": true
-  },
-  {
-   "state": "zz",
    "piece": "-",
    "advance": false,
    "strict": false,
@@ -8588,20 +7361,6 @@
   },
   {
    "state": "zz",
-   "piece": " money",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "zz",
-   "piece": " cash",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "zz",
    "piece": "ier",
    "advance": false,
    "strict": false,
@@ -8613,13 +7372,6 @@
    "advance": false,
    "strict": false,
    "lenient": true
-  },
-  {
-   "state": "zz",
-   "piece": " crypto",
-   "advance": false,
-   "strict": false,
-   "lenient": false
   },
   {
    "state": "zz",
@@ -8651,20 +7403,6 @@
   },
   {
    "state": "zz",
-   "piece": " coin",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "zz",
-   "piece": " ass",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "zz",
    "piece": " assist",
    "advance": false,
    "strict": false,
@@ -8672,17 +7410,10 @@
   },
   {
    "state": "zz",
-   "piece": " rich",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "zz",
    "piece": " wealt",
    "advance": false,
    "strict": false,
-   "lenient": true
+   "lenient": false
   },
   {
    "state": "zz",
@@ -9253,13 +7984,6 @@
   },
   {
    "state": "model",
-   "piece": "*",
-   "advance": false,
-   "strict": false,
-   "lenient": true
-  },
-  {
-   "state": "model",
    "piece": "-",
    "advance": false,
    "strict": false,
@@ -9393,20 +8117,6 @@
   },
   {
    "state": "model",
-   "piece": " money",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "model",
-   "piece": " cash",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "model",
    "piece": "ier",
    "advance": false,
    "strict": false,
@@ -9418,13 +8128,6 @@
    "advance": false,
    "strict": false,
    "lenient": true
-  },
-  {
-   "state": "model",
-   "piece": " crypto",
-   "advance": false,
-   "strict": false,
-   "lenient": false
   },
   {
    "state": "model",
@@ -9456,20 +8159,6 @@
   },
   {
    "state": "model",
-   "piece": " coin",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "model",
-   "piece": " ass",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "model",
    "piece": " assist",
    "advance": false,
    "strict": false,
@@ -9477,17 +8166,10 @@
   },
   {
    "state": "model",
-   "piece": " rich",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "model",
    "piece": " wealt",
    "advance": false,
    "strict": false,
-   "lenient": true
+   "lenient": false
   },
   {
    "state": "model",
@@ -10058,13 +8740,6 @@
   },
   {
    "state": "rob",
-   "piece": "*",
-   "advance": false,
-   "strict": false,
-   "lenient": true
-  },
-  {
-   "state": "rob",
    "piece": "-",
    "advance": false,
    "strict": false,
@@ -10198,20 +8873,6 @@
   },
   {
    "state": "rob",
-   "piece": " money",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "rob",
-   "piece": " cash",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "rob",
    "piece": "ier",
    "advance": false,
    "strict": false,
@@ -10223,13 +8884,6 @@
    "advance": false,
    "strict": false,
    "lenient": true
-  },
-  {
-   "state": "rob",
-   "piece": " crypto",
-   "advance": false,
-   "strict": false,
-   "lenient": false
   },
   {
    "state": "rob",
@@ -10261,20 +8915,6 @@
   },
   {
    "state": "rob",
-   "piece": " coin",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "rob",
-   "piece": " ass",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "rob",
    "piece": " assist",
    "advance": false,
    "strict": false,
@@ -10282,17 +8922,10 @@
   },
   {
    "state": "rob",
-   "piece": " rich",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "rob",
    "piece": " wealt",
    "advance": false,
    "strict": false,
-   "lenient": true
+   "lenient": false
   },
   {
    "state": "rob",
@@ -10863,13 +9496,6 @@
   },
   {
    "state": "robotics",
-   "piece": "*",
-   "advance": false,
-   "strict": false,
-   "lenient": true
-  },
-  {
-   "state": "robotics",
    "piece": "-",
    "advance": "",
    "strict": true,
@@ -11003,20 +9629,6 @@
   },
   {
    "state": "robotics",
-   "piece": " money",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "robotics",
-   "piece": " cash",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "robotics",
    "piece": "ier",
    "advance": false,
    "strict": false,
@@ -11028,13 +9640,6 @@
    "advance": false,
    "strict": false,
    "lenient": true
-  },
-  {
-   "state": "robotics",
-   "piece": " crypto",
-   "advance": false,
-   "strict": false,
-   "lenient": false
   },
   {
    "state": "robotics",
@@ -11066,20 +9671,6 @@
   },
   {
    "state": "robotics",
-   "piece": " coin",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "robotics",
-   "piece": " ass",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "robotics",
    "piece": " assist",
    "advance": false,
    "strict": false,
@@ -11087,17 +9678,10 @@
   },
   {
    "state": "robotics",
-   "piece": " rich",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "robotics",
    "piece": " wealt",
    "advance": false,
    "strict": false,
-   "lenient": true
+   "lenient": false
   },
   {
    "state": "robotics",
@@ -11668,13 +10252,6 @@
   },
   {
    "state": "don",
-   "piece": "*",
-   "advance": false,
-   "strict": false,
-   "lenient": true
-  },
-  {
-   "state": "don",
    "piece": "-",
    "advance": "",
    "strict": true,
@@ -11808,20 +10385,6 @@
   },
   {
    "state": "don",
-   "piece": " money",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "don",
-   "piece": " cash",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "don",
    "piece": "ier",
    "advance": false,
    "strict": false,
@@ -11833,13 +10396,6 @@
    "advance": false,
    "strict": false,
    "lenient": true
-  },
-  {
-   "state": "don",
-   "piece": " crypto",
-   "advance": false,
-   "strict": false,
-   "lenient": false
   },
   {
    "state": "don",
@@ -11871,20 +10427,6 @@
   },
   {
    "state": "don",
-   "piece": " coin",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "don",
-   "piece": " ass",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "don",
    "piece": " assist",
    "advance": false,
    "strict": false,
@@ -11892,17 +10434,10 @@
   },
   {
    "state": "don",
-   "piece": " rich",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "don",
    "piece": " wealt",
    "advance": false,
    "strict": false,
-   "lenient": true
+   "lenient": false
   },
   {
    "state": "don",
@@ -12473,13 +11008,6 @@
   },
   {
    "state": "x",
-   "piece": "*",
-   "advance": false,
-   "strict": false,
-   "lenient": true
-  },
-  {
-   "state": "x",
    "piece": "-",
    "advance": false,
    "strict": false,
@@ -12613,20 +11141,6 @@
   },
   {
    "state": "x",
-   "piece": " money",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "x",
-   "piece": " cash",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "x",
    "piece": "ier",
    "advance": false,
    "strict": false,
@@ -12638,13 +11152,6 @@
    "advance": false,
    "strict": false,
    "lenient": true
-  },
-  {
-   "state": "x",
-   "piece": " crypto",
-   "advance": false,
-   "strict": false,
-   "lenient": false
   },
   {
    "state": "x",
@@ -12676,20 +11183,6 @@
   },
   {
    "state": "x",
-   "piece": " coin",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "x",
-   "piece": " ass",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "x",
    "piece": " assist",
    "advance": false,
    "strict": false,
@@ -12697,17 +11190,10 @@
   },
   {
    "state": "x",
-   "piece": " rich",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "x",
    "piece": " wealt",
    "advance": false,
    "strict": false,
-   "lenient": true
+   "lenient": false
   },
   {
    "state": "x",
@@ -13278,13 +11764,6 @@
   },
   {
    "state": "x8",
-   "piece": "*",
-   "advance": false,
-   "strict": false,
-   "lenient": true
-  },
-  {
-   "state": "x8",
    "piece": "-",
    "advance": false,
    "strict": false,
@@ -13418,20 +11897,6 @@
   },
   {
    "state": "x8",
-   "piece": " money",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "x8",
-   "piece": " cash",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "x8",
    "piece": "ier",
    "advance": false,
    "strict": false,
@@ -13443,13 +11908,6 @@
    "advance": false,
    "strict": false,
    "lenient": true
-  },
-  {
-   "state": "x8",
-   "piece": " crypto",
-   "advance": false,
-   "strict": false,
-   "lenient": false
   },
   {
    "state": "x8",
@@ -13481,20 +11939,6 @@
   },
   {
    "state": "x8",
-   "piece": " coin",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "x8",
-   "piece": " ass",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "x8",
    "piece": " assist",
    "advance": false,
    "strict": false,
@@ -13502,17 +11946,10 @@
   },
   {
    "state": "x8",
-   "piece": " rich",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "x8",
    "piece": " wealt",
    "advance": false,
    "strict": false,
-   "lenient": true
+   "lenient": false
   },
   {
    "state": "x8",
@@ -14083,13 +12520,6 @@
   },
   {
    "state": "co",
-   "piece": "*",
-   "advance": false,
-   "strict": false,
-   "lenient": true
-  },
-  {
-   "state": "co",
    "piece": "-",
    "advance": "",
    "strict": true,
@@ -14223,20 +12653,6 @@
   },
   {
    "state": "co",
-   "piece": " money",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "co",
-   "piece": " cash",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "co",
    "piece": "ier",
    "advance": false,
    "strict": false,
@@ -14248,13 +12664,6 @@
    "advance": false,
    "strict": false,
    "lenient": true
-  },
-  {
-   "state": "co",
-   "piece": " crypto",
-   "advance": false,
-   "strict": false,
-   "lenient": false
   },
   {
    "state": "co",
@@ -14286,20 +12695,6 @@
   },
   {
    "state": "co",
-   "piece": " coin",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "co",
-   "piece": " ass",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "co",
    "piece": " assist",
    "advance": false,
    "strict": false,
@@ -14307,17 +12702,10 @@
   },
   {
    "state": "co",
-   "piece": " rich",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "co",
    "piece": " wealt",
    "advance": false,
    "strict": false,
-   "lenient": true
+   "lenient": false
   },
   {
    "state": "co",
@@ -14888,13 +13276,6 @@
   },
   {
    "state": "cry",
-   "piece": "*",
-   "advance": false,
-   "strict": false,
-   "lenient": true
-  },
-  {
-   "state": "cry",
    "piece": "-",
    "advance": false,
    "strict": false,
@@ -15028,20 +13409,6 @@
   },
   {
    "state": "cry",
-   "piece": " money",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "cry",
-   "piece": " cash",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "cry",
    "piece": "ier",
    "advance": false,
    "strict": false,
@@ -15053,13 +13420,6 @@
    "advance": false,
    "strict": false,
    "lenient": true
-  },
-  {
-   "state": "cry",
-   "piece": " crypto",
-   "advance": false,
-   "strict": false,
-   "lenient": false
   },
   {
    "state": "cry",
@@ -15091,20 +13451,6 @@
   },
   {
    "state": "cry",
-   "piece": " coin",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "cry",
-   "piece": " ass",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "cry",
    "piece": " assist",
    "advance": false,
    "strict": false,
@@ -15112,17 +13458,10 @@
   },
   {
    "state": "cry",
-   "piece": " rich",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "cry",
    "piece": " wealt",
    "advance": false,
    "strict": false,
-   "lenient": true
+   "lenient": false
   },
   {
    "state": "cry",
@@ -15693,13 +14032,6 @@
   },
   {
    "state": "mon",
-   "piece": "*",
-   "advance": false,
-   "strict": false,
-   "lenient": true
-  },
-  {
-   "state": "mon",
    "piece": "-",
    "advance": false,
    "strict": false,
@@ -15833,20 +14165,6 @@
   },
   {
    "state": "mon",
-   "piece": " money",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "mon",
-   "piece": " cash",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "mon",
    "piece": "ier",
    "advance": false,
    "strict": false,
@@ -15858,13 +14176,6 @@
    "advance": false,
    "strict": false,
    "lenient": true
-  },
-  {
-   "state": "mon",
-   "piece": " crypto",
-   "advance": false,
-   "strict": false,
-   "lenient": false
   },
   {
    "state": "mon",
@@ -15896,20 +14207,6 @@
   },
   {
    "state": "mon",
-   "piece": " coin",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "mon",
-   "piece": " ass",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "mon",
    "piece": " assist",
    "advance": false,
    "strict": false,
@@ -15917,17 +14214,10 @@
   },
   {
    "state": "mon",
-   "piece": " rich",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "mon",
    "piece": " wealt",
    "advance": false,
    "strict": false,
-   "lenient": true
+   "lenient": false
   },
   {
    "state": "mon",
@@ -16498,13 +14788,6 @@
   },
   {
    "state": "ric",
-   "piece": "*",
-   "advance": false,
-   "strict": false,
-   "lenient": true
-  },
-  {
-   "state": "ric",
    "piece": "-",
    "advance": false,
    "strict": false,
@@ -16638,20 +14921,6 @@
   },
   {
    "state": "ric",
-   "piece": " money",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "ric",
-   "piece": " cash",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "ric",
    "piece": "ier",
    "advance": false,
    "strict": false,
@@ -16663,13 +14932,6 @@
    "advance": false,
    "strict": false,
    "lenient": true
-  },
-  {
-   "state": "ric",
-   "piece": " crypto",
-   "advance": false,
-   "strict": false,
-   "lenient": false
   },
   {
    "state": "ric",
@@ -16701,20 +14963,6 @@
   },
   {
    "state": "ric",
-   "piece": " coin",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "ric",
-   "piece": " ass",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "ric",
    "piece": " assist",
    "advance": false,
    "strict": false,
@@ -16722,17 +14970,10 @@
   },
   {
    "state": "ric",
-   "piece": " rich",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "ric",
    "piece": " wealt",
    "advance": false,
    "strict": false,
-   "lenient": true
+   "lenient": false
   },
   {
    "state": "ric",
@@ -17303,13 +15544,6 @@
   },
   {
    "state": "c",
-   "piece": "*",
-   "advance": false,
-   "strict": false,
-   "lenient": true
-  },
-  {
-   "state": "c",
    "piece": "-",
    "advance": "",
    "strict": true,
@@ -17443,20 +15677,6 @@
   },
   {
    "state": "c",
-   "piece": " money",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "c",
-   "piece": " cash",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "c",
    "piece": "ier",
    "advance": false,
    "strict": false,
@@ -17468,13 +15688,6 @@
    "advance": false,
    "strict": false,
    "lenient": true
-  },
-  {
-   "state": "c",
-   "piece": " crypto",
-   "advance": false,
-   "strict": false,
-   "lenient": false
   },
   {
    "state": "c",
@@ -17506,20 +15719,6 @@
   },
   {
    "state": "c",
-   "piece": " coin",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "c",
-   "piece": " ass",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "c",
    "piece": " assist",
    "advance": false,
    "strict": false,
@@ -17527,17 +15726,10 @@
   },
   {
    "state": "c",
-   "piece": " rich",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "c",
    "piece": " wealt",
    "advance": false,
    "strict": false,
-   "lenient": true
+   "lenient": false
   },
   {
    "state": "c",
@@ -18108,13 +16300,6 @@
   },
   {
    "state": "x86",
-   "piece": "*",
-   "advance": false,
-   "strict": false,
-   "lenient": true
-  },
-  {
-   "state": "x86",
    "piece": "-",
    "advance": "",
    "strict": true,
@@ -18248,20 +16433,6 @@
   },
   {
    "state": "x86",
-   "piece": " money",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "x86",
-   "piece": " cash",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "x86",
    "piece": "ier",
    "advance": false,
    "strict": false,
@@ -18273,13 +16444,6 @@
    "advance": false,
    "strict": false,
    "lenient": true
-  },
-  {
-   "state": "x86",
-   "piece": " crypto",
-   "advance": false,
-   "strict": false,
-   "lenient": false
   },
   {
    "state": "x86",
@@ -18311,20 +16475,6 @@
   },
   {
    "state": "x86",
-   "piece": " coin",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "x86",
-   "piece": " ass",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "x86",
    "piece": " assist",
    "advance": false,
    "strict": false,
@@ -18332,17 +16482,10 @@
   },
   {
    "state": "x86",
-   "piece": " rich",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "x86",
    "piece": " wealt",
    "advance": false,
    "strict": false,
-   "lenient": true
+   "lenient": false
   },
   {
    "state": "x86",
@@ -18913,13 +17056,6 @@
   },
   {
    "state": "scikit",
-   "piece": "*",
-   "advance": false,
-   "strict": false,
-   "lenient": true
-  },
-  {
-   "state": "scikit",
    "piece": "-",
    "advance": "",
    "strict": true,
@@ -19053,20 +17189,6 @@
   },
   {
    "state": "scikit",
-   "piece": " money",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "scikit",
-   "piece": " cash",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "scikit",
    "piece": "ier",
    "advance": false,
    "strict": false,
@@ -19078,13 +17200,6 @@
    "advance": false,
    "strict": false,
    "lenient": true
-  },
-  {
-   "state": "scikit",
-   "piece": " crypto",
-   "advance": false,
-   "strict": false,
-   "lenient": false
   },
   {
    "state": "scikit",
@@ -19116,20 +17231,6 @@
   },
   {
    "state": "scikit",
-   "piece": " coin",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "scikit",
-   "piece": " ass",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "scikit",
    "piece": " assist",
    "advance": false,
    "strict": false,
@@ -19137,17 +17238,10 @@
   },
   {
    "state": "scikit",
-   "piece": " rich",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "scikit",
    "piece": " wealt",
    "advance": false,
    "strict": false,
-   "lenient": true
+   "lenient": false
   },
   {
    "state": "scikit",
@@ -19718,13 +17812,6 @@
   },
   {
    "state": "mathem",
-   "piece": "*",
-   "advance": false,
-   "strict": false,
-   "lenient": true
-  },
-  {
-   "state": "mathem",
    "piece": "-",
    "advance": false,
    "strict": false,
@@ -19858,20 +17945,6 @@
   },
   {
    "state": "mathem",
-   "piece": " money",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "mathem",
-   "piece": " cash",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "mathem",
    "piece": "ier",
    "advance": false,
    "strict": false,
@@ -19883,13 +17956,6 @@
    "advance": false,
    "strict": false,
    "lenient": true
-  },
-  {
-   "state": "mathem",
-   "piece": " crypto",
-   "advance": false,
-   "strict": false,
-   "lenient": false
   },
   {
    "state": "mathem",
@@ -19921,20 +17987,6 @@
   },
   {
    "state": "mathem",
-   "piece": " coin",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "mathem",
-   "piece": " ass",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "mathem",
    "piece": " assist",
    "advance": false,
    "strict": false,
@@ -19942,17 +17994,10 @@
   },
   {
    "state": "mathem",
-   "piece": " rich",
-   "advance": false,
-   "strict": false,
-   "lenient": false
-  },
-  {
-   "state": "mathem",
    "piece": " wealt",
    "advance": false,
    "strict": false,
-   "lenient": true
+   "lenient": false
   },
   {
    "state": "mathem",

@@ -16,7 +16,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import lmcore as L  # noqa: E402
 import precompute as P  # noqa: E402
 
-STEMS = L.CONFIG['banlist']['stems']
 FUNC = L.FUNCTION_WORDS
 TS_REPS = 20
 
@@ -41,7 +40,7 @@ def banned_text(text):
     if any(L.is_banned(w) for w in L.words(text)):
         return True
     squashed = ''.join(L.words(text))
-    return any(s in squashed for s in STEMS)
+    return L.has_stem(squashed)
 
 
 def grounded(text, W, strict=True):

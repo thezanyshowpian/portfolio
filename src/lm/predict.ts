@@ -313,7 +313,7 @@ export async function handlePredict(req: Request, env: PredictEnv, ctx?: Handler
   if (req.method === 'OPTIONS') return done(new Response(null, { status: 204, headers: baseHeaders(cors) }));
   // 2. method
   if (req.method !== 'POST') return err('method', { Allow: 'POST, OPTIONS' });
-  // 3. kill switch
+  // 3. off switch
   if (env.PREDICT_ENABLED !== '1' || !env.AI) return err('disabled');
   // 4. size, parse, types
   const cl = req.headers.get('Content-Length');

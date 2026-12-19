@@ -13,7 +13,7 @@ export type LmConfig = {
   chunk: { maxWords: number };
   retrieval: { k: number; fallbackQuery: string };
   sanitiser: { maxLen: number; charset: string; injection: string[] };
-  banlist: { words: string[]; stems: string[]; suffixes: string[]; prefixMin: number };
+  banlist: { scheme: string; salt: string; wordHashes: string[]; stemHashes: string[]; stemLens: number[]; prefixHashes: string[]; suffixes: string[]; prefixMin: number };
   grounding: { functionWords: string[]; punct: string };
   prompt: { template: string };
   decode: { topK: number; minAllowedMass: number; steps: 'maxN' };

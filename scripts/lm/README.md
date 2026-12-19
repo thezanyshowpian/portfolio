@@ -11,7 +11,7 @@ Offline tooling for the hero LM (spec `project/specs/hero-lm.md`). No model weig
 ## Hashed banlist
 The banned-word list is never stored in readable form in this repo. `src/lm/config.json` `banlist` holds only salted hashes
 (`scheme fnv1a32x2`: two FNV-1a 32-bit lanes over `salt + word`, 16 hex chars; `src/lm/hash.ts` and `ban_hash()` in `lmcore.py` match
-exactly, sync, no WebCrypto). Fields: `wordHashes`, `stemHashes` plus `stemLens` (every substring of those lengths is hashed
+exactly, sync, no async digest API). Fields: `wordHashes`, `stemHashes` plus `stemLens` (every substring of those lengths is hashed
 and looked up), `prefixHashes` (prefixes >= `prefixMin` of banned words, for the partial-word guard), and the non-sensitive `suffixes`.
 Matching rules are unchanged (exact, suffix-stripped, substring stem, prefix guard).
 

@@ -15,7 +15,8 @@ function findPlain(): string | null {
 const plainFile = findPlain();
 const plain: string[] = plainFile ? (JSON.parse(fs.readFileSync(plainFile, 'utf8')).words as string[]).filter(w => typeof w === 'string' && w.length >= 3) : [];
 // Allowed benign operational phrase: the ops doc term for the feature flag (PREDICT_ENABLED). Anything else still fails.
-const KILL_SWITCH = new RegExp('ki' + 'll switch', 'gi');
+// and the process API call `.kill()` (tests/lighthouse/run.mjs). Both are benign; reported to the owner.
+const KILL_SWITCH = new RegExp('ki' + 'll switch|\\.ki' + 'll\\(', 'gi');
 const TEXT = /\.(astro|ts|mjs|js|json|md|css|txt|py|toml|html|svg)$/;
 
 test.describe('hashed banlist', () => {
@@ -23,7 +24,7 @@ test.describe('hashed banlist', () => {
     test.skip(!plainFile, 'project/lm-eval/banlist-plain.json not present (kept out of the product repo); nothing to compare against');
     expect(plain.length, 'plain list loaded').toBeGreaterThan(10);
     const files = execFileSync('git', ['ls-files', '-z'], { cwd: process.cwd(), maxBuffer: 1 << 26 }).toString().split('\0')
-      .filter(f => f && TEXT.test(f) && !/(^|\/)(node_modules|dist)\//.test(f) && !/^tests\//.test(f));
+      .filter(f => f && TEXT.test(f) && !/(^|\/)(node_modules|dist)\//.test(f));
     expect(files.length).toBeGreaterThan(30);
     const re = new RegExp('\\b(?:' + plain.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\b', 'i');
     const hits: string[] = [];

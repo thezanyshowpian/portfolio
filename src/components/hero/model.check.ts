@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { tokenize, candidates, attnWeights, attnMatrix, DEFAULT_TOKENS, maxN } from './model.ts';
+import { tokenize, candidates, attnWeights, attnMatrix, DEFAULT_TOKENS, maxN, runMax } from './model.ts';
 import { layout, svgHeight, toSvgString } from './layout.ts';
 
 type Cand = [string, number];
@@ -51,6 +51,8 @@ for (const c of golden) {
   ok(n === c.chain.length, `chain length ${tag}`);
 }
 
+const rb = ['I', 'train', 'models', 'that'];
+ok(runMax(rb, 2) === 6 && runMax(rb) === maxN(rb) && runMax(rb, 0) === maxN(rb), 'runMax');
 ok(svgHeight(4) === 342, 'svgHeight(4)');
 ok(svgHeight(7) === 450, 'svgHeight(7)');
 ok(svgHeight(8) === 486, 'svgHeight(8)');

@@ -1,5 +1,5 @@
 // Hero run loop (spec 6.2, 6.4-6.9). DOM + timers.
-import { DEFAULT_TOKENS, attnMatrix, candidates, maxN } from './model.ts';
+import { DEFAULT_TOKENS, attnMatrix, candidates, maxN, runMax } from './model.ts';
 import { getPredictor, predictWithFallback, setPredictor, startPrediction } from './predictor.ts';
 import { precomputedPredictor } from '../../lm/precomputed.ts';
 import { cloudPredictor } from '../../lm/cloud.ts';
@@ -136,13 +136,18 @@ function main(): void {
   }, { threshold: 0 }).observe(hero);
   document.addEventListener('visibilitychange', () => { src.hidden = document.hidden; syncPaused(); });
 
+  const gen = Number(svg.dataset.gen) || undefined;
+  let N = 0;
   const prep = (text: string) => {
     unfocus();
     try { base = getPredictor().tokenize(text).map(t => t.token).slice(-8); } catch { base = []; }
     if (!base.length) base = [...DEFAULT_TOKENS];
     toks = [...base];
     renderSent();
-    const viewH = svgHeight(maxN(base));
+    let dB: string[] = [];
+    try { dB = getPredictor().tokenize(inp.defaultValue).map(t => t.token).slice(-8); } catch { /* none */ }
+    N = gen && dB.length === base.length && dB.every((t, i) => t === base[i]) ? runMax(base, gen) : maxN(base);
+    const viewH = svgHeight(N);
     svg.setAttribute('viewBox', `0 0 1240 ${viewH}`);
     return viewH;
   };
@@ -189,7 +194,7 @@ function main(): void {
     let fp = true; // first pass of this run
     let announced = false;
     while (alive()) {
-      if (toks.length >= maxN(base)) {
+      if (toks.length >= N) {
         if (!await W(1200)) return;
         toks = [...base];
         renderSent();
@@ -258,7 +263,7 @@ function main(): void {
       toks = [...toks, c[0][0]];
       if (toks.length > 8) toks = toks.slice(-8);
       renderSent();
-      if (user && !announced && toks.length >= maxN(base)) {
+      if (user && !announced && toks.length >= N) {
         announced = true;
         hlive.textContent = 'Model continues: ' + toks.join(' ');
       }

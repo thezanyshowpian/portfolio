@@ -31,4 +31,29 @@ const profile = await getProfile();
     document.dispatchEvent(new CustomEvent('themechange', { detail: { theme } }));
   });
   document.querySelector('.kwazy')?.addEventListener('click', (e) => e.preventDefault());
+  // pointer-origin for the underline (x) and resume fill (x,y); keyboard focus grows from the centre
+  const setOrigin = (el: HTMLElement, e: PointerEvent) => {
+    const r = el.getBoundingClientRect();
+    el.style.setProperty('--ux', `${((e.clientX - r.left) / r.width) * 100}%`);
+    el.style.setProperty('--uy', `${((e.clientY - r.top) / r.height) * 100}%`);
+  };
+  document.querySelectorAll<HTMLElement>('nav .links > a:not(.kwazy), #cvBtn').forEach((el) => {
+    el.addEventListener('pointerenter', (e) => setOrigin(el, e as PointerEvent));
+    el.addEventListener('pointerleave', (e) => setOrigin(el, e as PointerEvent));
+    el.addEventListener('focus', () => { if (el.matches(':focus-visible')) { el.style.setProperty('--ux', '50%'); el.style.setProperty('--uy', '50%'); } });
+  });
+  // smooth in-page scroll (instant under reduced motion); hash and focus kept
+  document.querySelectorAll<HTMLAnchorElement>('nav .links > a[href^="#"]:not(.kwazy)').forEach((a) => {
+    a.addEventListener('click', (e) => {
+      const href = a.getAttribute('href') as string;
+      const target = document.querySelector<HTMLElement>(href);
+      if (!target) return;
+      e.preventDefault();
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+      history.pushState(null, '', href);
+      target.setAttribute('tabindex', '-1');
+      target.focus({ preventScroll: true });
+    });
+  });
 </script>

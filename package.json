@@ -11,7 +11,8 @@
     "test:e2e": "playwright test",
     "test:lh": "node tests/lighthouse/run.mjs",
     "check:lm": "node src/lm/core.check.ts && node src/lm/precomputed.check.ts && node src/lm/predict.check.ts && node src/lm/cloud.check.ts && node src/components/hero/model.check.ts && node src/components/hero/predictor.check.ts",
-    "functions:build": "wrangler pages functions build --outdir .wrangler/functions-check"
+    "functions:build": "wrangler pages functions build --outdir .wrangler/functions-check",
+    "og": "node scripts/og/og.mjs"
   },
   "dependencies": {
     "astro": "^7.5.2",
@@ -23,5 +24,8 @@
     "chrome-launcher": "^1.2.3",
     "lighthouse": "^13.9.0",
     "wrangler": "^4.176.0"
+  },
+  "engines": {
+    "node": ">=22.23.4"
   }
 }

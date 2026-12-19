@@ -1,0 +1,42 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>
+/*TOKENS*/
+*{box-sizing:border-box;margin:0}
+html,body{width:1200px;height:630px;overflow:hidden}
+body{background:var(--bg);color:var(--text);font-family:var(--mono);position:relative;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:48px 48px}
+body::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 70% 50%,transparent 20%,var(--bg) 95%)}
+.l{position:absolute;left:72px;top:150px;width:560px;z-index:2}
+.k{color:var(--muted);font-size:22px;margin-bottom:22px}
+h1{font-family:var(--sans);font-size:68px;line-height:1.05;letter-spacing:-.03em}
+.t{margin-top:28px;font-size:27px;white-space:nowrap;color:var(--text-2)}
+.t b{color:var(--trace);font-weight:400;text-shadow:var(--glow-trace)}
+.cur{display:inline-block;width:14px;height:27px;background:var(--trace);vertical-align:-5px;margin-left:6px}
+svg{position:absolute;right:40px;top:90px;z-index:1}
+text{font-family:var(--mono);font-size:15px;fill:var(--muted)}
+</style></head><body>
+<div class="l"><div class="k">~/portfolio $</div><h1>/*NAME*/</h1>
+<div class="t">/*TAG_HEAD*/ <b>/*TAG_TAIL*/</b><span class="cur"></span></div></div>
+<svg width="520" height="450" viewBox="0 0 520 450" fill="none" stroke-width="2">
+ <rect x="10" y="10" width="500" height="430" rx="14" fill="var(--panel)" stroke="var(--line)"/>
+ <text x="30" y="42">attention</text>
+ <g stroke="var(--q)"><rect x="30" y="60" width="90" height="34" rx="6"/><text x="52" y="82" style="fill:var(--q)">Q</text></g>
+ <g stroke="var(--k)"><rect x="30" y="110" width="90" height="34" rx="6"/><text x="52" y="132" style="fill:var(--k)">K</text></g>
+ <g stroke="var(--v)"><rect x="30" y="160" width="90" height="34" rx="6"/><text x="52" y="182" style="fill:var(--v)">V</text></g>
+ <path d="M120 77 C190 77 190 127 260 127 M120 127 L260 127 M120 177 C190 177 190 127 260 127" stroke="var(--muted)" stroke-width="1.5"/>
+ <rect x="260" y="95" width="110" height="64" rx="8" stroke="var(--o)"/><text x="283" y="132" style="fill:var(--o)">softmax</text>
+ <path d="M370 127 H420" stroke="var(--o)"/><circle cx="440" cy="127" r="18" stroke="var(--trace)"/><text x="432" y="132" style="fill:var(--trace)">+</text>
+ <text x="30" y="240">ffn</text>
+ <rect x="30" y="256" width="460" height="46" rx="8" stroke="var(--line)"/>
+ <g fill="var(--q)" stroke="none"><circle cx="70" cy="279" r="5"/><circle cx="130" cy="279" r="5"/></g>
+ <g fill="var(--accent)" stroke="none"><circle cx="190" cy="279" r="5"/><circle cx="250" cy="279" r="5"/></g>
+ <g fill="var(--o)" stroke="none"><circle cx="310" cy="279" r="5"/><circle cx="370" cy="279" r="5"/><circle cx="430" cy="279" r="5"/></g>
+ <text x="30" y="334">next token</text>
+ <g stroke="none">
+  <rect x="30" y="348" width="300" height="16" rx="3" fill="var(--trace)"/><text x="342" y="361">learn</text>
+  <rect x="30" y="372" width="180" height="16" rx="3" fill="var(--q)"/><text x="222" y="385">adapt</text>
+  <rect x="30" y="396" width="110" height="16" rx="3" fill="var(--o)"/><text x="152" y="409">fit</text>
+  <rect x="30" y="420" width="50" height="12" rx="3" fill="var(--accent)"/>
+ </g>
+</svg>
+</body></html>

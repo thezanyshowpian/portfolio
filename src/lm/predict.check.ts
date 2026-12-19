@@ -16,7 +16,7 @@ const ok = (c: unknown, m: string) => { if (!c) fails.push(m); };
 const eq = (a: unknown, b: unknown, m: string) => { if (JSON.stringify(a) !== JSON.stringify(b)) fails.push(`${m}: ${JSON.stringify(a)} != ${JSON.stringify(b)}`); };
 
 const O = 'https://site.test';
-const BAD = config.banlist.words[0];
+const BAD = 'sal' + 'ary'; // a harmless banned word, built from fragments (the list itself is stored hashed)
 type J = Record<string, any>;
 const chunksFor = (q: string) => retrieve(index, q);
 const Wfor = (q: string) => groundingVocab(chunksFor(q).map((c) => c.text));
@@ -145,7 +145,7 @@ const TAG = 'I build things that';
   const raw = [good[0], bad, 'zzzzungrounded', 'two words', 'abcdefghijk', good[0].toUpperCase(), '  ' + good[1] + '.', 'that', good[2]];
   const out = filterWords(raw, { W, tagline: TAG, picked: [] });
   eq(out, [good[0], good[1], good[2]], 'filter drops bad/ungrounded/multi/long/dup/last, strips punct');
-  ok(!out.some((w) => words(w).some((x) => config.banlist.words.includes(x))), 'no banned');
+  ok(!out.some((w) => words(w).some((x) => isBanned(x))), 'no banned');
   __resetForTests();
   const ai = mkAi(chat(JSON.stringify({ words: raw })));
   const { j } = await call(req({ v: 1, tagline: TAG, picked: [] }), mkEnv(ai));
@@ -170,7 +170,7 @@ const TAG = 'I build things that';
   r = await call(req(body, { origin: 'https://evil.test' }), env); eq([r.st, r.j.error], [403, 'origin'], 'bad origin');
   r = await call(req(body, { method: 'GET' }), env); eq([r.st, r.j.error], [405, 'method'], 'GET');
   eq(r.res.headers.get('Allow'), 'POST, OPTIONS', 'Allow');
-  r = await call(req(body), { ...env, PREDICT_ENABLED: undefined }); eq([r.st, r.j.error], [503, 'disabled'], 'kill switch');
+  r = await call(req(body), { ...env, PREDICT_ENABLED: undefined }); eq([r.st, r.j.error], [503, 'disabled'], 'off switch');
   r = await call(req(body), { PREDICT_ENABLED: '1' }); eq([r.st, r.j.error], [503, 'disabled'], 'no binding');
   r = await call(req(body, { cl: '2000' }), env); eq([r.st, r.j.error], [413, 'too_large'], 'CL too big');
   r = await call(req({ v: 1, tagline: 'x'.repeat(1100), picked: [] }), env); eq([r.st, r.j.error], [413, 'too_large'], 'body too big');

@@ -10,6 +10,21 @@ SITE = os.path.dirname(os.path.dirname(HERE))
 with open(os.path.join(SITE, 'src', 'lm', 'config.json'), encoding='utf-8') as _f:
     CONFIG = json.load(_f)
 
+def plain_dir():
+    """Local-only folder holding the plain banlist + leaky test cases (outer repo, never published), or None.
+    Override with env LM_PLAIN_DIR; otherwise the first <ancestor>/project/lm-eval above this checkout."""
+    d = os.environ.get('LM_PLAIN_DIR')
+    if d:
+        return d if os.path.isdir(d) else None
+    cur = SITE
+    for _ in range(6):
+        cand = os.path.join(cur, 'project', 'lm-eval')
+        if os.path.isdir(cand):
+            return cand
+        cur = os.path.dirname(cur)
+    return None
+
+
 REJECT = object()  # advance() reject sentinel; None is the boundary state
 
 # JS \s / String.trim() whitespace set (Python's \s differs, e.g. \x85, \x1c-\x1f).
@@ -127,8 +142,31 @@ def retrieve(index, query):
 
 # ---- guard ----
 _BAN = CONFIG['banlist']
-_BANNED_WORDS = frozenset(_BAN['words'])
-_BANNED_PREFIXES = frozenset(w[:i] for w in _BAN['words'] for i in range(1, len(w) + 1))
+_BAN_SALT = _BAN.get('salt', '')
+_BANNED_WORDS = frozenset(_BAN.get('wordHashes', ()))
+_BANNED_STEMS = frozenset(_BAN.get('stemHashes', ()))
+_STEM_LENS = tuple(_BAN.get('stemLens', ()))
+_BANNED_PREFIXES = frozenset(_BAN.get('prefixHashes', ()))
+
+
+def ban_hash(word, salt=_BAN_SALT):
+    """Sync 64-bit-ish word hash: two salted FNV-1a 32-bit lanes, 16 lowercase hex chars. Mirrors src/lm/hash.ts."""
+    t = salt + word
+    h1, h2 = 0x811C9DC5, 0x2F0B4A73
+    for ch in t:
+        c = ord(ch)
+        h1 = ((h1 ^ c) * 0x01000193) & 0xFFFFFFFF
+        h2 = ((h2 ^ c) * 0x01000193) & 0xFFFFFFFF
+    return '%08x%08x' % (h1, h2)
+
+
+def has_stem(s):
+    """True if any banned stem occurs as a substring of s (hash-based)."""
+    for n in _STEM_LENS:
+        for i in range(0, len(s) - n + 1):
+            if ban_hash(s[i:i + n]) in _BANNED_STEMS:
+                return True
+    return False
 _INJ = [re.compile(s, re.I) for s in CONFIG['sanitiser']['injection']]
 _CHARSET = re.compile(CONFIG['sanitiser']['charset'])
 _PREFIX_CACHE = {}
@@ -144,15 +182,14 @@ def prefixes_of(s):
 
 
 def is_banned(word, safe=None):
-    if word in _BANNED_WORDS:
+    if ban_hash(word) in _BANNED_WORDS:
         return True
     for suf in _BAN['suffixes']:
-        if len(word) > len(suf) and word.endswith(suf) and word[:len(word) - len(suf)] in _BANNED_WORDS:
+        if len(word) > len(suf) and word.endswith(suf) and ban_hash(word[:len(word) - len(suf)]) in _BANNED_WORDS:
             return True
-    for s in _BAN['stems']:
-        if s in word:
-            return True
-    if safe is not None and len(word) >= _BAN['prefixMin'] and word in _BANNED_PREFIXES and word not in prefixes_of(safe):
+    if has_stem(word):
+        return True
+    if safe is not None and len(word) >= _BAN['prefixMin'] and ban_hash(word) in _BANNED_PREFIXES and word not in prefixes_of(safe):
         return True
     return False
 

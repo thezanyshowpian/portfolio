@@ -14,6 +14,25 @@ const openFirst = async (page: Page) => {
   await expect(panel(page)).toBeVisible();
 };
 const settle = (page: Page) => page.waitForTimeout(700);
+// every finite animation finished (CSS + WAAPI), then two frames: no timing windows
+const done = (page: Page) => page.evaluate(async () => {
+  await Promise.all(document.getAnimations().filter((a) => Number.isFinite(Number(a.effect?.getComputedTiming().endTime))).map((a) => a.finished.catch(() => {})));
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+});
+// records every Element.animate() call (target, keyframes, timing) so assertions never race the animation clock
+const recordAnimate = () => {
+  const w = window as any;
+  w.__anim = [];
+  const orig = Element.prototype.animate;
+  Element.prototype.animate = function (this: Element, kf: any, o: any) {
+    const a = orig.call(this, kf, o);
+    w.__anim.push({ el: this.id || (this as HTMLElement).className, kf: JSON.stringify(kf), duration: o?.duration ?? 0, delay: o?.delay ?? 0, easing: o?.easing ?? '', a });
+    return a;
+  };
+};
+type Rec = { el: string; kf: string; duration: number; delay: number; easing: string };
+const anims = (page: Page): Promise<Rec[]> => page.evaluate(() => (window as any).__anim.map(({ a, ...r }: any) => r));
+const clearAnims = (page: Page) => page.evaluate(() => { (window as any).__anim.length = 0; });
 const stageAnims = (page: Page) => page.evaluate(() => document.getElementById('pstage')!.getAnimations({ subtree: true }).length);
 
 test('three cards initially; section toggle reveals all and collapses', async ({ page }) => {
@@ -46,7 +65,7 @@ test('open and close with the close button; region semantics, no scroll lock, in
   const p = panel(page);
   await expect(p).toHaveAttribute('role', 'region');
   await expect(p).not.toHaveAttribute('aria-modal', /.*/);
-  await expect(p).toHaveAttribute('aria-label', /Inter IIT.* case study/);
+  await expect(p).toHaveAttribute('aria-label', 'Voice for How India Talks case study');
   await expect(page.locator('#projects dialog, #projects [role=dialog], #projects [aria-modal]')).toHaveCount(0);
   await expect(page.locator('html')).not.toHaveClass(/plock/);
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflow)).not.toBe('hidden');
@@ -87,19 +106,116 @@ test('page backdrop stays painted while open and the card is translucent', async
 });
 
 test('open FLIP animates the frame, then settles to none', async ({ page }) => {
+  // load-proof: assert on the recorded WAAPI calls and their finished promises, never on wall-clock windows
+  await page.addInitScript(recordAnimate);
   await page.goto('/');
   await cardOf(page, 'inter-iit').locator('.pexp').click();
-  expect(await stageAnims(page)).toBeGreaterThan(0);
-  await settle(page);
+  await expect(page.locator('#pstage')).toBeVisible();
+  await expect.poll(async () => (await anims(page)).filter((r) => r.el === 'pframe').length).toBeGreaterThan(0);
+  const fo = (await anims(page)).find((r) => r.el === 'pframe')!;
+  expect(fo.kf).toContain('"transform":"none"');
+  expect(fo.duration).toBe(480);
+  await done(page);
   expect(await stageAnims(page)).toBe(0);
   expect(await page.evaluate(() => document.getElementById('pgrid')!.getAttribute('style') ?? '')).toBe('');
+  expect(await page.evaluate(() => (document.querySelector('.pframe') as HTMLElement).style.willChange)).toBe('');
+  await clearAnims(page);
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(100);
-  expect(await stageAnims(page)).toBeGreaterThan(0);
-  await settle(page);
-  expect(await stageAnims(page)).toBe(0);
+  await expect.poll(async () => (await anims(page)).filter((r) => r.el === 'pframe').length).toBeGreaterThan(0);
+  await done(page);
   await expect(page.locator('#pstage')).toBeHidden();
+  expect(await stageAnims(page)).toBe(0);
   expect(await page.evaluate(() => document.getElementById('pstage')!.getAttribute('style') ?? '')).toBe('');
+  expect(await page.evaluate(() => (document.querySelector('.pframe') as HTMLElement).style.willChange)).toBe('');
+});
+
+test('close mirrors open: content fades out before the frame shrinks (480 ms, same easing), grid and toggles fade in', async ({ page }) => {
+  await page.addInitScript(recordAnimate);
+  await page.goto('/');
+  await cardOf(page, 'neural-world-model').locator('.pexp').click();
+  await expect.poll(async () => (await anims(page)).filter((r) => r.el === 'pframe').length).toBeGreaterThan(0);
+  const open = (await anims(page)).find((r) => r.el === 'pframe')!;
+  await done(page);
+  await clearAnims(page);
+  await page.keyboard.press('Escape');
+  await expect.poll(async () => (await anims(page)).filter((r) => r.el === 'pframe').length).toBe(2);
+  const rec = await anims(page);
+  const shrink = rec.find((r) => r.el === 'pframe' && r.kf.includes('transform'))!;
+  const fade = rec.find((r) => r.el === 'pinner')!;
+  expect(shrink.duration).toBe(open.duration);
+  expect(shrink.easing).toBe(open.easing);
+  expect(fade.delay + fade.duration).toBeLessThanOrEqual(shrink.delay + 0.1 * shrink.duration); // content gone before the frame visibly moves
+  expect(fade.delay + fade.duration).toBeLessThanOrEqual(0.35 * (shrink.delay + shrink.duration));
+  for (const id of ['pgrid', 'pmore-toggle']) expect(rec.some((r) => r.el === id && r.kf.startsWith('[{"opacity":0'))).toBe(true);
+  expect(rec.some((r) => r.el === 'pall' && r.kf.startsWith('[{"opacity":0'))).toBe(true);
+  // only transform/opacity are ever animated
+  for (const r of rec) for (const k of Object.keys(Object.assign({}, ...JSON.parse(r.kf)))) expect(['transform', 'opacity', 'offset', 'easing', 'composite']).toContain(k);
+  await done(page);
+  await expect(page.locator('#pstage')).toBeHidden();
+});
+
+test('closing does not move the stage at t=0 and lands the frame on the card', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await page.locator('#projects').scrollIntoViewIfNeeded();
+  await openFirst(page);
+  await done(page);
+  const before = await page.evaluate(() => { const r = document.getElementById('ppanel')!.getBoundingClientRect(); const s = document.getElementById('pstage')!.getBoundingClientRect(); return { pl: r.left, pt: r.top, pw: r.width, sw: s.width }; });
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => document.getElementById('pstage')!.style.position === 'fixed');
+  const at0 = await page.evaluate(() => {
+    document.getAnimations().forEach((a) => { a.pause(); a.currentTime = 0; });
+    const r = document.getElementById('ppanel')!.getBoundingClientRect(); const s = document.getElementById('pstage')!.getBoundingClientRect();
+    return { pl: r.left, pt: r.top, pw: r.width, sw: s.width };
+  });
+  expect(Math.abs(at0.pl - before.pl)).toBeLessThan(1);
+  expect(Math.abs(at0.pt - before.pt)).toBeLessThan(1);
+  expect(Math.abs(at0.pw - before.pw)).toBeLessThan(1);
+  expect(Math.abs(at0.sw - before.sw)).toBeLessThan(1);
+  const land = await page.evaluate(() => {
+    const fin = document.getAnimations().filter((a) => Number.isFinite(Number(a.effect!.getComputedTiming().endTime)));
+    const t = Math.max(...fin.map((a) => Number(a.effect!.getComputedTiming().endTime)));
+    fin.forEach((a) => (a.currentTime = t - 1));
+    const f = document.querySelector('.pframe')!.getBoundingClientRect();
+    const c = document.querySelector('.pcard[data-slug="inter-iit"]')!.getBoundingClientRect();
+    document.getAnimations().forEach((a) => a.play());
+    return { dx: Math.abs(f.left - c.left), dy: Math.abs(f.top - c.top), dw: Math.abs(f.width - c.width), dh: Math.abs(f.height - c.height) };
+  });
+  for (const v of Object.values(land)) expect(v).toBeLessThan(2);
+  await expect(page.locator('#pstage')).toBeHidden();
+});
+
+test('Projects heading keeps its viewport y when the card closes (no browser scroll restoration)', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1300 });
+  await page.goto('/');
+  await page.locator('#projects h2').scrollIntoViewIfNeeded();
+  await page.evaluate(() => scrollBy(0, document.querySelector('#projects h2')!.getBoundingClientRect().top - 100));
+  await cardOf(page, 'neural-world-model').locator('.pexp').click();
+  await done(page);
+  await page.evaluate(() => scrollBy(0, -20)); // the user moved the page while reading
+  const y0 = await page.evaluate(() => document.querySelector('#projects h2')!.getBoundingClientRect().top);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pstage')).toBeHidden();
+  await done(page);
+  const y1 = await page.evaluate(() => document.querySelector('#projects h2')!.getBoundingClientRect().top);
+  expect(Math.abs(y1 - y0)).toBeLessThan(2);
+  expect(await page.evaluate(() => history.scrollRestoration)).toBe('auto');
+});
+
+test('live status sits outside the stage and announces after the stage is shown', async ({ page }) => {
+  await page.goto('/');
+  const st = page.locator('#pstatus');
+  await expect(st).toHaveCount(1);
+  await expect(st).toHaveAttribute('aria-live', 'polite');
+  expect(await st.evaluate((e) => e.closest('#pstage') === null)).toBe(true);
+  await openFirst(page);
+  await expect(st).toHaveText('Showing Voice for How India Talks');
+  expect(await st.evaluate((e) => e.closest('[hidden]') === null && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden')).toBe(true);
+  await page.locator('#pstage .ptab[data-slug="neural-world-model"]').click();
+  await expect(st).toHaveText('Showing Neural World Model');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pstage')).toBeHidden();
+  await expect(st).toHaveText('');
 });
 
 test('Projects heading keeps its viewport y when the card expands', async ({ page }) => {
@@ -136,7 +252,7 @@ test('rail: other projects as pills, current hidden, tablist semantics, arrow ke
   await page.locator('#pstage .ptab:visible').first().focus();
   await page.keyboard.press('ArrowDown');
   await expect(page.locator('#pstage .ptab:visible').nth(1)).toBeFocused();
-  await expect(page.locator('#ptitle')).toContainText('Inter IIT');
+  await expect(page.locator('#ptitle')).toContainText('Voice for How India Talks');
   await page.keyboard.press('ArrowUp');
   await expect(page.locator('#pstage .ptab:visible').first()).toBeFocused();
   // click switches
@@ -241,23 +357,94 @@ test.describe('reduced motion', () => {
   });
 });
 
-test.describe('mobile 390', () => {
-  test.use({ viewport: { width: 390, height: 844 } });
-  test('one column: pill strip above a full-width card, no overflow', async ({ page }) => {
-    await page.goto('/');
-    await openFirst(page);
-    await settle(page);
-    const tabs = await page.locator('#pstage .ptab:visible').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().y)));
-    expect(new Set(tabs).size).toBe(1); // one row
-    const strip = await page.locator('#pstage .ptabs').boundingBox();
-    const b = await panel(page).boundingBox();
-    expect(strip!.y + strip!.height).toBeLessThanOrEqual(b!.y + 1);
-    expect(b!.width).toBeGreaterThan(390 - 60);
-    expect(b!.x + b!.width).toBeLessThanOrEqual(390);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
-    expect(await page.evaluate(() => { const e = document.querySelector('.pbody')!; return e.scrollWidth - e.clientWidth; })).toBeLessThanOrEqual(0);
-    await expect(page.locator('#prail-label')).toHaveText('other projects');
+const rowInfo = (page: Page) => page.evaluate(() => {
+  const p = document.getElementById('ppanel')!.getBoundingClientRect();
+  return [...document.querySelectorAll<HTMLElement>('#pstage .prow')].filter((r) => !r.hidden && r.getClientRects().length).map((r) => {
+    const b = r.getBoundingClientRect();
+    return { slug: r.dataset.slug!, y: b.top, h: b.height, w: b.width, above: b.bottom <= p.top + 1, below: b.top >= p.bottom - 1 };
   });
+});
+const order = ['inter-iit', 'systematic-alpha-engine', 'neural-world-model', 'cvm-plus-plus', 'this-portfolio'];
+
+test.describe('mobile rows', () => {
+  for (const w of [320, 375, 390, 412]) {
+    test(`${w}: every other project stays as a slim row around the card, in order, no overflow`, async ({ page }) => {
+      await page.setViewportSize({ width: w, height: 844 });
+      await page.goto('/');
+      await expect(page.locator('#pmore-toggle')).toHaveAttribute('aria-expanded', 'false'); // collapsed: 4 and 5 hidden in the grid
+      await cardOf(page, 'neural-world-model').locator('.pexp').click();
+      await expect(panel(page)).toBeVisible();
+      await done(page);
+      await expect(page.locator('#pstage .prail')).toBeHidden(); // no pill strip on mobile
+      const rows = await rowInfo(page);
+      expect(rows.map((r) => r.slug)).toEqual(order.filter((x) => x !== 'neural-world-model'));
+      expect(rows.filter((r) => r.above).map((r) => r.slug)).toEqual(['inter-iit', 'systematic-alpha-engine']);
+      expect(rows.filter((r) => r.below).map((r) => r.slug)).toEqual(['cvm-plus-plus', 'this-portfolio']);
+      const b = await panel(page).boundingBox();
+      for (const r of rows) {
+        expect(r.h).toBeGreaterThanOrEqual(34);
+        expect(r.h).toBeLessThanOrEqual(40);
+        expect(Math.abs(r.w - b!.width)).toBeLessThan(2); // full width
+      }
+      expect(b!.x + b!.width).toBeLessThanOrEqual(w);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+      expect(await page.evaluate(() => { const e = document.querySelector('.pbody')!; return e.scrollWidth - e.clientWidth; })).toBeLessThanOrEqual(0);
+      // tapping a panel project switches in place; rows re-split around it
+      await page.locator('#pstage .prow[data-slug="this-portfolio"]').click();
+      await expect(page.locator('#ptitle')).toHaveText('This portfolio');
+      await expect(page).toHaveURL(/#project-this-portfolio$/);
+      const rows2 = await rowInfo(page);
+      expect(rows2.map((r) => r.slug)).toEqual(order.filter((x) => x !== 'this-portfolio'));
+      expect(rows2.every((r) => r.above)).toBe(true);
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#pstage')).toBeHidden();
+    });
+  }
+
+  test('390: CVM++ row closes the panel and lands on its card; FLIP runs on open and close', async ({ page }) => {
+    await page.addInitScript(recordAnimate);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await cardOf(page, 'inter-iit').locator('.pexp').click();
+    await expect.poll(async () => (await anims(page)).filter((r) => r.el === 'pframe').length).toBe(1);
+    await done(page);
+    await clearAnims(page);
+    const row = page.locator('#pstage .prow[data-slug="cvm-plus-plus"]');
+    await row.focus();
+    await expect(row).toBeFocused();
+    await row.click();
+    await expect.poll(async () => (await anims(page)).filter((r) => r.el === 'pframe' && r.kf.includes('transform')).length).toBe(1);
+    await expect(page.locator('#pstage')).toBeHidden();
+    await expect(page).not.toHaveURL(/#project-/);
+    const cvm = cardOf(page, 'cvm-plus-plus');
+    await expect(cvm).toBeVisible();
+    await expect(page.locator('#pmore-toggle')).toHaveAttribute('aria-expanded', 'true');
+    await expect(cvm.locator('.pexp')).toBeFocused();
+    await done(page);
+    const r = await cvm.boundingBox();
+    expect(r!.y).toBeGreaterThanOrEqual(0);
+    expect(r!.y + r!.height).toBeLessThanOrEqual(844);
+  });
+});
+
+test('desktop keeps the pill rail and never shows mobile rows', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await page.goto('/');
+  await openFirst(page);
+  await expect(page.locator('#pstage .prail')).toBeVisible();
+  await expect(page.locator('#pstage .prow:visible')).toHaveCount(0);
+});
+
+test('revealed cards do not replay their rise animation when the grid comes back', async ({ page }) => {
+  await page.goto('/');
+  await expandAll(page);
+  await done(page);
+  await cardOf(page, 'this-portfolio').locator('.pexp').click();
+  await done(page);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pstage')).toBeHidden();
+  expect(await page.evaluate(() => document.querySelectorAll('.pcard.more').length)).toBe(0);
+  expect(await page.evaluate(() => [...document.querySelectorAll('.pcard')].flatMap((c) => c.getAnimations()).filter((a) => a instanceof CSSAnimation).length)).toBe(0);
 });
 
 test('CVM++ has no panel and keeps the inline expander', async ({ page }) => {

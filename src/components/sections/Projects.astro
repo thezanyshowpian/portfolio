@@ -46,7 +46,7 @@ const links = (p: (typeof projects)[number]) => [
                   <div class="pdin">
                     {p.gallery.length > 0 && (
                       <div class="pgal">
-                        {p.gallery.map((g) => <img src={g.src} alt={g.alt} width={g.width} height={g.height} loading="lazy" decoding="async" />)}
+                        {p.gallery.map((g) => <button type="button" class="fzoom" aria-label={`Enlarge image: ${g.alt}`}><img src={g.src} alt={g.alt} width={g.width} height={g.height} loading="lazy" decoding="async" /></button>)}
                       </div>
                     )}
                     {p.highlights.length > 0 && <ul class="phl">{p.highlights.map((h) => <li>{h}</li>)}</ul>}
@@ -180,6 +180,11 @@ const links = (p: (typeof projects)[number]) => [
     });
   };
   tog?.addEventListener('click', () => setExpanded(tog.getAttribute('aria-expanded') !== 'true'));
+  // figure lightbox (story figures and the CVM++ gallery): one delegated listener, the module loads on first tap
+  document.getElementById('projects')!.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLElement>('.fzoom');
+    if (b) import('../projects/lightbox').then((m) => m.openLightbox(b));
+  });
   const stage = document.getElementById('pstage');
   if (stage) {
     // panel code is a separate chunk, fetched on first use (or when idle / deep link)
@@ -264,8 +269,20 @@ const links = (p: (typeof projects)[number]) => [
   #projects .pprose strong { color: var(--text); }
   #projects .pprose code { font-family: var(--mono); font-size: .9em; background: var(--panel-2); border-radius: 4px; padding: 1px 5px; }
   #projects .pprose figure { margin: 24px 0; }
+  .fzoom { display: block; width: 100%; margin: 0; padding: 0; border: 0; background: none; border-radius: 10px; font: inherit; color: inherit; text-align: left; cursor: zoom-in; }
+  .fzoom:focus-visible { outline: 2px solid var(--trace); outline-offset: 2px; }
+  .pgal .fzoom { border-radius: 8px; }
   #projects .pprose img { display: block; width: 100%; max-width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); }
   #projects .pprose figcaption { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+  /* figure lightbox (mounted on body): fixed overlay, the scroll container pans, native pinch zooms */
+  .lb { position: fixed; inset: 0; z-index: 40; background: var(--scrim); }
+  .lb-sc { position: absolute; inset: 0; display: flex; padding: 60px 12px 24px; overflow: auto; overscroll-behavior: contain; touch-action: pan-x pan-y pinch-zoom; cursor: zoom-out; }
+  .lb-sc:focus-visible { outline: 2px solid var(--trace); outline-offset: -2px; }
+  .lb-sc img { flex: none; display: block; margin: auto; width: 100%; max-width: none; height: auto; border-radius: 8px; background: var(--panel); cursor: default; }
+  .lb-x { position: absolute; top: 8px; right: 22px; z-index: 1; width: 44px; height: 44px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: 18px/1 var(--mono); cursor: pointer; }
+  .lb-x:hover { border-color: var(--trace); }
+  .lb-x:focus-visible { outline: 2px solid var(--trace); outline-offset: 2px; }
+  @media (max-width: 759px) { .lb-sc img { width: max(100%, calc(var(--nw, 0) * .5px)); } }
   /* mobile: no pill rail; every other project stays as a slim one-line row, above/below the expanded card in order */
   @media (max-width: 759px) {
     .pstage { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }

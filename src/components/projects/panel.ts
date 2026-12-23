@@ -4,6 +4,7 @@
 // measure pass, one instant scroll, then only starts animations (nothing touches layout while they run).
 const EASE = 'cubic-bezier(.2,.8,.2,1)';
 const D = 480; // frame duration, open and close
+const EDGE = 12; // open: minimum viewport margin above the stage top (first slim row / card)
 const HOLD = 110; // close: the frame holds while the content fades out, then shrinks
 type R = { left: number; top: number; width: number; height: number };
 
@@ -120,11 +121,15 @@ export function initPanel(stage: HTMLElement, setExpanded: (open: boolean, anima
     announce(`Showing ${title.textContent}`);
     let L: R | null = null;
     if (animate) {
-      // one measure pass, one instant scroll: keep "Projects" at the same viewport y, then reveal the card bottom
+      // one measure pass, one instant scroll: keep "Projects" at the same viewport y, reveal the card bottom, and
+      // let the TOP win: the stage top (the first slim row on phones, else the card) always ends >= 12 px inside the
+      // viewport, whether the h2 was scrolled off above or the bottom reveal would have pushed the rows out
       const L0 = rect(panel);
+      const S0 = rect(stage);
       let d = h2.getBoundingClientRect().top - y0;
       const bottom = L0.top + L0.height - d;
-      if (bottom > innerHeight) d += Math.max(0, Math.min(bottom - innerHeight, L0.top - d - 12));
+      if (bottom > innerHeight) d += bottom - innerHeight;
+      if (S0.top - d < EDGE) d = S0.top - EDGE;
       L = shift(L0, scrollBy1(d));
     } else {
       section.scrollIntoView({ block: 'start', behavior: 'instant' as ScrollBehavior });

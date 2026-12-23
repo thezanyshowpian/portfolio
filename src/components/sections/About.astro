@@ -10,7 +10,7 @@ const { about, facts, photo } = await getProfile();
     </figure>
     <div class="atext">
       <h2>About</h2>
-      {about.map((p) => <p class="fill">{p}</p>)}
+      {about.map((p) => <p class="ap">{p}</p>)}
       <ul class="facts">
         {facts.map((f) => <li><span>{f.key}</span>{f.value}</li>)}
       </ul>

@@ -84,7 +84,7 @@ section.s p { color: var(--text-2); line-height: 1.6; margin: 0; }
 .ph:hover img { transform: rotate(0); }
 .ph figcaption { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-top: 12px; text-align: center; }
 .atext h2 { margin: 0 0 12px; }
-.atext .fill { color: var(--text-3); border-left: 2px solid var(--line); padding: 2px 0 2px 12px; margin: 0 0 12px; line-height: 1.6; font-style: italic; }
+.atext .ap { color: var(--text-2); margin: 0 0 14px; line-height: 1.7; }
 .facts { list-style: none; padding: 0; margin: 18px 0 0; display: grid; gap: 8px; font-size: 15px; color: var(--text); }
 .facts span { display: inline-block; width: 64px; font-family: var(--mono); font-size: 11px; color: var(--trace); }
 

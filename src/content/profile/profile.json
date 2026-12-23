@@ -4,22 +4,57 @@
   "subtitle": "Mechanical Engineering @ IIT Guwahati · building with data, ML & LLMs",
   "tagline": "I train models that",
   "about": [
-    "[ Who I am — one or two lines ]",
-    "[ The mech → AI story: what pulled you towards data, ML and LLMs ]",
-    "[ What you're building or learning right now ]"
+    "I’m a second-year B.Tech student in Mechanical Engineering at IIT Guwahati, pursuing a minor in Mathematics. My love for math is what naturally pulled me toward applied math, and machine learning felt like the obvious place to start. I had been using LLMs for my studies for a while and was honestly fascinated by them—it felt wild that a bunch of numbers and equations could somehow come together to give such coherent, thoughtful answers.",
+    "So I did what anyone does and searched \"machine learning\" on YouTube, which led me straight to Stanford’s CS229. I got hooked immediately, though I couldn't actually finish it on my first try—I was still in my first semester and hadn't really wrapped my head around linear algebra or probability yet. Once my second-semester Linear Algebra course and my minor coursework in probability and mathematical statistics kicked in, the math behind ML finally clicked. I went back, finished CS229, and loved it, then jumped into other Stanford online courses to really understand the theory behind why models work the way they do.",
+    "Since then, I’ve spent a lot of time getting my hands dirty with projects and teaming up for competitions, which is honestly how I learn best. Along the way, I’ve worked with great teams on everything from a multilingual Voice AI system for Indian languages that won Gold at Inter IIT Tech Meet 15.0, to a systematic equity strategy that took Silver at our inter-hostel competition Kriti'26, and more recently a diffusion-based neural world model for Atari. It’s been a really fun ride learning all of this, and I’m just excited to keep picking up new things and building along the way."
   ],
   "facts": [
-    { "key": "study", "value": "B.Tech Mechanical Engineering, IIT Guwahati" },
-    { "key": "minor", "value": "Mathematics" },
-    { "key": "clubs", "value": "Coding Club (ML) · FEC · Consulting & Analytics" },
-    { "key": "now", "value": "[ current focus ]" }
+    {
+      "key": "study",
+      "value": "B.Tech Mechanical Engineering, IIT Guwahati"
+    },
+    {
+      "key": "minor",
+      "value": "Mathematics"
+    },
+    {
+      "key": "clubs",
+      "value": "Coding Club (ML) · FEC · Consulting & Analytics"
+    },
+    {
+      "key": "now",
+      "value": "diffusion-based neural world model for Atari"
+    }
   ],
   "handles": [
-    { "label": "GitHub", "display": "github.com/thezanyshowpian", "href": "https://github.com/thezanyshowpian" },
-    { "label": "LinkedIn", "display": "linkedin.com/in/adnanzany", "href": "https://www.linkedin.com/in/adnanzany" },
-    { "label": "Email", "display": "m.khalid@iitg.ac.in", "href": "mailto:m.khalid@iitg.ac.in" },
-    { "label": "Codeforces", "display": "codeforces.com/profile/ZanyShowpian", "href": "https://codeforces.com/profile/ZanyShowpian" }
+    {
+      "label": "GitHub",
+      "display": "github.com/thezanyshowpian",
+      "href": "https://github.com/thezanyshowpian"
+    },
+    {
+      "label": "LinkedIn",
+      "display": "linkedin.com/in/adnanzany",
+      "href": "https://www.linkedin.com/in/adnanzany"
+    },
+    {
+      "label": "Email",
+      "display": "m.khalid@iitg.ac.in",
+      "href": "mailto:m.khalid@iitg.ac.in"
+    },
+    {
+      "label": "Codeforces",
+      "display": "codeforces.com/profile/ZanyShowpian",
+      "href": "https://codeforces.com/profile/ZanyShowpian"
+    }
   ],
-  "resume": { "href": "/resume.pdf", "filename": "résumé.pdf" },
-  "photo": { "src": "/about.webp", "alt": "Md Adnan Khalid at Inter IIT Tech Meet 15.0", "caption": "inter iit tech meet 15.0" }
+  "resume": {
+    "href": "/resume.pdf",
+    "filename": "résumé.pdf"
+  },
+  "photo": {
+    "src": "/about.webp",
+    "alt": "Md Adnan Khalid at Inter IIT Tech Meet 15.0",
+    "caption": "inter iit tech meet 15.0"
+  }
 }

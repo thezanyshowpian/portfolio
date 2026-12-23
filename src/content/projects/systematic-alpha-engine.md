@@ -24,7 +24,7 @@ gallery:
 
 Most stock strategies do well when the market is rising and give much of it back when it falls. The task for Kriti '26 was to build a long-only equity strategy on Indian market data, meaning one that only buys stocks and never bets against them, and to report how it behaves against a broad benchmark, the Nifty 500. Long-only makes the hard part obvious: you cannot hedge by shorting, so protection has to come from what you hold and when you hold less.
 
-Two practical questions follow. First, which stocks deserve a place in the portfolio at any given time? Second, how should the strategy behave when the market as a whole turns weak, and how much money should each stock get?
+Two practical questions follow. First, which stocks deserve a place in the portfolio at any given time? Second, how should the strategy behave when the market as a whole turns weak, and how much capital should each stock get?
 
 ## The approach
 

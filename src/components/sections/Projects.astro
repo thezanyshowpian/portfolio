@@ -169,8 +169,11 @@ const links = (p: (typeof projects)[number]) => [
   }
 </style>
 <style is:global>
+  html { scrollbar-gutter: stable; }
   html.plock, html.plock body { overflow: hidden; }
-  .ppanel { position: fixed; inset: 0; z-index: 30; background: var(--bg); color: var(--text); display: grid; grid-template-columns: minmax(0, 1fr) 240px; grid-template-rows: auto minmax(0, 1fr); grid-template-areas: 'hd tabs' 'body tabs'; }
+  /* panel covers the page: stop painting the filtered SVG layers behind it (they made the grow-in lag near the page bottom) */
+  html.plock-done #fit, html.plock-done #mlp, html.plock-done #contact svg, html.plock-done [data-hero] svg { visibility: hidden; }
+  .ppanel { will-change: clip-path; contain: layout paint; position: fixed; inset: 0; z-index: 30; background: var(--bg); color: var(--text); display: grid; grid-template-columns: minmax(0, 1fr) 240px; grid-template-rows: auto minmax(0, 1fr); grid-template-areas: 'hd tabs' 'body tabs'; }
   .ppanel[hidden] { display: none; }
   .phd { grid-area: hd; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px clamp(20px, 5vw, 56px) 14px; border-bottom: 1px solid var(--line); }
   .phd h2 { margin: 0; font-size: clamp(20px, 2.6vw, 30px); letter-spacing: -.02em; }

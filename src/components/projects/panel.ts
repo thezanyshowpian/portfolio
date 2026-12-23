@@ -39,7 +39,8 @@ export function initPanel(panel: HTMLElement, setExpanded: (open: boolean) => vo
     inerted.forEach((e) => (e.inert = true));
   }
   function unlock() {
-    document.documentElement.classList.remove('plock');
+    document.documentElement.classList.remove('plock', 'plock-done');
+    dispatchEvent(new Event('resize')); // let the backdrop catch up once
     inerted.forEach((e) => (e.inert = false));
     inerted = [];
   }
@@ -73,9 +74,11 @@ export function initPanel(panel: HTMLElement, setExpanded: (open: boolean) => vo
     lock();
     if (animate && !reduce()) {
       anim = from_
-        ? panel.animate([{ clipPath: from_, opacity: 0.6 }, { clipPath: FULL, opacity: 1 }], { duration: 480, easing: EASE })
+        ? panel.animate([{ clipPath: from_ }, { clipPath: FULL }], { duration: 480, easing: EASE })
         : panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, easing: EASE });
-    }
+      const a = anim;
+      a.finished.then(() => { if (cur && anim === a) document.documentElement.classList.add('plock-done'); }, () => {});
+    } else document.documentElement.classList.add('plock-done');
     title.focus({ preventScroll: true });
   }
 
@@ -92,10 +95,11 @@ export function initPanel(panel: HTMLElement, setExpanded: (open: boolean) => vo
       o?.focus({ preventScroll: true });
     };
     anim?.cancel();
+    document.documentElement.classList.remove('plock-done');
     if (animate && !reduce()) {
       const to = rectClip(slug);
       anim = to
-        ? panel.animate([{ clipPath: FULL, opacity: 1 }, { clipPath: to, opacity: 0.4 }], { duration: 400, easing: EASE, fill: 'forwards' })
+        ? panel.animate([{ clipPath: FULL }, { clipPath: to }], { duration: 400, easing: EASE, fill: 'forwards' })
         : panel.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 220, easing: EASE, fill: 'forwards' });
       anim.finished.then(finish, () => {});
     } else finish();

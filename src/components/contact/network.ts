@@ -231,6 +231,7 @@ export function initNetwork(HANDLES: ContactHandle[]): void {
   } else {
     new IntersectionObserver((en) => {
       const e = en[0];
+      if (document.documentElement.classList.contains('plock')) return; // project panel open: page is frozen behind it
       if (e.isIntersecting && (state === 'start' || state === 'out')) void intro();
       else if (!e.isIntersecting && e.boundingClientRect.top > 0 && (state === 'in' || state === 'done')) void outro();
     }, { threshold: 0.55 }).observe(c);

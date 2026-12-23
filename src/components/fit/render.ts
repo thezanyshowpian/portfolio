@@ -72,6 +72,7 @@ export function initFit(): void {
   }
 
   function renderFit(): void {
+    if (document.documentElement.classList.contains('plock')) return; // hidden behind the project panel
     const W = innerWidth;
     const Hh = innerHeight;
     fitSvg!.setAttribute('viewBox', `0 0 ${W} ${Hh}`);

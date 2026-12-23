@@ -8,6 +8,7 @@ result: "Gold medal · Inter IIT Tech Meet 15.0"
 tags: ["tts", "voice cloning", "speech", "python"]
 repo: "https://github.com/hao-re-marde/final_submission/tree/main"
 report: "/projects/inter-iit/report.pdf"
+demo: "https://drive.google.com/file/d/1c3vYhCtfwnFJP6ZjhVAWEmLeIddRWnV4/view"
 highlights:
   - "Pronunciation errors fell from 82% (the required comparison system) to under 8%."
   - "Cloned voices sounded more like the real speaker: speaker similarity 0.81 vs 0.70."

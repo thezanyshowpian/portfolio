@@ -22,7 +22,7 @@ export const projectSchema = z.object({
   num: z.string(), meta: z.string(), title: z.string(), summary: z.string(), result: z.string(),
   tags: z.array(z.string()), order: z.number(),
   repo: linkSchema.optional(), report: linkSchema.optional(),
-  presentation: linkSchema.optional(), live: linkSchema.optional(),
+  presentation: linkSchema.optional(), demo: linkSchema.optional(), live: linkSchema.optional(),
   highlights: z.array(z.string()).default([]),
   gallery: z.array(z.object({ src: z.string(), alt: z.string(), width: z.number().default(800), height: z.number().default(600) })).default([]),
 });

@@ -5,6 +5,7 @@ const links = (p: (typeof projects)[number]) => [
   p.repo && { href: p.repo, label: 'GitHub repo' },
   p.report && { href: p.report, label: 'Report' },
   p.presentation && { href: p.presentation, label: 'Presentation' },
+  p.demo && { href: p.demo, label: 'Demo video' },
   p.live && { href: p.live, label: 'Live site' },
 ].filter(Boolean) as { href: string; label: string }[];
 ---

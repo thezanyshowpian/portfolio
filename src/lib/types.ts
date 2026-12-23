@@ -9,7 +9,7 @@ export interface Profile {
 export interface Project {
   slug: string; num: string; meta: string; title: string; summary: string;
   result: string; tags: string[]; order: number;
-  repo?: string; report?: string; presentation?: string; live?: string;
+  repo?: string; report?: string; presentation?: string; demo?: string; live?: string;
   highlights: string[]; gallery: { src: string; alt: string; width: number; height: number }[];
 }
 export interface SkillGroup { folder: string; items: string[] }

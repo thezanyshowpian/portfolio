@@ -21,13 +21,17 @@ gallery:
     width: 720
     height: 1280
   - src: "/projects/inter-iit/arch-voice.webp"
-    alt: "Architecture of the voice system: target text and a reference recording enter; a language router picks a language adapter on the shared VoxCPM2 backbone; Indic Seed-VC recovers the speaker's identity and outputs cloned speech in the target language"
+    alt: "Part 2 voice architecture from the deck appendix: input and delivery conditioning feed the VoxCPM2 backbone (TSLM, FSQ, RALM, LocDiT) with language and emotion adapters, plus four inference-time interventions: description attention, pre-FSQ guidance, residual projection and velocity guidance"
     width: 2400
-    height: 692
+    height: 1350
+  - src: "/projects/inter-iit/arch-voice-vc.webp"
+    alt: "Expression-preserving voice conversion from the deck appendix: a delivery router chooses between pitch-aware Seed-VC and a native bypass; a modified Seed-VC diffusion transformer reintroduces acoustic expression, protects source accents and applies independent guidance"
+    width: 2400
+    height: 1350
   - src: "/projects/inter-iit/arch-reader.webp"
     alt: "Architecture of the code-mixed text reader: rule cleanup, a MuRIL tagger, a small trainable layer, then a fact reader, a word converter and a names router, a code verifier and a hand-off to the voice, with a worked example sentence below"
     width: 2400
-    height: 1129
+    height: 1350
   - src: "/projects/inter-iit/fig-3.webp"
     alt: "Bar chart of percent correct on the test slice for raw reply, sarvam-m, separate stages and the joint system across Hindi and Tamil facts and mixed reading; the joint system scores 96.0, 95.2, 95.7 and 99.0"
     width: 857
@@ -62,11 +66,13 @@ For data we used filtering only, starting from 218,000 short clips. For the voic
 
 The system has four parts. Our main part was the voice: from a short recording of anyone, it speaks Hindi, Tamil, English or Maithili in that person's voice. A router picks the pronunciation adapter for each sentence, a voice-conversion step keeps the speaker's sound, and a mood control (whisper, happy, sad, angry) can be turned up or down without extra training.
 
-![Architecture of the voice system](/projects/inter-iit/arch-voice.webp "The voice system, from the team slide deck: a language router selects an adapter on the shared VoxCPM2 backbone, and Indic Seed-VC recovers the speaker's identity to produce the cloned speech.")
+![Part 2 voice architecture](/projects/inter-iit/arch-voice.webp "Part 2 architecture, from the appendix of our final deck: the VoxCPM2 backbone with language and emotion adapters, and the four inference-time interventions that steer delivery.")
+
+![Expression-preserving voice conversion](/projects/inter-iit/arch-voice-vc.webp "Part 2, appendix: the voice-conversion stage that keeps the speaker's identity without erasing the emotion.")
 
 The second part reads code-mixed replies. A cleanup step comes first, then a tagger marks the language of every word and the spans that contain facts. Three trained readers work side by side: one writes amounts, dates, times and IDs the way a bilingual speaker would say them, one rewrites other words in the script the voice pronounces best, and one handles names. A verifier checks each reading against its source.
 
-![Architecture of the code-mixed text reader](/projects/inter-iit/arch-reader.webp "The code-mixed text reader, from the team slide deck: cleanup and tagging, a small trainable layer feeding three readers side by side, then a code verifier and the hand-off to the voice, with one example sentence worked through underneath.")
+![Architecture of the code-mixed text reader](/projects/inter-iit/arch-reader.webp "Part 3 architecture, from our final deck: one system for names, facts and mixed language — cleanup, a MuRIL tagger, a small trainable bridge feeding a fact reader, a word converter and a names router, a code verifier, and the hand-off to the voice.")
 
 The last part is a judge. It scores a clip for naturalness, pronunciation and speaker similarity using frozen speech models and a simple ranker.
 

@@ -136,7 +136,11 @@ for (const w of [1440, 1024, 800]) {
     const off = await page.locator('#projects .pcard:visible').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().bottom - e.querySelector('.pexp')!.getBoundingClientRect().bottom)));
     expect(new Set(off).size).toBe(1);
     const before = (await boxes(page)).filter((x) => x.slug !== 'cvm-plus-plus');
-    await card(page, 'CVM++').locator('.pexp').click();
+    const btn = card(page, 'CVM++').locator('.pexp');
+    const y0 = (await btn.boundingBox())!.y;
+    await btn.click();
+    await expect(btn).toHaveAttribute('aria-expanded', 'true');
+    expect(Math.abs((await btn.boundingBox())!.y - y0)).toBeLessThan(1); // the button the user clicked stays put
     await page.waitForTimeout(600);
     await expect(card(page, 'CVM++').locator('.phl')).toBeVisible();
     const after = (await boxes(page)).filter((x) => x.slug !== 'cvm-plus-plus');
@@ -144,5 +148,20 @@ for (const w of [1440, 1024, 800]) {
       expect(Math.abs(after[i].h - before[i].h)).toBeLessThan(1);
       expect(Math.abs(after[i].w - before[i].w)).toBeLessThan(1);
     }
+    // collapsing again: no card ever grows while the detail closes
+    const peak = await page.evaluate(async () => {
+      const cs = [...document.querySelectorAll<HTMLElement>('#projects .pcard:not([hidden]):not([data-slug="cvm-plus-plus"])')];
+      const h0 = cs.map((c) => c.getBoundingClientRect().height);
+      let worst = 0;
+      (document.querySelector('.pcard[data-slug="cvm-plus-plus"] .pexp') as HTMLElement).click();
+      const t0 = performance.now();
+      while (performance.now() - t0 < 600) {
+        await new Promise((r) => requestAnimationFrame(r));
+        cs.forEach((c, i) => (worst = Math.max(worst, Math.abs(c.getBoundingClientRect().height - h0[i]))));
+      }
+      return worst;
+    });
+    expect(peak).toBeLessThan(1);
+    await expect(card(page, 'CVM++').locator('.pexp')).toHaveAttribute('aria-expanded', 'false');
   });
 }

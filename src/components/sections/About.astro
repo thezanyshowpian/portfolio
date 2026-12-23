@@ -1,19 +1,69 @@
 ---
 import { getProfile } from '../../lib/content';
-const { about, facts, photo } = await getProfile();
+const { about, photo } = await getProfile();
 ---
 <section class="s" id="about">
-  <div class="about">
-    <figure class="ph">
+  <div class="abx" id="abx" data-open="false">
+    <figure class="abx-ph">
       <img src={photo.src} alt={photo.alt} width="340" height="425" loading="lazy" decoding="async" />
       <figcaption>{photo.caption}</figcaption>
     </figure>
-    <div class="atext">
-      <h2>About</h2>
-      {about.map((p) => <p class="ap">{p}</p>)}
-      <ul class="facts">
-        {facts.map((f) => <li><span>{f.key}</span>{f.value}</li>)}
-      </ul>
+    <div class="abx-t">
+      <div class="abx-ti">
+        <h2 id="abx-h" tabindex="-1">About</h2>
+        <div class="abx-body" id="abx-body">
+          {about.map((p) => <p class="abx-p">{p}</p>)}
+        </div>
+        <button class="abx-btn" id="abx-btn" type="button" aria-expanded="false" aria-controls="abx-body">read more</button>
+      </div>
     </div>
   </div>
+  <noscript>
+    <style is:inline>
+      .abx-ti { position: static !important; }
+      .abx-body { height: auto !important; overflow: visible !important; -webkit-mask-image: none !important; mask-image: none !important; flex: none !important; }
+      .abx-btn { display: none !important; }
+    </style>
+  </noscript>
 </section>
+<script>
+  import { initAbout } from '../about/about';
+  initAbout();
+</script>
+<style>
+  .abx { --abx-lines: 9.5; width: min(1000px, 100%); position: relative; display: grid; grid-template-columns: minmax(220px, 340px) 1fr; gap: clamp(24px, 4vw, 56px); align-items: stretch; box-sizing: border-box; isolation: isolate; }
+  .abx::before { content: ''; position: absolute; inset: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; opacity: 0; transition: opacity .3s ease; pointer-events: none; z-index: -1; }
+  .abx[data-open='true']::before { opacity: 1; }
+  .abx-ph { margin: 0; position: relative; }
+  .abx-ph img { width: 100%; height: auto; aspect-ratio: 4/5; object-fit: cover; object-position: 50% 30%; border-radius: 16px; display: block; border: 1px solid var(--line); box-shadow: 0 24px 50px -16px color-mix(in srgb, var(--shadow) 50%, transparent); rotate: -1.5deg; transition: rotate .4s; }
+  .abx-ph:hover img { rotate: 0deg; }
+  .abx-ph figcaption { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-top: 12px; text-align: center; }
+  /* collapsed: the text column adds nothing to the row height (the photo alone sets it) */
+  .abx-t { position: relative; min-height: 0; }
+  .abx-ti { position: absolute; inset: 0; display: flex; flex-direction: column; min-height: 0; }
+  .abx-t h2 { margin: 0 0 12px; }
+  .abx-t h2:focus { outline: none; }
+  .abx-body { flex: 1; min-height: 0; overflow: hidden; -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 3.2em), transparent); mask-image: linear-gradient(to bottom, black calc(100% - 3.2em), transparent); }
+  .abx-p { color: var(--text-2); margin: 0 0 14px; line-height: 1.7; }
+  .abx-btn { align-self: flex-start; flex: none; margin-top: 12px; font-family: var(--mono); font-size: 12px; color: var(--trace); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer; transition: border-color .2s, box-shadow .2s; }
+  .abx-btn:hover { border-color: var(--trace); box-shadow: var(--glow-trace-box); }
+  .abx-btn:focus-visible { outline: 2px solid var(--trace); outline-offset: 2px; }
+
+  /* open: an in-place card; the photo floats top-left and the text wraps round it */
+  .abx[data-open='true'] { display: flow-root; max-width: 820px; padding: clamp(14px, 3vw, 28px); }
+  .abx[data-open='true'] .abx-ph { float: left; width: 200px; margin: 0 clamp(14px, 2.5vw, 24px) 8px 0; }
+  .abx[data-open='true'] .abx-t, .abx[data-open='true'] .abx-ti { position: static; display: block; }
+  .abx[data-open='true'] .abx-body { overflow: visible; -webkit-mask-image: none; mask-image: none; }
+  .abx[data-open='true'] .abx-btn { display: inline-block; margin-top: 4px; }
+
+  @media (max-width: 760px) {
+    .abx { grid-template-columns: 1fr; gap: 20px; }
+    .abx-ph { width: 220px; max-width: 100%; margin: 0 auto; }
+    .abx-t { position: static; }
+    .abx-ti { position: static; display: block; }
+    .abx-body { height: calc(var(--abx-lines) * 1.7em); flex: none; }
+    .abx[data-open='true'] { padding: 14px; }
+    .abx[data-open='true'] .abx-ph { width: 108px; margin: 0 14px 6px 0; }
+    .abx[data-open='true'] .abx-body { height: auto; }
+  }
+</style>

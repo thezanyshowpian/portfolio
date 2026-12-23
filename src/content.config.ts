@@ -9,7 +9,6 @@ export const profileSchema = z.object({
   subtitle: z.string(),
   tagline: z.string(),
   about: z.array(z.string()).min(1),
-  facts: z.array(z.object({ key: z.string(), value: z.string() })),
   handles: z.array(handleSchema).min(1),
   resume: z.object({ href: z.string(), filename: z.string() }),
   photo: z.object({ src: z.string(), alt: z.string(), caption: z.string() }),

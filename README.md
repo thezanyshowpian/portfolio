@@ -117,15 +117,15 @@ Create `src/content/projects/<slug>.md`. Only the frontmatter is used; the body 
 
 ```md
 ---
-order: 3
+order: 4
 num: "04"
 meta: "jun 2026"
 title: "CVM++"
 summary: "One or two sentences describing the project."
 result: "9 phases · 6 test suites"
 tags: ["c++17", "compilers"]
-more: true
-soon: false
+repo: "https://github.com/you/repo"        # optional
+highlights: ["Extra bullet shown under show more."]
 ---
 ```
 
@@ -136,8 +136,11 @@ soon: false
 | `meta` | string | Date or context line, for example `"jun 2026"` |
 | `title`, `summary`, `result` | string | Card text |
 | `tags` | string[] | Tag chips |
-| `more` | boolean (default `false`) | `true` puts the card behind the "show more" control |
-| `soon` | boolean (default `false`) | `true` renders a "coming soon" placeholder card |
+| `repo`, `report`, `presentation`, `live` | url (optional) | Links shown in the card's "show more" panel (new tab) |
+| `highlights` | string[] (optional) | Extra bullets in the panel |
+| `gallery` | `{src, alt, width?, height?}[]` (optional) | Photos from `public/projects/<slug>/`; the block is hidden when empty |
+
+A card with none of the optional fields has no "show more" button.
 
 ### Add or update the blog card
 

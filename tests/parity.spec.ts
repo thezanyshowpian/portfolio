@@ -42,22 +42,6 @@ test.describe('nav', () => {
   });
 });
 
-test('projects show more / less toggles aria-expanded', async ({ page }) => {
-  await page.goto('/');
-  const b = page.locator('#pmore');
-  const more = page.locator('.pcard.more');
-  expect(await more.count()).toBeGreaterThan(0);
-  await expect(b).toHaveAttribute('aria-expanded', 'false');
-  await expect(more.first()).toBeHidden();
-  await b.click();
-  await expect(b).toHaveAttribute('aria-expanded', 'true');
-  await expect(more.first()).toBeVisible();
-  await expect(b).toContainText('show less');
-  await b.click();
-  await expect(b).toHaveAttribute('aria-expanded', 'false');
-  await expect(more.first()).toBeHidden();
-});
-
 test('blog card links out', async ({ page }) => {
   await page.goto('/');
   const a = page.locator('#blog a.bcard');

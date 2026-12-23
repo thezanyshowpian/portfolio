@@ -1,32 +1,88 @@
 ---
 import { getProjects } from '../../lib/content';
 const projects = await getProjects();
-const hasMore = projects.some((p) => p.more);
+const links = (p: (typeof projects)[number]) => [
+  p.repo && { href: p.repo, label: 'GitHub repo' },
+  p.report && { href: p.report, label: 'Report' },
+  p.presentation && { href: p.presentation, label: 'Presentation' },
+  p.live && { href: p.live, label: 'Live site' },
+].filter(Boolean) as { href: string; label: string }[];
 ---
 <section class="s" id="projects">
   <div class="pwrap">
     <h2>Projects</h2>
     <div class="pgrid">
-      {projects.map((p) => (
-        <article class:list={['pcard', { more: p.more, soon: p.soon }]} hidden={p.more}>
-          <div class="ptop"><span class="pk">{p.num}</span><span class="pm">{p.meta}</span></div>
-          <h3>{p.title}</h3>
-          <p>{p.summary}</p>
-          <div class="pres">{p.result}</div>
-          <div class="tags">{p.tags.join(' · ')}</div>
-        </article>
-      ))}
+      {projects.map((p) => {
+        const ls = links(p);
+        const expandable = ls.length > 0 || p.gallery.length > 0 || p.highlights.length > 0;
+        return (
+          <article class="pcard">
+            <div class="ptop"><span class="pk">{p.num}</span><span class="pm">{p.meta}</span></div>
+            <h3>{p.title}</h3>
+            <p>{p.summary}</p>
+            <div class="pres">{p.result}</div>
+            <div class="tags">{p.tags.join(' · ')}</div>
+            {expandable && (
+              <>
+                <button class="pexp" type="button" aria-expanded="false" aria-controls={`pd-${p.slug}`}>
+                  <span class="lbl">show more</span> <span class="arrow" aria-hidden="true">↓</span>
+                </button>
+                <div class="pdetail" id={`pd-${p.slug}`} role="region" aria-label={`${p.title} details`} inert>
+                  <div class="pdin">
+                    {p.gallery.length > 0 && (
+                      <div class="pgal">
+                        {p.gallery.map((g) => <img src={g.src} alt={g.alt} width={g.width} height={g.height} loading="lazy" decoding="async" />)}
+                      </div>
+                    )}
+                    {p.highlights.length > 0 && <ul class="phl">{p.highlights.map((h) => <li>{h}</li>)}</ul>}
+                    {ls.length > 0 && (
+                      <div class="plinks">
+                        {ls.map((l) => <a href={l.href} target="_blank" rel="noopener noreferrer">{l.label} <span aria-hidden="true">↗</span></a>)}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </>
+            )}
+          </article>
+        );
+      })}
     </div>
-    {hasMore && <button class="morebtn" id="pmore" type="button" aria-expanded="false" aria-controls="projects"><span class="lbl">show more</span> <span class="arrow" aria-hidden="true">↓</span></button>}
+    <a class="pall" href="https://github.com/thezanyshowpian" target="_blank" rel="noopener noreferrer">all repos on GitHub →</a>
   </div>
 </section>
 <script>
-  const b = document.getElementById('pmore');
-  b?.addEventListener('click', () => {
-    const open = b.getAttribute('aria-expanded') !== 'true';
-    document.querySelectorAll<HTMLElement>('.pcard.more').forEach((c) => { c.hidden = !open; });
-    b.setAttribute('aria-expanded', String(open));
-    const l = b.querySelector('.lbl');
-    if (l) l.textContent = open ? 'show less' : 'show more';
+  document.querySelectorAll<HTMLButtonElement>('.pexp').forEach((b) => {
+    b.addEventListener('click', () => {
+      const open = b.getAttribute('aria-expanded') !== 'true';
+      b.setAttribute('aria-expanded', String(open));
+      const d = document.getElementById(b.getAttribute('aria-controls')!);
+      d?.classList.toggle('open', open);
+      if (d) d.inert = !open;
+      const l = b.querySelector('.lbl');
+      if (l) l.textContent = open ? 'show less' : 'show more';
+    });
   });
 </script>
+<style>
+  .pgrid { align-items: start; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
+  .pexp { display: inline-block; margin-top: 14px; font-family: var(--mono); font-size: 12px; color: var(--trace); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer; transition: border-color .2s, box-shadow .2s; }
+  .pexp:hover { border-color: var(--trace); box-shadow: var(--glow-trace-box); }
+  .pexp:focus-visible, .plinks a:focus-visible, .pall:focus-visible { outline: 2px solid var(--trace); outline-offset: 2px; }
+  .pexp .arrow { display: inline-block; transition: transform .3s; }
+  .pexp[aria-expanded='true'] .arrow { transform: rotate(180deg); }
+  .pdetail { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows .35s ease, opacity .3s ease, visibility 0s linear .35s; }
+  .pdetail.open { grid-template-rows: 1fr; opacity: 1; visibility: visible; transition: grid-template-rows .35s ease, opacity .3s ease, visibility 0s; }
+  .pdin { overflow: hidden; min-height: 0; }
+  .pgal { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-top: 14px; }
+  .pgal img { width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); display: block; }
+  .phl { margin: 14px 0 0; padding-left: 18px; color: var(--text-2); font-size: 14px; line-height: 1.5; }
+  .phl li + li { margin-top: 5px; }
+  .plinks { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 14px; font-family: var(--mono); font-size: 12px; }
+  .plinks a, .pall { color: var(--trace); text-decoration: none; }
+  .plinks a:hover, .pall:hover { text-decoration: underline; }
+  .pall { display: inline-block; margin-top: 22px; font-family: var(--mono); font-size: 13px; }
+  @media (prefers-reduced-motion: reduce) {
+    .pdetail, .pdetail.open, .pexp .arrow { transition: none; }
+  }
+</style>

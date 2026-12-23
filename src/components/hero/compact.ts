@@ -20,6 +20,8 @@ const EX = 258; // fan end x (right of the percentages)
 const ly = (k: number) => SY + k * SP;
 const H = ly(NC) + 14;
 export const svgHeightC = (_n?: number): number => H;
+/** Phone viewBox: constant, identical in SSR (Hero.astro) and every JS rebuild. */
+export const VB = `0 0 ${CW} ${H}`;
 
 const curve = (x1: number, y1: number, x2: number, y2: number): string => `M${x1},${y1} C${x1},${y2} ${x2 + 12},${y2} ${x2},${y2}`;
 const r1 = (v: number) => Math.round(v * 10) / 10;

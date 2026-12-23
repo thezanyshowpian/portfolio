@@ -157,7 +157,7 @@ async function main(): Promise<void> {
     toks = [...base];
     renderSent();
     N = gen && dB.length === base.length && dB.every((t, i) => t === base[i]) ? runMax(base, gen) : maxN(base);
-    svg.setAttribute('viewBox', C ? `0 0 ${C.CW} ${C.svgHeightC()}` : `0 0 1240 ${svgHeight(N)}`);
+    svg.setAttribute('viewBox', C ? C.VB : `0 0 1240 ${svgHeight(N)}`);
   };
 
   // reduced motion (6.9, D1): one completed frame, no loop

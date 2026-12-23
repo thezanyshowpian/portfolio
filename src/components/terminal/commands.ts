@@ -37,7 +37,7 @@ export function run(raw: string, skills: SkillFolder[]): Result {
     if (f) return { lines: [[seg(f.items.join('   '))]] };
     return { lines: [[seg(`${cmd}: ${a}: No such file or directory`, 'err')]] };
   }
-  if (cmd === 'sudo') return { lines: [[seg('nice try. (hint: there is a kwazy mode)', 'err')]] };
+  if (cmd === 'sudo') return { lines: [[seg('sudo: permission denied', 'err')]] };
   return { lines: [[seg(`${cmd}: command not found`, 'err'), seg(' — try help', 'dim')]] };
 }
 

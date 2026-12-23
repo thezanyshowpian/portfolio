@@ -66,13 +66,6 @@ test.describe('reduced motion scroll', () => {
   });
 });
 
-test('negative: the disabled kwazy link neither scrolls nor changes the hash', async ({ page }) => {
-  await page.goto('/');
-  await page.locator('nav a.kwazy').click({ force: true });
-  await page.waitForTimeout(600);
-  expect(await page.evaluate(() => ({ y: scrollY, h: location.hash }))).toEqual({ y: 0, h: '' });
-});
-
 for (const theme of ['dark', 'light'] as const) {
   test.describe(`hover effects (${theme})`, () => {
     test.beforeEach(async ({ page }) => {

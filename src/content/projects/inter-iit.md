@@ -20,22 +20,30 @@ gallery:
     alt: "Smiling team member posing in a red photo frame reading Inter IIT Tech Meet 15.0"
     width: 720
     height: 1280
-  - src: "/projects/inter-iit/fig-1.webp"
-    alt: "Block diagram of the voice system: language router, adapters and guidance added to a frozen text-to-speech model, with voice conversion options producing the speech output"
-    width: 857
-    height: 764
-  - src: "/projects/inter-iit/fig-2.webp"
-    alt: "Pipeline diagram of the code-mixed text normaliser: cleanup, tagger, fact reader, word converter and names modules, then a code verifier and the voice text"
-    width: 826
-    height: 401
+  - src: "/projects/inter-iit/arch-voice.webp"
+    alt: "Architecture of the voice system: target text and a reference recording enter; a language router picks a language adapter on the shared VoxCPM2 backbone; Indic Seed-VC recovers the speaker's identity and outputs cloned speech in the target language"
+    width: 2400
+    height: 692
+  - src: "/projects/inter-iit/arch-reader.webp"
+    alt: "Architecture of the code-mixed text reader: rule cleanup, a MuRIL tagger, a small trainable layer, then a fact reader, a word converter and a names router, a code verifier and a hand-off to the voice, with a worked example sentence below"
+    width: 2400
+    height: 1129
   - src: "/projects/inter-iit/fig-3.webp"
     alt: "Bar chart of percent correct on the test slice for raw reply, sarvam-m, separate stages and the joint system across Hindi and Tamil facts and mixed reading; the joint system scores 96.0, 95.2, 95.7 and 99.0"
     width: 857
     height: 231
-  - src: "/projects/inter-iit/fig-4.webp"
-    alt: "Diagram of the quality judge: clip audio, text and reference voice go through frozen speech models to produce naturalness, pronunciation, predicted word and speaker similarity scores in a results file"
-    width: 869
-    height: 359
+  - src: "/projects/inter-iit/arch-judge-naturalness.webp"
+    alt: "How the judge scores naturalness: an audio clip goes through frozen MMS-300M and Whisper-large-v3 features into a Bradley-Terry ranker trained on listener A/B votes, then a voice-match term and half-sentence centring give the naturalness score"
+    width: 2400
+    height: 424
+  - src: "/projects/inter-iit/arch-judge-pronunciation.webp"
+    alt: "How the judge scores pronunciation and word identity: four evidence sources are standardised and averaged with a speaker-similarity term into a pronunciation score, and a second path compares how well two candidate words fit the audio"
+    width: 2400
+    height: 562
+  - src: "/projects/inter-iit/arch-judge-similarity.webp"
+    alt: "How the judge scores speaker similarity: the generated clip and a reference voice pass through one frozen ECAPA2 encoder, a cosine similarity is taken and reference centring gives the speaker similarity score"
+    width: 2400
+    height: 461
 ---
 
 ## The problem
@@ -54,15 +62,19 @@ For data we used filtering only, starting from 218,000 short clips. For the voic
 
 The system has four parts. Our main part was the voice: from a short recording of anyone, it speaks Hindi, Tamil, English or Maithili in that person's voice. A router picks the pronunciation adapter for each sentence, a voice-conversion step keeps the speaker's sound, and a mood control (whisper, happy, sad, angry) can be turned up or down without extra training.
 
-![Block diagram of the voice system](/projects/inter-iit/fig-1.webp "The voice system: a language router and adapters sit on a frozen text-to-speech model, with voice conversion producing the final speech.")
+![Architecture of the voice system](/projects/inter-iit/arch-voice.webp "The voice system, from the team slide deck: a language router selects an adapter on the shared VoxCPM2 backbone, and Indic Seed-VC recovers the speaker's identity to produce the cloned speech.")
 
 The second part reads code-mixed replies. A cleanup step comes first, then a tagger marks the language of every word and the spans that contain facts. Three trained readers work side by side: one writes amounts, dates, times and IDs the way a bilingual speaker would say them, one rewrites other words in the script the voice pronounces best, and one handles names. A verifier checks each reading against its source.
 
-![Pipeline diagram of the text normaliser](/projects/inter-iit/fig-2.webp "The code-mixed text normaliser, from cleanup and tagging through the readers to a code verifier.")
+![Architecture of the code-mixed text reader](/projects/inter-iit/arch-reader.webp "The code-mixed text reader, from the team slide deck: cleanup and tagging, a small trainable layer feeding three readers side by side, then a code verifier and the hand-off to the voice, with one example sentence worked through underneath.")
 
 The last part is a judge. It scores a clip for naturalness, pronunciation and speaker similarity using frozen speech models and a simple ranker.
 
-![Diagram of the quality judge](/projects/inter-iit/fig-4.webp "The quality judge: frozen speech models turn a clip, its text and a reference voice into scores.")
+![Naturalness scoring in the quality judge](/projects/inter-iit/arch-judge-naturalness.webp "The judge's naturalness score: frozen speech features feed a ranker trained on listener votes.")
+
+![Pronunciation and word identity scoring in the quality judge](/projects/inter-iit/arch-judge-pronunciation.webp "Pronunciation and word identity: several pieces of evidence are averaged into a pronunciation score, and a second path asks which of two candidate words was said.")
+
+![Speaker similarity scoring in the quality judge](/projects/inter-iit/arch-judge-similarity.webp "Speaker similarity: one frozen encoder compares the generated clip with the reference voice.")
 
 ## Results
 

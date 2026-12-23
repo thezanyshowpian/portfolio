@@ -71,6 +71,36 @@ export function initFit(): void {
     return h ? h.offsetHeight : 0;
   }
 
+  // The project panel repositions the page in ONE frame when a card opens/closes (an instant scrollTo of up to
+  // ~200 px plus a small scrollHeight change). The curve is a pure function of scroll progress, so it used to jump
+  // once. When the panel toggles and the progress then moves further than a normal frame of scrolling would, the
+  // drawn progress follows the real one at a capped rate instead (px-equivalent well under a wheel step).
+  const STEP_MAX = 0.006; // max progress change per frame while catching up
+  const JUMP = 0.012; // a one-frame progress change larger than this right after a panel toggle is not user scrolling
+  let pShown = -1;
+  let catching = false;
+  let armedAt = -1e9;
+  function smoothProgress(pRaw: number): number {
+    if (pShown < 0) return (pShown = pRaw);
+    const d = pRaw - pShown;
+    if (!catching && Math.abs(d) > JUMP && performance.now() - armedAt < 400) catching = true;
+    if (!catching) return (pShown = pRaw);
+    if (Math.abs(d) <= 0.0004) {
+      catching = false;
+      return (pShown = pRaw);
+    }
+    const step = Math.min(STEP_MAX, Math.max(0.0008, Math.abs(d) * 0.18));
+    pShown += Math.sign(d) * Math.min(step, Math.abs(d));
+    schedule();
+    return pShown;
+  }
+  const stage = document.getElementById('pstage');
+  const grid = document.getElementById('pgrid');
+  const arm = () => (armedAt = performance.now());
+  for (const el of [stage, grid]) {
+    if (el) new MutationObserver(arm).observe(el, { attributes: true, attributeFilter: ['hidden'] });
+  }
+
   function renderFit(): void {
     const W = innerWidth;
     const Hh = innerHeight;
@@ -78,7 +108,8 @@ export function initFit(): void {
     const hero = heroHeight();
     const doc = document.documentElement;
     const denom = doc.scrollHeight - innerHeight - hero * 0.5;
-    const p = denom > 0 ? clamp01((scrollY - hero * 0.5) / denom) : 0;
+    const pRaw = denom > 0 ? clamp01((scrollY - hero * 0.5) / denom) : 0;
+    const p = smoothProgress(pRaw);
     fitSvg!.style.opacity = String(hero > 0 ? Math.min(0.85, Math.max(0, (scrollY - hero * 0.35) / (hero * 0.3))) : 0);
     // full-bleed: data x in [0,1] maps past both viewport edges (4% each side) so it covers any width
     const X = (x: number) => (x * 1.08 - 0.04) * W;

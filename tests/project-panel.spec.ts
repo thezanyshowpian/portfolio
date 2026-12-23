@@ -495,3 +495,63 @@ for (const theme of ['dark', 'light'] as const) {
     expect(await bad()).toEqual([]);
   });
 }
+
+// p1-11: opening a card on a phone keeps the top of the expanded region (first slim row, else the card) inside the
+// viewport, with ONE instant scroll at most (the old rule kept the h2 still and could leave rows cut off above).
+const PHONES = [{ w: 390, h: 844 }, { w: 375, h: 667 }, { w: 320, h: 568 }, { w: 412, h: 915 }];
+for (const { w, h } of PHONES) {
+  for (const slug of slugs) {
+    test(`${w}x${h}: opening ${slug} keeps the first slim row fully in view, one scroll correction at most, close lands on the card`, async ({ page }) => {
+      test.setTimeout(120_000);
+      await page.setViewportSize({ width: w, height: h });
+      await page.goto('/');
+      for (const all of [false, true]) {
+        if (!all && slug === 'this-portfolio') continue; // card 5 only exists in the expanded grid
+        for (const off of ['h2', 'card-top', 'card-bottom']) {
+          await page.evaluate(() => { history.replaceState(null, '', '/'); });
+          if (all) await expandAll(page);
+          const card = cardOf(page, slug);
+          await page.evaluate(([s, o]) => {
+            const c = document.querySelector(`#projects .pcard[data-slug="${s}"]`)!;
+            if (o === 'h2') document.querySelector('#projects h2')!.scrollIntoView({ block: 'start' });
+            else c.scrollIntoView({ block: o === 'card-top' ? 'start' : 'end' });
+          }, [slug, off]);
+          await page.waitForTimeout(150);
+          // sample scrollY every frame from the click on (page.click would pre-scroll inside the recorder)
+          await card.locator('.pexp').evaluate((b) => {
+            const w = window as any;
+            w.__ys = [scrollY];
+            const t = () => { w.__ys.push(scrollY); w.__raf = requestAnimationFrame(t); };
+            t();
+            (b as HTMLElement).click();
+          });
+          await expect(panel(page)).toBeVisible();
+          await done(page);
+          await page.waitForTimeout(100);
+          const r = await page.evaluate(() => {
+            cancelAnimationFrame((window as any).__raf);
+            const ys: number[] = (window as any).__ys;
+            const moves = ys.slice(1).filter((y, i) => Math.abs(y - ys[i]) > 0.5).length;
+            const pre = [...document.querySelectorAll<HTMLElement>('#prows-pre .prow')].filter((x) => !x.hidden);
+            const first = (pre[0] ?? document.getElementById('ppanel')!).getBoundingClientRect();
+            const p = document.getElementById('ppanel')!.getBoundingClientRect();
+            return { moves, firstTop: first.top, panelTop: p.top, panelBottom: p.bottom, rows: pre.length, ih: innerHeight, x: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+          });
+          const tag = `${all ? 'all' : '3'} ${off}`;
+          expect(r.firstTop, `${tag} first row top`).toBeGreaterThanOrEqual(11.5);
+          expect(r.firstTop, `${tag} first row top`).toBeLessThan(r.ih - 80);
+          if (r.panelBottom - r.firstTop <= r.ih - 12) expect(r.panelBottom, `${tag} panel bottom`).toBeLessThanOrEqual(r.ih + 1); // fits: all of it is in view
+          expect(r.moves, `${tag} scroll changes after the click`).toBeLessThanOrEqual(1);
+          expect(r.x).toBeLessThanOrEqual(0);
+          // close: the card comes back into view (p1-10 behaviour)
+          await page.keyboard.press('Escape');
+          await expect(page.locator('#pstage')).toBeHidden();
+          await done(page);
+          const cb = await card.boundingBox();
+          expect(cb!.y, `${tag} card after close`).toBeGreaterThanOrEqual(-1);
+          expect(cb!.y + cb!.height, `${tag} card after close`).toBeLessThanOrEqual(h + 1);
+        }
+      }
+    });
+  }
+}

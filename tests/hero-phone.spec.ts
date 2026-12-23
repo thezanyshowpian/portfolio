@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
-import { record, getStarts, buildOrder, buildDone } from './helpers/hero';
+import { record, getStarts, buildOrder, buildDone, phoneFlow } from './helpers/hero';
 
-// Phone hero (p2-7): compact vertical diagram below 760px, wide diagram from 760px up.
+// Phone hero (p2-7, p2-9): compact top-to-bottom diagram below 760px, wide diagram from 760px up.
 const heroOverflow = (page: Page) => page.evaluate(() => {
   const h = document.getElementById('hero')!;
   const vw = document.documentElement.clientWidth;
@@ -74,6 +74,87 @@ for (const [w, h] of [[375, 812], [412, 915]] as const) {
       const r = await page.evaluate(() => ({ max: (window as any).__R.genMax, gens: (window as any).__R.gens }));
       expect(r.max).toBe(2);
       expect(r.gens.slice(0, 2)).toEqual(['learn', 'learn fast']);
+    });
+  });
+}
+
+// p2-9: the phone diagram is ONE connected top-to-bottom flow (no reserved empty bands), at every common phone width.
+type Flow = Awaited<ReturnType<typeof phoneFlow>>;
+const assertFlow = (f: Flow) => {
+  const msg = JSON.stringify(f.stages);
+  for (let k = 1; k < f.stages.length; k++) {
+    const a = f.stages[k - 1], b = f.stages[k];
+    expect(a.n, `${a.name} present`).toBeGreaterThan(0);
+    expect(b.top - a.bottom, `gap ${a.name} -> ${b.name} (SVG units) ${msg}`).toBeLessThanOrEqual(40);
+    expect(b.top, `${b.name} sits below ${a.name}`).toBeGreaterThan(a.top);
+  }
+  const S = Object.fromEntries(f.stages.map(s => [s.name, s]));
+  // horizontal: everything inside the 340-wide viewBox
+  for (const s of f.stages) { expect(s.left, s.name).toBeGreaterThanOrEqual(0); expect(s.right, s.name).toBeLessThanOrEqual(340); }
+  // ribbons attention -> out: one per column, starting inside the attention band, ending at the out line
+  expect(f.ribOut.length).toBe(S.out.n);
+  for (const r of f.ribOut) {
+    expect(r.top).toBeGreaterThanOrEqual(S.attention.top);
+    expect(r.top).toBeLessThanOrEqual(S.attention.bottom);
+    expect(Math.abs(r.bottom - S.out.top), 'attention->out ribbon reaches the out line').toBeLessThanOrEqual(4);
+  }
+  // out -> mlp ribbons
+  expect(f.ribMlp.some(r => Math.abs(r.top - S.out.bottom) <= 4 && Math.abs(r.bottom - S.mlp.top) <= 2), 'out->mlp ribbon').toBe(true);
+  // mlp -> softmax: every visible fan path starts at the MLP bottom and ends on a softmax row
+  expect(f.logits.length).toBeGreaterThanOrEqual(4);
+  for (const r of f.logits) {
+    expect(Math.abs(r.top - S.mlp.bottom), 'fan starts at the MLP').toBeLessThanOrEqual(2);
+    expect(r.bottom).toBeGreaterThanOrEqual(S.softmax.top);
+    expect(r.bottom).toBeLessThanOrEqual(S.softmax.bottom);
+  }
+  // no empty band before "other": it sits one row below the last filled candidate
+  if (f.candY.length) expect(f.otherY - Math.max(...f.candY), 'other follows the last candidate').toBeLessThanOrEqual(23);
+  // no empty band at the bottom: the viewBox ends right under the softmax block
+  const vbH = Number((f.vb || '').split(' ')[3]);
+  expect(vbH - S.softmax.bottom).toBeLessThanOrEqual(16);
+};
+
+for (const [w, h] of [[320, 640], [375, 812], [390, 844], [412, 915]] as const) {
+  test.describe(`phone flow ${w}x${h} @hero`, () => {
+    test.use({ viewport: { width: w, height: h }, hasTouch: true });
+
+    test('one connected top-to-bottom flow; fixed height through build-in and prompt change; tap + keys focus a token', async ({ page }) => {
+      test.setTimeout(60000);
+      await page.route('**/api/predict', r => r.fulfill({ status: 503, contentType: 'application/json', body: '{"v":1,"ok":false,"error":"disabled"}' }));
+      await record(page);
+      await page.goto('/');
+      const tf = page.locator('#tf');
+      await expect(tf).toHaveClass(/\bcp\b/);
+      const o = await heroOverflow(page);
+      expect(o.sw, JSON.stringify(o)).toBeLessThanOrEqual(o.cw);
+      expect(o.right, JSON.stringify(o)).toBeLessThanOrEqual(o.vw + 0.5);
+      const ssr = await phoneFlow(page);
+      assertFlow(ssr);
+      const h0 = (await tf.boundingBox())!.height;
+      await buildDone(page, 1);
+      expect((await tf.boundingBox())!.height).toBe(h0);
+      // after the first predictions land (packed "other"), and after a prompt change + rebuild: same box, still one flow
+      await expect.poll(() => page.locator('#tf [data-role="pct"]').first().textContent(), { timeout: 20000 }).toMatch(/\d\.\d\d%$/);
+      assertFlow(await phoneFlow(page));
+      await page.locator('#inp').fill('I build small tools');
+      await page.locator('#inp').press('Enter');
+      await buildDone(page, 2);
+      const f2 = await phoneFlow(page);
+      expect(f2.vb).toBe(ssr.vb);
+      expect((await tf.boundingBox())!.height).toBe(h0);
+      assertFlow(f2);
+      // tap a token: its attention row lights up; tap again: off
+      const lbl = page.locator('#tf [data-g="tok"]').nth(2);
+      await lbl.tap();
+      await expect(tf).toHaveClass(/\bfocus\b/);
+      expect(await page.locator('#tf .dot.dhl[data-i="2"]').count()).toBe(3);
+      await lbl.tap();
+      await expect(tf).not.toHaveClass(/\bfocus\b/);
+      // keyboard: focus the first token, arrow down moves to the next one
+      await page.locator('#tf [data-g="tok"]').first().focus();
+      await page.keyboard.press('ArrowDown');
+      await expect(page.locator('#tf [data-g="tok"]').nth(1)).toBeFocused();
+      await expect(page.locator('#tf [data-g="tok"]').nth(1)).toHaveAttribute('aria-label', /^token 2: .+, show its attention$/);
     });
   });
 }

@@ -19,8 +19,11 @@ export const skillsSchema = z.object({
 });
 export const projectSchema = z.object({
   num: z.string(), meta: z.string(), title: z.string(), summary: z.string(), result: z.string(),
-  tags: z.array(z.string()), more: z.boolean().default(false), soon: z.boolean().default(false),
-  order: z.number(),
+  tags: z.array(z.string()), order: z.number(),
+  repo: z.string().url().optional(), report: z.string().url().optional(),
+  presentation: z.string().url().optional(), live: z.string().url().optional(),
+  highlights: z.array(z.string()).default([]),
+  gallery: z.array(z.object({ src: z.string(), alt: z.string(), width: z.number().default(800), height: z.number().default(600) })).default([]),
 });
 export const blogSchema = z.object({
   title: z.string(), url: z.string().url(), tag: z.string(), date: z.string(), readTime: z.string(),

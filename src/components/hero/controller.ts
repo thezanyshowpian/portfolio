@@ -145,8 +145,8 @@ async function main(): Promise<void> {
   document.addEventListener('visibilitychange', () => { src.hidden = document.hidden; syncPaused(); });
 
   const gen = Number(svg.dataset.gen) || undefined;
-  let N = 0, NV = 0;
-  const lay: dg.Lay | undefined = C && (t => C.layoutC(t, undefined, NV));
+  let N = 0;
+  const lay: dg.Lay | undefined = C?.layoutC;
   const prep = (text: string) => {
     unfocus();
     // user text must be tokenized last: cloud.ts keeps lastText
@@ -157,10 +157,7 @@ async function main(): Promise<void> {
     toks = [...base];
     renderSent();
     N = gen && dB.length === base.length && dB.every((t, i) => t === base[i]) ? runMax(base, gen) : maxN(base);
-    NV = N;
-    const viewH = C ? C.svgHeightC(N) : svgHeight(N);
-    svg.setAttribute('viewBox', `0 0 ${C ? C.CW : 1240} ${viewH}`);
-    return viewH;
+    svg.setAttribute('viewBox', C ? `0 0 ${C.CW} ${C.svgHeightC()}` : `0 0 1240 ${svgHeight(N)}`);
   };
 
   // reduced motion (6.9, D1): one completed frame, no loop
@@ -171,8 +168,9 @@ async function main(): Promise<void> {
     svg.classList.remove('assemble');
     G = dg.build(svg, base, lay);
     bt = [...base];
-    const { c } = await predictWithFallback(bt);
+    const { c: c0 } = await predictWithFallback(bt);
     if (id !== runId) return;
+    const c = C ? C.fitC(G, c0) : c0;
     dg.setAria(svg, bt, c);
     setHead(head, false);
     dg.setDots(G, bt, head);
@@ -262,8 +260,9 @@ async function main(): Promise<void> {
       dg.glow(G, ['mlp']);
       if (!await W(1400)) return;
       dg.glow(G, []);
-      const { c } = await h.settle();
+      const { c: c0 } = await h.settle();
       if (!alive()) return;
+      const c = C ? C.fitC(G, c0) : c0;
       dg.setAria(svg, bt, c);
       dg.showLogits(G, c);
       if (!await W(40)) return;

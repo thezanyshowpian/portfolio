@@ -1,6 +1,10 @@
 ---
-import { getProjects } from '../../lib/content';
+import { getProjects, getProjectPanels } from '../../lib/content';
 const projects = await getProjects();
+const panels = await getProjectPanels();
+const panelMap = new Map(panels.map((x) => [x.slug, x.html]));
+const panelProjects = projects.filter((p) => panelMap.has(p.slug));
+const LIMIT = 3;
 const links = (p: (typeof projects)[number]) => [
   p.repo && { href: p.repo, label: 'GitHub repo' },
   p.report && { href: p.report, label: 'Report' },
@@ -12,18 +16,25 @@ const links = (p: (typeof projects)[number]) => [
 <section class="s" id="projects">
   <div class="pwrap">
     <h2>Projects</h2>
-    <div class="pgrid">
-      {projects.map((p) => {
+    <div class="pgrid" id="pgrid">
+      {projects.map((p, i) => {
         const ls = links(p);
-        const expandable = ls.length > 0 || p.gallery.length > 0 || p.highlights.length > 0;
+        const hasPanel = panelMap.has(p.slug);
+        const expandable = hasPanel || ls.length > 0 || p.gallery.length > 0 || p.highlights.length > 0;
+        const extra = i >= LIMIT;
         return (
-          <article class="pcard">
+          <article class="pcard" data-slug={p.slug} hidden={extra} data-extra={extra ? '' : undefined}>
             <div class="ptop"><span class="pk">{p.num}</span><span class="pm">{p.meta}</span></div>
             <h3>{p.title}</h3>
             <p>{p.summary}</p>
             <div class="pres">{p.result}</div>
             <div class="tags">{p.tags.join(' · ')}</div>
-            {expandable && (
+            {hasPanel && (
+              <button class="pexp" type="button" aria-haspopup="dialog" data-slug={p.slug}>
+                <span class="lbl">show more</span> <span class="arrow" aria-hidden="true">→</span>
+              </button>
+            )}
+            {!hasPanel && expandable && (
               <>
                 <button class="pexp" type="button" aria-expanded="false" aria-controls={`pd-${p.slug}`}>
                   <span class="lbl">show more</span> <span class="arrow" aria-hidden="true">↓</span>
@@ -49,11 +60,52 @@ const links = (p: (typeof projects)[number]) => [
         );
       })}
     </div>
+    {projects.length > LIMIT && (
+      <button class="morebtn" id="pmore-toggle" type="button" aria-expanded="false" aria-controls="pgrid">
+        <span class="lbl">show more projects</span> <span class="arrow" aria-hidden="true">↓</span>
+      </button>
+    )}
     <a class="pall" href="https://github.com/thezanyshowpian" target="_blank" rel="noopener noreferrer">all repos on GitHub →</a>
   </div>
+  {panelProjects.length > 0 && (
+    <>
+      <div id="ptpl" hidden>
+        {panelProjects.map((p) => {
+          const html = panelMap.get(p.slug)!;
+          const ls = links(p);
+          return (
+            <template data-panel={p.slug}>
+              <p class="pres">{p.result}</p>
+              {ls.length > 0 && (
+                <div class="plinks">
+                  {ls.map((l) => <a href={l.href} target="_blank" rel="noopener noreferrer">{l.label} <span aria-hidden="true">↗</span></a>)}
+                </div>
+              )}
+              <div class="pprose" set:html={html} />
+            </template>
+          );
+        })}
+      </div>
+      <div id="ppanel" class="ppanel" role="dialog" aria-modal="true" aria-labelledby="ptitle" hidden>
+        <div class="phd">
+          <h2 id="ptitle" tabindex="-1"></h2>
+          <button class="pclose" type="button">close <span aria-hidden="true">✕</span></button>
+        </div>
+        <div class="ptabs" role="tablist" aria-label="Projects" aria-orientation="vertical">
+          {panelProjects.map((p) => (
+            <button class="ptab" type="button" role="tab" id={`ptab-${p.slug}`} aria-controls="ppbody" aria-selected="false" tabindex="-1" data-slug={p.slug} data-title={p.title}>
+              <span class="pk">{p.num}</span> {p.title}
+            </button>
+          ))}
+        </div>
+        <div class="pbody" id="ppbody" role="tabpanel" tabindex="0"></div>
+      </div>
+    </>
+  )}
 </section>
 <script>
-  document.querySelectorAll<HTMLButtonElement>('.pexp').forEach((b) => {
+  // inline expander (projects without a case-study panel)
+  document.querySelectorAll<HTMLButtonElement>('.pexp[aria-controls]').forEach((b) => {
     b.addEventListener('click', () => {
       const open = b.getAttribute('aria-expanded') !== 'true';
       b.setAttribute('aria-expanded', String(open));
@@ -64,6 +116,35 @@ const links = (p: (typeof projects)[number]) => [
       if (l) l.textContent = open ? 'show less' : 'show more';
     });
   });
+  // section show more / show less (cards beyond the first three)
+  const tog = document.getElementById('pmore-toggle');
+  const setExpanded = (open: boolean) => {
+    if (!tog) return;
+    tog.setAttribute('aria-expanded', String(open));
+    const l = tog.querySelector('.lbl');
+    if (l) l.textContent = open ? 'show less' : 'show more projects';
+    document.querySelectorAll<HTMLElement>('.pcard[data-extra]').forEach((c) => {
+      c.hidden = !open;
+      c.classList.toggle('more', open);
+    });
+  };
+  tog?.addEventListener('click', () => setExpanded(tog.getAttribute('aria-expanded') !== 'true'));
+  const panel = document.getElementById('ppanel');
+  if (panel) {
+    // panel code is a separate chunk, fetched on first use (or when idle / deep link)
+    let mod: Promise<{ initPanel: typeof import('../projects/panel').initPanel }> | null = null;
+    let api: ReturnType<typeof import('../projects/panel').initPanel> | null = null;
+    const load = () => {
+      mod ??= import('../projects/panel');
+      return mod.then((m) => (api ??= m.initPanel(panel, setExpanded)));
+    };
+    document.querySelectorAll<HTMLButtonElement>('.pexp[data-slug]').forEach((b) => {
+      b.addEventListener('click', () => load().then((a) => a.open(b.dataset.slug!, b)));
+    });
+    if (/^#project-/.test(location.hash)) load();
+    else if ('requestIdleCallback' in window) requestIdleCallback(() => load());
+    else setTimeout(load, 2000);
+  }
 </script>
 <style>
   .pgrid { align-items: start; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
@@ -85,5 +166,42 @@ const links = (p: (typeof projects)[number]) => [
   .pall { display: inline-block; margin-top: 22px; font-family: var(--mono); font-size: 13px; }
   @media (prefers-reduced-motion: reduce) {
     .pdetail, .pdetail.open, .pexp .arrow { transition: none; }
+  }
+</style>
+<style is:global>
+  html.plock, html.plock body { overflow: hidden; }
+  .ppanel { position: fixed; inset: 0; z-index: 30; background: var(--bg); color: var(--text); display: grid; grid-template-columns: minmax(0, 1fr) 240px; grid-template-rows: auto minmax(0, 1fr); grid-template-areas: 'hd tabs' 'body tabs'; }
+  .ppanel[hidden] { display: none; }
+  .phd { grid-area: hd; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px clamp(20px, 5vw, 56px) 14px; border-bottom: 1px solid var(--line); }
+  .phd h2 { margin: 0; font-size: clamp(20px, 2.6vw, 30px); letter-spacing: -.02em; }
+  .pclose { font-family: var(--mono); font-size: 12px; color: var(--trace); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; cursor: pointer; white-space: nowrap; transition: border-color .2s, box-shadow .2s; }
+  .pclose:hover { border-color: var(--trace); box-shadow: var(--glow-trace-box); }
+  .pclose:focus-visible, .ptab:focus-visible, .pbody:focus-visible, .ppanel a:focus-visible, #ptitle:focus-visible { outline: 2px solid var(--trace); outline-offset: 2px; }
+  #ptitle:focus { outline: none; }
+  .ptabs { grid-area: tabs; display: flex; flex-direction: column; gap: 8px; padding: 22px 16px; background: var(--panel); border-left: 1px solid var(--line); overflow-y: auto; }
+  .ptab { text-align: left; font-family: var(--mono); font-size: 12px; line-height: 1.4; color: var(--text-2); background: transparent; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; cursor: pointer; transition: border-color .2s, color .2s, background .2s; }
+  .ptab .pk { margin-right: 4px; }
+  .ptab:hover { border-color: var(--trace); color: var(--text); }
+  .ptab[aria-selected='true'] { border-color: var(--trace); color: var(--text); background: var(--card-bg); box-shadow: var(--glow-trace-box); }
+  .pbody { grid-area: body; overflow-y: auto; overscroll-behavior: contain; padding: 22px clamp(20px, 5vw, 56px) 64px; }
+  .pbody > .pres, .pbody > .plinks, .pbody > .pprose { max-width: 720px; margin-left: auto; margin-right: auto; }
+  .pbody .pres { margin-top: 0; }
+  .pprose { font-size: 16px; line-height: 1.7; color: var(--text-2); }
+  .pprose h2 { font-size: 22px; color: var(--text); margin: 36px 0 10px; letter-spacing: -.01em; }
+  .pprose p { margin: 0 0 14px; }
+  .pprose ul, .pprose ol { padding-left: 22px; margin: 0 0 14px; }
+  .pprose li + li { margin-top: 5px; }
+  .pprose a { color: var(--trace); }
+  .pprose strong { color: var(--text); }
+  .pprose code { font-family: var(--mono); font-size: .9em; background: var(--panel-2); border-radius: 4px; padding: 1px 5px; }
+  .pprose figure { margin: 24px 0; }
+  .pprose img { display: block; width: 100%; max-width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); }
+  .pprose figcaption { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+  @media (max-width: 759px) {
+    .ppanel { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: 'hd' 'tabs' 'body'; }
+    .ptabs { flex-direction: row; overflow-x: auto; overflow-y: hidden; padding: 10px 16px; border-left: 0; border-bottom: 1px solid var(--line); scrollbar-width: thin; }
+    .ptab { white-space: nowrap; flex: 0 0 auto; }
+    .phd { padding: 14px 16px 10px; }
+    .pbody { padding: 18px 16px 56px; }
   }
 </style>

@@ -30,7 +30,7 @@ for (const w of [375, 768, 1280, 1512, 1920]) {
 test('prefers-reduced-motion: no running looping animations', async ({ browser }) => {
   const ctx = await browser.newContext({ reducedMotion: 'reduce' });
   const page = await ctx.newPage();
-  await page.goto('http://localhost:4399/');
+  await page.goto(`http://localhost:${process.env.PW_PORT ?? 4399}/`);
   await page.waitForTimeout(1500);
   const max = await page.evaluate(() => document.documentElement.scrollHeight);
   await page.evaluate((y) => window.scrollTo(0, y), max); // trigger contact intro too

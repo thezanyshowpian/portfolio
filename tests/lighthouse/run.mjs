@@ -5,7 +5,7 @@ import { launch } from 'chrome-launcher';
 import lighthouse from 'lighthouse';
 import { chromium } from '@playwright/test';
 
-const PORT = 4398;
+const PORT = Number(process.env.LH_PORT ?? 4398);
 const URL = `http://localhost:${PORT}/`;
 execSync('npm run build', { stdio: 'inherit' });
 const srv = spawn('npm', ['run', 'preview', '--', '--port', String(PORT), '--host', 'localhost', '--ignore-lock'], { stdio: 'ignore' });

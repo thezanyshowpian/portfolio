@@ -30,7 +30,7 @@ const links = (p: (typeof projects)[number]) => [
             <div class="pres">{p.result}</div>
             <div class="tags">{p.tags.join(' · ')}</div>
             {hasPanel && (
-              <button class="pexp" type="button" aria-haspopup="dialog" data-slug={p.slug}>
+              <button class="pexp" type="button" aria-expanded="false" aria-controls="ppanel" data-slug={p.slug}>
                 <span class="lbl">show more</span> <span class="arrow" aria-hidden="true">→</span>
               </button>
             )}
@@ -60,6 +60,34 @@ const links = (p: (typeof projects)[number]) => [
         );
       })}
     </div>
+    {panelProjects.length > 0 && (
+      <div id="pstage" class="pstage" hidden>
+        <section id="ppanel" class="ppanel" role="region" aria-label="Case study">
+          <div class="pframe" aria-hidden="true"></div>
+          <div class="pinner">
+            <header class="phd">
+              <div class="phl2">
+                <p id="pmeta" class="pmeta"></p>
+                <h3 id="ptitle" tabindex="-1"></h3>
+              </div>
+              <button class="pclose" type="button">close <span aria-hidden="true">✕</span></button>
+            </header>
+            <div class="pbody" id="ppbody" tabindex="0"></div>
+          </div>
+        </section>
+        <div class="prail">
+          <p id="prail-label" class="prl">other projects</p>
+          <div class="ptabs" role="tablist" aria-orientation="vertical" aria-labelledby="prail-label">
+            {panelProjects.map((p) => (
+              <button class="ptab" type="button" role="tab" aria-selected="false" aria-controls="ppanel" data-slug={p.slug} data-title={p.title} data-meta={p.meta}>
+                <span class="pk">{p.num}</span> {p.title}
+              </button>
+            ))}
+          </div>
+        </div>
+        <p class="sr-only" id="pstatus" aria-live="polite"></p>
+      </div>
+    )}
     {projects.length > LIMIT && (
       <button class="morebtn" id="pmore-toggle" type="button" aria-expanded="false" aria-controls="pgrid">
         <span class="lbl">show more projects</span> <span class="arrow" aria-hidden="true">↓</span>
@@ -86,26 +114,12 @@ const links = (p: (typeof projects)[number]) => [
           );
         })}
       </div>
-      <div id="ppanel" class="ppanel" role="dialog" aria-modal="true" aria-labelledby="ptitle" hidden>
-        <div class="phd">
-          <h2 id="ptitle" tabindex="-1"></h2>
-          <button class="pclose" type="button">close <span aria-hidden="true">✕</span></button>
-        </div>
-        <div class="ptabs" role="tablist" aria-label="Projects" aria-orientation="vertical">
-          {panelProjects.map((p) => (
-            <button class="ptab" type="button" role="tab" id={`ptab-${p.slug}`} aria-controls="ppbody" aria-selected="false" tabindex="-1" data-slug={p.slug} data-title={p.title}>
-              <span class="pk">{p.num}</span> {p.title}
-            </button>
-          ))}
-        </div>
-        <div class="pbody" id="ppbody" role="tabpanel" tabindex="0"></div>
-      </div>
     </>
   )}
 </section>
 <script>
   // inline expander (projects without a case-study panel)
-  document.querySelectorAll<HTMLButtonElement>('.pexp[aria-controls]').forEach((b) => {
+  document.querySelectorAll<HTMLButtonElement>('.pexp[aria-controls^="pd-"]').forEach((b) => {
     b.addEventListener('click', () => {
       const open = b.getAttribute('aria-expanded') !== 'true';
       b.setAttribute('aria-expanded', String(open));
@@ -129,14 +143,14 @@ const links = (p: (typeof projects)[number]) => [
     });
   };
   tog?.addEventListener('click', () => setExpanded(tog.getAttribute('aria-expanded') !== 'true'));
-  const panel = document.getElementById('ppanel');
-  if (panel) {
+  const stage = document.getElementById('pstage');
+  if (stage) {
     // panel code is a separate chunk, fetched on first use (or when idle / deep link)
     let mod: Promise<{ initPanel: typeof import('../projects/panel').initPanel }> | null = null;
     let api: ReturnType<typeof import('../projects/panel').initPanel> | null = null;
     const load = () => {
       mod ??= import('../projects/panel');
-      return mod.then((m) => (api ??= m.initPanel(panel, setExpanded)));
+      return mod.then((m) => (api ??= m.initPanel(stage, setExpanded)));
     };
     document.querySelectorAll<HTMLButtonElement>('.pexp[data-slug]').forEach((b) => {
       b.addEventListener('click', () => load().then((a) => a.open(b.dataset.slug!, b)));
@@ -170,41 +184,47 @@ const links = (p: (typeof projects)[number]) => [
 </style>
 <style is:global>
   html { scrollbar-gutter: stable; }
-  html.plock, html.plock body { overflow: hidden; }
-  /* panel covers the page: stop painting the filtered SVG layers behind it (they made the grow-in lag near the page bottom) */
-  html.plock-done #fit, html.plock-done #mlp, html.plock-done #contact svg, html.plock-done [data-hero] svg { visibility: hidden; }
-  .ppanel { will-change: clip-path; contain: layout paint; position: fixed; inset: 0; z-index: 30; background: var(--bg); color: var(--text); display: grid; grid-template-columns: minmax(0, 1fr) 240px; grid-template-rows: auto minmax(0, 1fr); grid-template-areas: 'hd tabs' 'body tabs'; }
-  .ppanel[hidden] { display: none; }
-  .phd { grid-area: hd; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px clamp(20px, 5vw, 56px) 14px; border-bottom: 1px solid var(--line); }
-  .phd h2 { margin: 0; font-size: clamp(20px, 2.6vw, 30px); letter-spacing: -.02em; }
-  .pclose { font-family: var(--mono); font-size: 12px; color: var(--trace); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; cursor: pointer; white-space: nowrap; transition: border-color .2s, box-shadow .2s; }
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  #pgrid[hidden], #pmore-toggle[hidden], .pstage[hidden], .ptab[hidden] { display: none; }
+  .pstage { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: 20px; align-items: start; width: 100%; }
+  .ppanel { position: relative; height: clamp(520px, 82vh, 880px); min-width: 0; color: var(--text); }
+  .pframe { position: absolute; inset: 0; background: var(--card-bg); border: 1px solid var(--grid); border-radius: 14px; box-shadow: var(--sh-card); transform-origin: 0 0; pointer-events: none; }
+  .pinner { position: relative; height: 100%; display: flex; flex-direction: column; min-height: 0; }
+  .phd { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 20px 24px 14px; border-bottom: 1px solid var(--line); }
+  #projects .pmeta { margin: 0 0 6px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  #projects .phd h3 { margin: 0; font-size: clamp(20px, 2.4vw, 28px); letter-spacing: -.02em; }
+  .pclose { flex: 0 0 auto; font-family: var(--mono); font-size: 12px; color: var(--trace); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; cursor: pointer; white-space: nowrap; transition: border-color .2s, box-shadow .2s; }
   .pclose:hover { border-color: var(--trace); box-shadow: var(--glow-trace-box); }
   .pclose:focus-visible, .ptab:focus-visible, .pbody:focus-visible, .ppanel a:focus-visible, #ptitle:focus-visible { outline: 2px solid var(--trace); outline-offset: 2px; }
   #ptitle:focus { outline: none; }
-  .ptabs { grid-area: tabs; display: flex; flex-direction: column; gap: 8px; padding: 22px 16px; background: var(--panel); border-left: 1px solid var(--line); overflow-y: auto; }
-  .ptab { text-align: left; font-family: var(--mono); font-size: 12px; line-height: 1.4; color: var(--text-2); background: transparent; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; cursor: pointer; transition: border-color .2s, color .2s, background .2s; }
-  .ptab .pk { margin-right: 4px; }
-  .ptab:hover { border-color: var(--trace); color: var(--text); }
-  .ptab[aria-selected='true'] { border-color: var(--trace); color: var(--text); background: var(--card-bg); box-shadow: var(--glow-trace-box); }
-  .pbody { grid-area: body; overflow-y: auto; overscroll-behavior: contain; padding: 22px clamp(20px, 5vw, 56px) 64px; }
-  .pbody > .pres, .pbody > .plinks, .pbody > .pprose { max-width: 720px; margin-left: auto; margin-right: auto; }
+  .pbody { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 20px 24px 40px; }
+  .pbody > .pres, .pbody > .plinks, .pbody > .pprose { max-width: 720px; }
   .pbody .pres { margin-top: 0; }
-  .pprose { font-size: 16px; line-height: 1.7; color: var(--text-2); }
-  .pprose h2 { font-size: 22px; color: var(--text); margin: 36px 0 10px; letter-spacing: -.01em; }
-  .pprose p { margin: 0 0 14px; }
-  .pprose ul, .pprose ol { padding-left: 22px; margin: 0 0 14px; }
-  .pprose li + li { margin-top: 5px; }
-  .pprose a { color: var(--trace); }
-  .pprose strong { color: var(--text); }
-  .pprose code { font-family: var(--mono); font-size: .9em; background: var(--panel-2); border-radius: 4px; padding: 1px 5px; }
-  .pprose figure { margin: 24px 0; }
-  .pprose img { display: block; width: 100%; max-width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); }
-  .pprose figcaption { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+  .prail { min-width: 0; }
+  #projects .prl { margin: 4px 0 10px; font-family: var(--mono); font-size: 11px; color: var(--muted); text-transform: lowercase; }
+  .ptabs { display: flex; flex-direction: column; gap: 8px; }
+  .ptab { text-align: left; font-family: var(--mono); font-size: 12px; line-height: 1.4; color: var(--text-2); background: var(--card-bg); border: 1px solid var(--grid); border-radius: 999px; padding: 9px 14px; cursor: pointer; transition: border-color .2s, color .2s, box-shadow .2s; }
+  .ptab .pk { margin-right: 4px; }
+  .ptab:hover { border-color: var(--trace); color: var(--text); box-shadow: var(--glow-trace-box); }
+  #projects .pprose { font-size: 16px; line-height: 1.7; color: var(--text-2); }
+  #projects .pprose h2 { font-size: 22px; color: var(--text); margin: 36px 0 10px; letter-spacing: -.01em; }
+  #projects .pprose p { margin: 0 0 14px; }
+  #projects .pprose ul, #projects .pprose ol { padding-left: 22px; margin: 0 0 14px; }
+  #projects .pprose li + li { margin-top: 5px; }
+  #projects .pprose a { color: var(--trace); }
+  #projects .pprose strong { color: var(--text); }
+  #projects .pprose code { font-family: var(--mono); font-size: .9em; background: var(--panel-2); border-radius: 4px; padding: 1px 5px; }
+  #projects .pprose figure { margin: 24px 0; }
+  #projects .pprose img { display: block; width: 100%; max-width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); }
+  #projects .pprose figcaption { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
   @media (max-width: 759px) {
-    .ppanel { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: 'hd' 'tabs' 'body'; }
-    .ptabs { flex-direction: row; overflow-x: auto; overflow-y: hidden; padding: 10px 16px; border-left: 0; border-bottom: 1px solid var(--line); scrollbar-width: thin; }
+    .pstage { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .prail { order: -1; }
+    .prl { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .ptabs { flex-direction: row; overflow-x: auto; overflow-y: hidden; padding-bottom: 6px; scrollbar-width: thin; }
     .ptab { white-space: nowrap; flex: 0 0 auto; }
-    .phd { padding: 14px 16px 10px; }
-    .pbody { padding: 18px 16px 56px; }
+    .ppanel { height: min(85vh, 760px); }
+    .phd { padding: 16px 16px 12px; }
+    .pbody { padding: 16px 16px 32px; }
   }
 </style>

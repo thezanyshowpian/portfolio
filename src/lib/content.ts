@@ -1,6 +1,7 @@
 import { getCollection } from 'astro:content';
 import type { BlogPost, Handle, Profile, Project, SkillGroup } from './types';
 import { profileSchema, skillsSchema } from '../content.config';
+import { figurize } from './figures';
 import profileRaw from '../content/profile/profile.json';
 import skillsRaw from '../content/skills/skills.json';
 
@@ -18,6 +19,17 @@ export async function getProjects(): Promise<Project[]> {
   return entries
     .map((e: { id: string; data: object }) => ({ slug: e.id, ...e.data }) as Project)
     .sort((a, b) => a.order - b.order);
+}
+
+/** Projects with a non-empty markdown body get a case-study panel (CVM++ has none). Figures post-processed with real dims. */
+export async function getProjectPanels(): Promise<{ slug: string; html: string }[]> {
+  const entries = await getCollection('projects');
+  const out: { slug: string; html: string }[] = [];
+  for (const e of entries as any[]) {
+    if (!(e.body ?? '').trim()) continue;
+    out.push({ slug: e.id, html: figurize(e.rendered?.html ?? '', e.data.gallery ?? []) });
+  }
+  return out;
 }
 
 export async function getBlogPosts(): Promise<BlogPost[]> {

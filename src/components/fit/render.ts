@@ -80,7 +80,8 @@ export function initFit(): void {
     const denom = doc.scrollHeight - innerHeight - hero * 0.5;
     const p = denom > 0 ? clamp01((scrollY - hero * 0.5) / denom) : 0;
     fitSvg!.style.opacity = String(hero > 0 ? Math.min(0.85, Math.max(0, (scrollY - hero * 0.35) / (hero * 0.3))) : 0);
-    const X = (x: number) => 40 + x * (W - 80);
+    // full-bleed: data x in [0,1] maps past both viewport edges (4% each side) so it covers any width
+    const X = (x: number) => (x * 1.08 - 0.04) * W;
     const Y = (y: number) => Hh * 0.5 - y * Hh * 0.28;
 
     const stages = FITS.length;

@@ -14,11 +14,11 @@ nav a:hover { color: var(--trace); }
 .navbtn { font-family: var(--mono); font-size: 13px; color: var(--text); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 7px 11px; cursor: pointer; text-decoration: none; }
 .navbtn:hover { border-color: var(--trace); color: var(--trace); }
 /* nav link underline: dot at the pointer x grows both ways (centre on keyboard focus) */
-nav .links > a:not(.kwazy) { position: relative; padding-bottom: 3px; }
-nav .links > a:not(.kwazy)::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--trace); border-radius: 1px; transform: scaleX(0); transform-origin: var(--ux, 50%) 50%; opacity: 0; transition: transform .38s cubic-bezier(.2,.8,.2,1), opacity .2s ease; }
-nav .links > a:not(.kwazy):focus-visible { color: var(--trace); outline: none; }
-nav .links > a:not(.kwazy):focus-visible::after { transform: scaleX(1); opacity: 1; transform-origin: 50% 50%; }
-@media (hover: hover) { nav .links > a:not(.kwazy):hover::after { transform: scaleX(1); opacity: 1; } }
+nav .links > a { position: relative; padding-bottom: 3px; }
+nav .links > a::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--trace); border-radius: 1px; transform: scaleX(0); transform-origin: var(--ux, 50%) 50%; opacity: 0; transition: transform .38s cubic-bezier(.2,.8,.2,1), opacity .2s ease; }
+nav .links > a:focus-visible { color: var(--trace); outline: none; }
+nav .links > a:focus-visible::after { transform: scaleX(1); opacity: 1; transform-origin: 50% 50%; }
+@media (hover: hover) { nav .links > a:hover::after { transform: scaleX(1); opacity: 1; } }
 /* resume button: 2D fill from the pointer + small scale-up */
 #cvBtn { position: relative; isolation: isolate; overflow: hidden; transition: transform .3s cubic-bezier(.2,.8,.2,1), color .25s ease, border-color .25s ease; }
 #cvBtn::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--trace); clip-path: circle(0 at var(--ux, 50%) var(--uy, 50%)); transition: clip-path .5s cubic-bezier(.2,.8,.2,1); }
@@ -27,11 +27,6 @@ nav .links > a:not(.kwazy):focus-visible::after { transform: scaleX(1); opacity:
 @media (hover: hover) { #cvBtn:hover { color: var(--on-trace); border-color: var(--trace); transform: scale(1.05); } #cvBtn:hover::before { clip-path: circle(150% at var(--ux, 50%) var(--uy, 50%)); } }
 @media (prefers-reduced-motion: reduce) { #cvBtn, #cvBtn:hover, #cvBtn:focus-visible { transform: none; } }
 [tabindex="-1"]:focus { outline: none; }
-nav a.kwazy { font-family: var(--mono); font-size: 13px; background: transparent; color: var(--accent); border: 1px solid var(--accent); padding: 8px 14px; border-radius: 6px; cursor: not-allowed; opacity: .7; }
-nav a.kwazy:hover { color: var(--accent); }
-.kwazy::before { content: "$ "; color: var(--muted); }
-.kwazy:hover { animation: glitch .35s steps(2) infinite; box-shadow: var(--glow-accent); }
-@keyframes glitch { 0% { transform: translate(0); text-shadow: 2px 0 var(--trace), -2px 0 var(--accent); } 50% { transform: translate(-1px, 1px); text-shadow: -2px 0 var(--trace), 2px 0 var(--q); } 100% { transform: translate(1px, -1px); } }
 .cmt { font-family: var(--mono); font-size: 12px; color: var(--muted); }
 
 /* sections */
@@ -94,9 +89,9 @@ section.s p { color: var(--text-2); line-height: 1.6; margin: 0; }
 .facts span { display: inline-block; width: 64px; font-family: var(--mono); font-size: 11px; color: var(--trace); }
 
 /* responsive */
-@media (max-width: 980px) { nav .links { gap: 12px; } .navbtn, nav a.kwazy { padding: 6px 9px; font-size: 12px; } }
+@media (max-width: 980px) { nav .links { gap: 12px; } .navbtn { padding: 6px 9px; font-size: 12px; } }
 @media (max-width: 760px) {
-  nav .links > a:not(.kwazy):not(.navbtn) { display: none; }
+  nav .links > a:not(.navbtn) { display: none; }
   section.s { min-height: auto; padding: 72px 0; }
   .about { grid-template-columns: 1fr; }
   .ph { max-width: 300px; margin: 0 auto; }

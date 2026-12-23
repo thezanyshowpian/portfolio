@@ -427,6 +427,19 @@ test.describe('mobile rows', () => {
   });
 });
 
+for (const theme of ['dark', 'light'] as const) {
+  test(`axe at 390 with slim rows open: 0 serious/critical (${theme})`, async ({ page }) => {
+    await page.addInitScript((t) => localStorage.setItem('theme', t), theme);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await cardOf(page, 'neural-world-model').locator('.pexp').click();
+    await done(page);
+    await expect(page.locator('#pstage .prow:visible')).toHaveCount(4);
+    const r = await new AxeBuilder({ page }).analyze();
+    expect(r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
+  });
+}
+
 test('desktop keeps the pill rail and never shows mobile rows', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 900 });
   await page.goto('/');

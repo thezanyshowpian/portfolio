@@ -79,3 +79,7 @@ The judge picked the clip people preferred 63% of the time in Hindi and 75% in T
 ## What I learned
 
 Results mean little without the comparison and the limits beside them: our cleaner data won the audit but did not make the voice measurably better, and we said so. A smaller model trained for one narrow job beat a much larger general one, and the judge improved by learning from pairwise preferences. Open items from the report are the weaker Tamil pronunciation score in the judge, unreliable surprise and fear in the voice, and the Tamil "zha" sound. The full report and demo video are linked above.
+
+## The team
+
+I worked with a wonderful team of people who encouraged me throughout the project and made me a better problem solver along the way. Together we put in the hours it took to bring home the gold.

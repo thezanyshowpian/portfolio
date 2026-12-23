@@ -1,8 +1,7 @@
 export interface Handle { label: string; display: string; href: string }
-export interface Fact { key: string; value: string }
 export interface Profile {
   name: string; siteName: string; subtitle: string; tagline: string;
-  about: string[]; facts: Fact[]; handles: Handle[];
+  about: string[]; handles: Handle[];
   resume: { href: string; filename: string };
   photo: { src: string; alt: string; caption: string };
 }

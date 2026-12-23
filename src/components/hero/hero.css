@@ -34,6 +34,8 @@
 /* build-in (CSS only, class set on #tf); both + from-only keyframes: no jump when the class is removed */
 #hero :is(#tf,#tfm).assemble :is(path,line):not(.flow){stroke-dasharray:1 1;animation:hb-draw .8s cubic-bezier(.4,0,.2,1) var(--d,0s) both}
 #hero :is(#tf,#tfm).assemble :is(rect,circle,text){animation:hb-fade .45s ease-out var(--d,0s) both}
+/* phone: gap 2 (not 1) so the zero-length dash at the path end falls inside a gap; with "1 1" and offset 1 it sat exactly on the end and round caps painted a dot at every line end */
+#hero :is(#tf,#tfm).cp.assemble :is(path,line):not(.flow){stroke-dasharray:1 2}
 @keyframes hb-draw{from{stroke-dashoffset:1}}
 @keyframes hb-fade{from{opacity:0}}
 #hero .hl{stroke-opacity:.8!important;filter:var(--glow-filter);stroke-dasharray:none!important;animation:none!important}

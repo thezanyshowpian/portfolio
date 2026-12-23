@@ -47,7 +47,7 @@ test('panel projects list their repo links inside the panel', async ({ page }) =
     await card(page, t).locator('.pexp').click();
     await expect(page.locator(`#ppanel .plinks a[href="${href}"]`)).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(page.locator('#ppanel')).toBeHidden();
+    await expect(page.locator('#pstage')).toBeHidden();
   }
   await card(page, 'This portfolio').locator('.pexp').click();
   await expect(page.locator('#ppanel a[href="https://adnankhalid.pages.dev"]')).toHaveCount(1);
@@ -94,7 +94,7 @@ for (const w of [390, 1512]) {
     await page.setViewportSize({ width: w, height: 900 });
     await page.goto('/');
     await expandAll(page);
-    for (const b of await page.locator('#projects .pexp[aria-controls]').all()) await b.click();
+    for (const b of await page.locator('#projects .pexp[aria-controls^="pd-"]').all()) await b.click();
     await page.waitForTimeout(500);
     const o = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(o).toBeLessThanOrEqual(0);
@@ -104,7 +104,7 @@ for (const w of [390, 1512]) {
 test('axe on projects with expanders open', async ({ page }) => {
   await page.goto('/');
   await expandAll(page);
-  for (const b of await page.locator('#projects .pexp[aria-controls]').all()) await b.click();
+  for (const b of await page.locator('#projects .pexp[aria-controls^="pd-"]').all()) await b.click();
   await page.waitForTimeout(600);
   const r = await new AxeBuilder({ page }).include('#projects').analyze();
   const bad = r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');

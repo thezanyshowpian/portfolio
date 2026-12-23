@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-const titles = ['Inter IIT project', 'Systematic Alpha Engine', 'Neural World Model', 'CVM++', 'This portfolio'];
+const titles = ['Indic voice cloning & TTS (Inter IIT RIME)', 'Systematic Alpha Engine', 'Neural World Model', 'CVM++', 'This portfolio'];
 const card = (page: import('@playwright/test').Page, t: string) => page.locator('#projects .pcard', { has: page.locator('h3', { hasText: t }) });
 
 test('five cards in order, no stale text', async ({ page }) => {
@@ -47,12 +47,13 @@ test('keyboard toggles expander', async ({ page }) => {
   await expect(b).toHaveAttribute('aria-expanded', 'false');
 });
 
-test('Inter IIT has no repo/report/presentation links and no gallery', async ({ page }) => {
+test('Inter IIT has repo, local report and lazy gallery', async ({ page }) => {
   await page.goto('/');
-  const c = card(page, 'Inter IIT project');
-  await expect(c.locator('.plinks')).toHaveCount(0);
-  await expect(c.locator('.pgal')).toHaveCount(0);
-  await expect(c.locator('img')).toHaveCount(0);
+  const c = card(page, 'Indic voice cloning & TTS (Inter IIT RIME)');
+  await expect(c.locator('.plinks a[href="/projects/inter-iit/report.pdf"]')).toHaveCount(1);
+  await expect(c.locator('.plinks a[href*="github.com/hao-re-marde"]')).toHaveCount(1);
+  await expect(c.locator('.pgal img')).toHaveCount(5);
+  await expect(c.locator('.pgal img:not([loading="lazy"])')).toHaveCount(0);
   await expect(c).toContainText('Gold medal');
 });
 

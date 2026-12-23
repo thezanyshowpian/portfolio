@@ -17,11 +17,12 @@ export const profileSchema = z.object({
 export const skillsSchema = z.object({
   groups: z.array(z.object({ folder: z.string(), items: z.array(z.string()).min(1) })).min(1),
 });
+const linkSchema = z.union([z.string().url(), z.string().regex(/^\/[^/]/)]);
 export const projectSchema = z.object({
   num: z.string(), meta: z.string(), title: z.string(), summary: z.string(), result: z.string(),
   tags: z.array(z.string()), order: z.number(),
-  repo: z.string().url().optional(), report: z.string().url().optional(),
-  presentation: z.string().url().optional(), live: z.string().url().optional(),
+  repo: linkSchema.optional(), report: linkSchema.optional(),
+  presentation: linkSchema.optional(), live: linkSchema.optional(),
   highlights: z.array(z.string()).default([]),
   gallery: z.array(z.object({ src: z.string(), alt: z.string(), width: z.number().default(800), height: z.number().default(600) })).default([]),
 });

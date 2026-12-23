@@ -37,3 +37,45 @@ gallery:
     width: 869
     height: 359
 ---
+
+## The problem
+
+Computer voices still stumble on the way people in India actually speak. For the RIME problem statement at Inter IIT Tech Meet 15.0 we worked on four connected gaps.
+
+First, there is too little clean speech data. For a language like Maithili, public recordings are noisy, and many clips labelled Maithili are actually Hindi. Second, copying a person's voice into another language tends to lose the correct pronunciation, the speaker's own sound, or the emotion, and fixing one often hurts another. Third, replies that mix Hindi or Tamil with English are read badly: Hindi words are said as English, amounts are read digit by digit, and names are mispronounced. Fourth, checking quality is slow, and automatic checkers built mostly on non-Indian speech miss small differences such as पल (pal, a moment) versus फल (phal, a fruit).
+
+## The approach
+
+We treated these as one pipeline with a part for each gap, judged each part against a baseline, and reported every result with its limits, including targets we missed.
+
+For data we used filtering only, starting from 218,000 short clips. For the voice we kept a strong multilingual text-to-speech model frozen and added small per-language adapters, plus a separate step that restores the speaker's identity. For mixed-language text we trained a front end that rewrites each reply into text the voice can pronounce correctly. For quality checking we trained a judge on public listener preference votes rather than absolute scores, because listeners mostly agree on which of two clips is better.
+
+## What we built
+
+The system has four parts. Our main part was the voice: from a short recording of anyone, it speaks Hindi, Tamil, English or Maithili in that person's voice. A router picks the pronunciation adapter for each sentence, a voice-conversion step keeps the speaker's sound, and a mood control (whisper, happy, sad, angry) can be turned up or down without extra training.
+
+![Block diagram of the voice system](/projects/inter-iit/fig-1.webp "The voice system: a language router and adapters sit on a frozen text-to-speech model, with voice conversion producing the final speech.")
+
+The second part reads code-mixed replies. A cleanup step comes first, then a tagger marks the language of every word and the spans that contain facts. Three trained readers work side by side: one writes amounts, dates, times and IDs the way a bilingual speaker would say them, one rewrites other words in the script the voice pronounces best, and one handles names. A verifier checks each reading against its source.
+
+![Pipeline diagram of the text normaliser](/projects/inter-iit/fig-2.webp "The code-mixed text normaliser, from cleanup and tagging through the readers to a code verifier.")
+
+The last part is a judge. It scores a clip for naturalness, pronunciation and speaker similarity using frozen speech models and a simple ranker.
+
+![Diagram of the quality judge](/projects/inter-iit/fig-4.webp "The quality judge: frozen speech models turn a clip, its text and a reference voice into scores.")
+
+## Results
+
+The data filter kept 47,484 clean Maithili clips, about 86 hours. In our own blind audit, 90.4% of its pairs were judged correct against 64.0% for the baseline recipe, though a voice trained on our data was not measurably better.
+
+For the voice, character error rate fell from 82.1% for the required comparison system to 7.70% on 75 end-term items, and speaker similarity rose from 0.70 to 0.81. Stronger moods blur words and voice, and surprise and fear are not yet reliable.
+
+The reader got 96.0% (Hindi-English) and 95.2% (Tamil-English) of facts and names right on held-out test replies, against 70.5% and 52.2% for sarvam-m, a model about seven times larger. It was also faster (median 0.91 s against 1.59 s per reply), and blind native listeners preferred our audio in 43 of 50 replies. The Tamil "zha" sound still slips at times.
+
+![Bar chart of percent correct on the test slice](/projects/inter-iit/fig-3.webp "Percent correct on the test slice: the joint system scores 96.0, 95.2, 95.7 and 99.0 across Hindi and Tamil facts and mixed reading.")
+
+The judge picked the clip people preferred 63% of the time in Hindi and 75% in Tamil, against 53% and 50% for UTMOSv2, a widely used predictor, but it is weaker than that baseline on Tamil pronunciation (.484 against .616). The project earned a gold medal at Inter IIT Tech Meet 15.0.
+
+## What I learned
+
+Results mean little without the comparison and the limits beside them: our cleaner data won the audit but did not make the voice measurably better, and we said so. A smaller model trained for one narrow job beat a much larger general one, and the judge improved by learning from pairwise preferences. Open items from the report are the weaker Tamil pronunciation score in the judge, unreliable surprise and fear in the voice, and the Tamil "zha" sound. The full report and demo video are linked above.

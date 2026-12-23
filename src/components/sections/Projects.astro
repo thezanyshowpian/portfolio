@@ -27,6 +27,20 @@ const links = (p: (typeof projects)[number]) => [
             <div class="ptop"><span class="pk">{p.num}</span><span class="pm">{p.meta}</span></div>
             <h3>{p.title}</h3>
             <p class="psum">{p.summary}</p>
+            <div class="pfoot">
+              <div class="pres">{p.result}</div>
+              <div class="tags">{p.tags.join(' · ')}</div>
+              {hasPanel && (
+                <button class="pexp" type="button" aria-expanded="false" aria-controls="ppanel" data-slug={p.slug}>
+                  <span class="lbl">show more</span> <span class="arrow" aria-hidden="true">→</span>
+                </button>
+              )}
+              {!hasPanel && expandable && (
+                <button class="pexp" type="button" aria-expanded="false" aria-controls={`pd-${p.slug}`}>
+                  <span class="lbl">show more</span> <span class="arrow" aria-hidden="true">↓</span>
+                </button>
+              )}
+            </div>
             {!hasPanel && expandable && (
                 <div class="pdetail" id={`pd-${p.slug}`} role="region" aria-label={`${p.title} details`} inert>
                   <div class="pdin">
@@ -44,20 +58,6 @@ const links = (p: (typeof projects)[number]) => [
                   </div>
                 </div>
             )}
-            <div class="pfoot">
-              <div class="pres">{p.result}</div>
-              <div class="tags">{p.tags.join(' · ')}</div>
-              {hasPanel && (
-                <button class="pexp" type="button" aria-expanded="false" aria-controls="ppanel" data-slug={p.slug}>
-                  <span class="lbl">show more</span> <span class="arrow" aria-hidden="true">→</span>
-                </button>
-              )}
-              {!hasPanel && expandable && (
-                <button class="pexp" type="button" aria-expanded="false" aria-controls={`pd-${p.slug}`}>
-                  <span class="lbl">show more</span> <span class="arrow" aria-hidden="true">↓</span>
-                </button>
-              )}
-            </div>
           </article>
         );
       })}
@@ -128,17 +128,41 @@ const links = (p: (typeof projects)[number]) => [
   )}
 </section>
 <script>
-  // inline expander (projects without a case-study panel)
+  // inline expander (projects without a case-study panel). While open the card spans two grid rows (the other cards
+  // keep their size); its footer is pinned so the button stays put, and the page is nudged by the centred section's
+  // shift so the button keeps its viewport y. On close the span is dropped only after the detail has collapsed.
+  const keep = (el: HTMLElement, fn: () => void) => {
+    const y = el.getBoundingClientRect().top;
+    fn();
+    const dy = el.getBoundingClientRect().top - y;
+    if (Math.abs(dy) > 0.5) scrollTo({ top: scrollY + dy, behavior: 'instant' as ScrollBehavior });
+  };
   document.querySelectorAll<HTMLButtonElement>('.pexp[aria-controls^="pd-"]').forEach((b) => {
+    const d = document.getElementById(b.getAttribute('aria-controls')!);
+    const card = b.closest<HTMLElement>('.pcard');
+    const foot = card?.querySelector<HTMLElement>('.pfoot');
+    const prev = foot?.previousElementSibling;
+    let t = 0;
     b.addEventListener('click', () => {
       const open = b.getAttribute('aria-expanded') !== 'true';
       b.setAttribute('aria-expanded', String(open));
-      const d = document.getElementById(b.getAttribute('aria-controls')!);
-      d?.classList.toggle('open', open);
-      b.closest('.pcard')?.classList.toggle('xopen', open);
-      if (d) d.inert = !open;
       const l = b.querySelector('.lbl');
       if (l) l.textContent = open ? 'show less' : 'show more';
+      clearTimeout(t);
+      if (open) {
+        keep(b, () => {
+          if (foot && prev && !card!.classList.contains('xopen')) foot.style.marginTop = `${foot.getBoundingClientRect().top - prev.getBoundingClientRect().bottom}px`;
+          card?.classList.add('xopen');
+          d?.classList.add('open');
+        });
+        if (d) d.inert = false;
+      } else {
+        d?.classList.remove('open');
+        if (d) d.inert = true;
+        const fin = () => keep(b, () => { card?.classList.remove('xopen'); if (foot) foot.style.marginTop = ''; });
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) fin();
+        else t = window.setTimeout(fin, 380); // after the .35 s collapse
+      }
     });
   });
   // section show more / show less (cards beyond the first three)
@@ -175,8 +199,8 @@ const links = (p: (typeof projects)[number]) => [
 </script>
 <style>
   /* equal cards: same column track for every card (the 3+2 second row keeps the first row's widths), equal row heights
-     from 760px; summary clamped; result/tags/button anchored to the bottom. CVM++'s inline detail opens between the
-     summary and the footer and its card spans two grid rows, so the other cards keep their height. */
+     from 760px; summary clamped; result/tags/button anchored to the bottom. CVM++'s inline detail opens below its button
+     (the button stays put) and its card spans two grid rows, so the other cards keep their height. */
   .pgrid { align-items: stretch; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
   .pcard { display: flex; flex-direction: column; min-width: 0; }
   .pcard[hidden] { display: none; }

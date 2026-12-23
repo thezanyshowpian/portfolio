@@ -26,19 +26,8 @@ const links = (p: (typeof projects)[number]) => [
           <article class="pcard" data-slug={p.slug} hidden={extra} data-extra={extra ? '' : undefined}>
             <div class="ptop"><span class="pk">{p.num}</span><span class="pm">{p.meta}</span></div>
             <h3>{p.title}</h3>
-            <p>{p.summary}</p>
-            <div class="pres">{p.result}</div>
-            <div class="tags">{p.tags.join(' · ')}</div>
-            {hasPanel && (
-              <button class="pexp" type="button" aria-expanded="false" aria-controls="ppanel" data-slug={p.slug}>
-                <span class="lbl">show more</span> <span class="arrow" aria-hidden="true">→</span>
-              </button>
-            )}
+            <p class="psum">{p.summary}</p>
             {!hasPanel && expandable && (
-              <>
-                <button class="pexp" type="button" aria-expanded="false" aria-controls={`pd-${p.slug}`}>
-                  <span class="lbl">show more</span> <span class="arrow" aria-hidden="true">↓</span>
-                </button>
                 <div class="pdetail" id={`pd-${p.slug}`} role="region" aria-label={`${p.title} details`} inert>
                   <div class="pdin">
                     {p.gallery.length > 0 && (
@@ -54,14 +43,28 @@ const links = (p: (typeof projects)[number]) => [
                     )}
                   </div>
                 </div>
-              </>
             )}
+            <div class="pfoot">
+              <div class="pres">{p.result}</div>
+              <div class="tags">{p.tags.join(' · ')}</div>
+              {hasPanel && (
+                <button class="pexp" type="button" aria-expanded="false" aria-controls="ppanel" data-slug={p.slug}>
+                  <span class="lbl">show more</span> <span class="arrow" aria-hidden="true">→</span>
+                </button>
+              )}
+              {!hasPanel && expandable && (
+                <button class="pexp" type="button" aria-expanded="false" aria-controls={`pd-${p.slug}`}>
+                  <span class="lbl">show more</span> <span class="arrow" aria-hidden="true">↓</span>
+                </button>
+              )}
+            </div>
           </article>
         );
       })}
     </div>
     {panelProjects.length > 0 && (
       <div id="pstage" class="pstage" hidden>
+        <div class="prows" id="prows-pre" role="group" aria-label="other projects"></div>
         <section id="ppanel" class="ppanel" role="region" aria-label="Case study">
           <div class="pframe" aria-hidden="true"></div>
           <div class="pinner">
@@ -85,9 +88,16 @@ const links = (p: (typeof projects)[number]) => [
             ))}
           </div>
         </div>
-        <p class="sr-only" id="pstatus" aria-live="polite"></p>
+        <div class="prows" id="prows-post" role="group" aria-label="more projects">
+          {projects.map((p) => (
+            <button class="prow" type="button" data-slug={p.slug} data-panel={panelMap.has(p.slug) ? '' : undefined}>
+              <span class="pk">{p.num}</span><span class="prt">{p.title}</span>
+            </button>
+          ))}
+        </div>
       </div>
     )}
+    {panelProjects.length > 0 && <p class="sr-only" id="pstatus" aria-live="polite"></p>}
     {projects.length > LIMIT && (
       <button class="morebtn" id="pmore-toggle" type="button" aria-expanded="false" aria-controls="pgrid">
         <span class="lbl">show more projects</span> <span class="arrow" aria-hidden="true">↓</span>
@@ -125,6 +135,7 @@ const links = (p: (typeof projects)[number]) => [
       b.setAttribute('aria-expanded', String(open));
       const d = document.getElementById(b.getAttribute('aria-controls')!);
       d?.classList.toggle('open', open);
+      b.closest('.pcard')?.classList.toggle('xopen', open);
       if (d) d.inert = !open;
       const l = b.querySelector('.lbl');
       if (l) l.textContent = open ? 'show less' : 'show more';
@@ -132,14 +143,16 @@ const links = (p: (typeof projects)[number]) => [
   });
   // section show more / show less (cards beyond the first three)
   const tog = document.getElementById('pmore-toggle');
-  const setExpanded = (open: boolean) => {
+  // the rise animation runs once per reveal; drop the class afterwards so un-hiding the grid never replays it
+  document.querySelectorAll<HTMLElement>('.pcard[data-extra]').forEach((c) => c.addEventListener('animationend', () => c.classList.remove('more')));
+  const setExpanded = (open: boolean, animate = true) => {
     if (!tog) return;
     tog.setAttribute('aria-expanded', String(open));
     const l = tog.querySelector('.lbl');
     if (l) l.textContent = open ? 'show less' : 'show more projects';
     document.querySelectorAll<HTMLElement>('.pcard[data-extra]').forEach((c) => {
       c.hidden = !open;
-      c.classList.toggle('more', open);
+      c.classList.toggle('more', open && animate && !matchMedia('(prefers-reduced-motion: reduce)').matches);
     });
   };
   tog?.addEventListener('click', () => setExpanded(tog.getAttribute('aria-expanded') !== 'true'));
@@ -161,7 +174,18 @@ const links = (p: (typeof projects)[number]) => [
   }
 </script>
 <style>
-  .pgrid { align-items: start; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
+  /* equal cards: same column track for every card (the 3+2 second row keeps the first row's widths), equal row heights
+     from 760px; summary clamped; result/tags/button anchored to the bottom. CVM++'s inline detail opens between the
+     summary and the footer and its card spans two grid rows, so the other cards keep their height. */
+  .pgrid { align-items: stretch; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); }
+  .pcard { display: flex; flex-direction: column; min-width: 0; }
+  .pcard[hidden] { display: none; }
+  .psum { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
+  .pfoot { margin-top: auto; }
+  @media (min-width: 760px) {
+    .pgrid { grid-auto-rows: 1fr; }
+    .pcard.xopen { grid-row: span 2; }
+  }
   .pexp { display: inline-block; margin-top: 14px; font-family: var(--mono); font-size: 12px; color: var(--trace); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer; transition: border-color .2s, box-shadow .2s; }
   .pexp:hover { border-color: var(--trace); box-shadow: var(--glow-trace-box); }
   .pexp:focus-visible, .plinks a:focus-visible, .pall:focus-visible { outline: 2px solid var(--trace); outline-offset: 2px; }
@@ -185,7 +209,7 @@ const links = (p: (typeof projects)[number]) => [
 <style is:global>
   html { scrollbar-gutter: stable; }
   .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-  #pgrid[hidden], #pmore-toggle[hidden], .pstage[hidden], .ptab[hidden] { display: none; }
+  #pgrid[hidden], #pmore-toggle[hidden], .pstage[hidden], .ptab[hidden], .prow[hidden] { display: none; }
   .pstage { display: grid; grid-template-columns: minmax(0, 1fr) 200px; gap: 20px; align-items: start; width: 100%; }
   .ppanel { position: relative; height: clamp(520px, 82vh, 880px); min-width: 0; color: var(--text); }
   .pframe { position: absolute; inset: 0; background: var(--card-bg); border: 1px solid var(--grid); border-radius: 14px; box-shadow: var(--sh-card); transform-origin: 0 0; pointer-events: none; }
@@ -205,6 +229,7 @@ const links = (p: (typeof projects)[number]) => [
   .ptabs { display: flex; flex-direction: column; gap: 8px; }
   .ptab { text-align: left; font-family: var(--mono); font-size: 12px; line-height: 1.4; color: var(--text-2); background: var(--card-bg); border: 1px solid var(--grid); border-radius: 999px; padding: 9px 14px; cursor: pointer; transition: border-color .2s, color .2s, box-shadow .2s; }
   .ptab .pk { margin-right: 4px; }
+  .prows { display: none; }
   .ptab:hover { border-color: var(--trace); color: var(--text); box-shadow: var(--glow-trace-box); }
   #projects .pprose { font-size: 16px; line-height: 1.7; color: var(--text-2); }
   #projects .pprose h2 { font-size: 22px; color: var(--text); margin: 36px 0 10px; letter-spacing: -.01em; }
@@ -217,12 +242,16 @@ const links = (p: (typeof projects)[number]) => [
   #projects .pprose figure { margin: 24px 0; }
   #projects .pprose img { display: block; width: 100%; max-width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); }
   #projects .pprose figcaption { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+  /* mobile: no pill rail; every other project stays as a slim one-line row, above/below the expanded card in order */
   @media (max-width: 759px) {
-    .pstage { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-    .prail { order: -1; }
-    .prl { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-    .ptabs { flex-direction: row; overflow-x: auto; overflow-y: hidden; padding-bottom: 6px; scrollbar-width: thin; }
-    .ptab { white-space: nowrap; flex: 0 0 auto; }
+    .pstage { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+    .prail { display: none; }
+    .prows { display: flex; flex-direction: column; gap: 6px; }
+    .prows:not(:has(.prow:not([hidden]))) { display: none; }
+    .prow { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 38px; padding: 0 14px; text-align: left; font-family: var(--mono); font-size: 12px; color: var(--text-2); background: var(--card-bg); border: 1px solid var(--grid); border-radius: 10px; box-shadow: var(--sh-card); cursor: pointer; transition: border-color .2s, color .2s; }
+    .prow .prt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .prow:hover { border-color: var(--trace); color: var(--text); }
+    .prow:focus-visible { outline: 2px solid var(--trace); outline-offset: 2px; }
     .ppanel { height: min(85vh, 760px); }
     .phd { padding: 16px 16px 12px; }
     .pbody { padding: 16px 16px 32px; }

@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
-const titles = ['Indic voice cloning & TTS (Inter IIT RIME)', 'Systematic Alpha Engine', 'Neural World Model', 'CVM++', 'This portfolio'];
+const titles = ['Voice for How India Talks', 'Systematic Alpha Engine', 'Neural World Model', 'CVM++', 'This portfolio'];
 const card = (page: import('@playwright/test').Page, t: string) => page.locator('#projects .pcard', { has: page.locator('h3', { hasText: t }) });
 
 const expandAll = async (page: import('@playwright/test').Page) => {
@@ -66,7 +66,7 @@ test('keyboard toggles expander', async ({ page }) => {
 
 test('Inter IIT panel has repo, local report and lazy figures', async ({ page }) => {
   await page.goto('/');
-  const c = card(page, 'Indic voice cloning & TTS (Inter IIT RIME)');
+  const c = card(page, 'Voice for How India Talks');
   await expect(c).toContainText('Gold medal');
   await c.locator('.pexp').click();
   const p = page.locator('#ppanel');
@@ -110,3 +110,39 @@ test('axe on projects with expanders open', async ({ page }) => {
   const bad = r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
   expect(bad.map((v) => v.id)).toEqual([]);
 });
+
+const boxes = (page: import('@playwright/test').Page) => page.locator('#projects .pcard:visible').evaluateAll((els) =>
+  els.map((e) => { const r = e.getBoundingClientRect(); return { slug: (e as HTMLElement).dataset.slug!, x: Math.round(r.left), w: r.width, h: r.height }; }));
+for (const w of [1440, 1024, 800]) {
+  test(`equal cards at ${w}: same height, same width per column (collapsed and expanded); CVM++ detail stretches no other card`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: 900 });
+    await page.goto('/');
+    for (const state of ['collapsed', 'expanded']) {
+      if (state === 'expanded') { await expandAll(page); await page.waitForTimeout(600); }
+      const b = await boxes(page);
+      expect(b.length).toBe(state === 'collapsed' ? 3 : 5);
+      const hs = b.map((x) => x.h);
+      expect(Math.max(...hs) - Math.min(...hs)).toBeLessThan(1);
+      const ws = b.map((x) => x.w);
+      expect(Math.max(...ws) - Math.min(...ws)).toBeLessThan(1); // second row keeps the first row's tracks
+      const cols = new Set(b.map((x) => x.x));
+      for (const x of cols) expect(b.filter((y) => y.x === x).every((y) => Math.abs(y.w - b[0].w) < 1)).toBe(true);
+    }
+    // the summary is clamped, the full text stays in the DOM
+    const clamp = await page.locator('#projects .pcard .psum').first().evaluate((e) => ({ lc: getComputedStyle(e).webkitLineClamp, full: e.textContent!.length }));
+    expect(clamp.lc).toBe('4');
+    expect(clamp.full).toBeGreaterThan(150);
+    // footer anchored to the bottom: every show-more button sits at the same offset from its card bottom
+    const off = await page.locator('#projects .pcard:visible').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().bottom - e.querySelector('.pexp')!.getBoundingClientRect().bottom)));
+    expect(new Set(off).size).toBe(1);
+    const before = (await boxes(page)).filter((x) => x.slug !== 'cvm-plus-plus');
+    await card(page, 'CVM++').locator('.pexp').click();
+    await page.waitForTimeout(600);
+    await expect(card(page, 'CVM++').locator('.phl')).toBeVisible();
+    const after = (await boxes(page)).filter((x) => x.slug !== 'cvm-plus-plus');
+    for (let i = 0; i < before.length; i++) {
+      expect(Math.abs(after[i].h - before[i].h)).toBeLessThan(1);
+      expect(Math.abs(after[i].w - before[i].w)).toBeLessThan(1);
+    }
+  });
+}

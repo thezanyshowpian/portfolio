@@ -1,66 +1,98 @@
 import { test, expect, type Page } from '@playwright/test';
 
-// Long-task / frame-gap probe for the four expandable cards. Mode: OLD (pre-v2 selectors) via PERF_OLD=1.
-const OLD = !!process.env.PERF_OLD;
+// Long-task / frame-gap / LoAF probe for OPEN and CLOSE of the four expandable cards,
+// at 1440x900 (gated: no long task > 50 ms) and 390x844 (gated the same way; numbers reported).
 const slugs = ['inter-iit', 'systematic-alpha-engine', 'neural-world-model', 'this-portfolio'];
+const viewports = [
+  { w: 1440, h: 900 },
+  { w: 390, h: 844 },
+];
 
 const probe = () => {
   const w = window as any;
   w.__lt = [];
-  w.__gap = { max: 0, last: 0 };
   w.__loaf = [];
+  w.__gaps = [];
+  w.__last = 0;
   try {
-    new PerformanceObserver((l) => { for (const e of l.getEntries() as any[]) { w.__loaf.push(Math.round(e.duration)); const sc = (e.scripts || []).reduce((a: number, x: any) => a + x.duration, 0); w.__loafd = `dur=${Math.round(e.duration)} script=${Math.round(sc)} render=${Math.round(e.startTime + e.duration - e.renderStart)} styleLayout=${Math.round(e.startTime + e.duration - (e.styleAndLayoutStart || e.renderStart))} inv=${(e.scripts || []).map((x: any) => x.invoker).join(',')}`; if (e.duration >= (w.__loafmax || 0)) { w.__loafmax = e.duration; w.__loafbest = w.__loafd; } } }).observe({ type: 'long-animation-frame', buffered: true });
+    new PerformanceObserver((l) => {
+      for (const e of l.getEntries() as any[]) {
+        const sc = (e.scripts || []).reduce((a: number, x: any) => a + x.duration, 0);
+        const end = e.startTime + e.duration;
+        w.__loaf.push({
+          d: Math.round(e.duration),
+          script: Math.round(sc),
+          styleLayout: Math.round(e.styleAndLayoutStart ? end - e.styleAndLayoutStart : 0),
+          render: Math.round(e.renderStart ? end - e.renderStart : 0),
+          inv: (e.scripts || []).map((x: any) => `${x.invoker}`).join(',').slice(0, 120),
+        });
+      }
+    }).observe({ type: 'long-animation-frame', buffered: true });
   } catch {}
   try {
     new PerformanceObserver((l) => { for (const e of l.getEntries()) w.__lt.push(Math.round(e.duration)); }).observe({ type: 'longtask', buffered: true });
   } catch {}
   const tick = (t: number) => {
-    if (w.__gap.last) w.__gap.max = Math.max(w.__gap.max, t - w.__gap.last);
-    w.__gap.last = t;
+    if (w.__last) w.__gaps.push(t - w.__last);
+    w.__last = t;
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
 };
-const reset = (page: Page) => page.evaluate(() => { const w = window as any; w.__lt.length = 0; w.__loaf.length = 0; w.__loafmax = 0; w.__loafbest = ''; w.__gap.max = 0; w.__gap.last = 0; });
-const read = (page: Page) => page.evaluate(() => { const w = window as any; return { lt: [...w.__lt] as number[], gap: Math.round(w.__gap.max), loaf: Math.max(0, ...w.__loaf) as number, why: (w.__loafbest || '') as string }; });
-const settled = (page: Page) => page.evaluate(async () => {
-  const t0 = performance.now();
-  while (performance.now() - t0 < 3000) {
-    if (!document.getAnimations().some((a) => a.playState === 'running' || a.playState === 'pending')) break;
-    await new Promise((r) => setTimeout(r, 50));
-  }
+const reset = (page: Page) => page.evaluate(() => { const w = window as any; w.__lt.length = 0; w.__loaf.length = 0; w.__gaps.length = 0; w.__last = 0; });
+const read = (page: Page) => page.evaluate(() => {
+  const w = window as any;
+  const gaps = w.__gaps as number[];
+  const worst = (w.__loaf as any[]).reduce((a, x) => (!a || x.d > a.d ? x : a), null);
+  return {
+    lt: [...w.__lt] as number[],
+    gap: Math.round(Math.max(0, ...gaps)),
+    slow: gaps.filter((g) => g > 25).length, // frames that took longer than ~1.5 vsyncs
+    frames: gaps.length,
+    loaf: worst ? worst.d : 0,
+    why: worst ? `script=${worst.script} styleLayout=${worst.styleLayout} render=${worst.render} inv=${worst.inv}` : '',
+  };
 });
+// wait for every running/pending WAAPI/CSS animation to finish (no fixed sleep for the animation itself)
+const settled = (page: Page) => page.evaluate(async () => {
+  await Promise.all(document.getAnimations().filter((a) => Number.isFinite(Number(a.effect?.getComputedTiming().endTime))).map((a) => a.finished.catch(() => {})));
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+});
+const fmt = (m: Awaited<ReturnType<typeof read>>) =>
+  `lt>50=${m.lt.filter((d) => d > 50).length} maxLT=${Math.max(0, ...m.lt)}ms gap=${m.gap}ms slow=${m.slow}/${m.frames} loaf=${m.loaf}ms`;
 
-for (const slug of slugs) {
-  test(`panel perf: ${slug} (1440x900)`, async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.addInitScript(probe);
-    await page.goto('/');
-    await page.locator('#projects').scrollIntoViewIfNeeded();
-    await page.waitForTimeout(1500); // lazy panel chunk loads on idle
-    if (slug === 'this-portfolio') await page.locator('#pmore-toggle').click();
-    await page.waitForTimeout(800);
-    const exp = page.locator(`#projects .pcard[data-slug="${slug}"] .pexp`);
-    await exp.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(500);
-    await reset(page);
-    await exp.click();
-    await expect(page.locator('#ppanel')).toBeVisible();
-    await settled(page);
-    await page.waitForTimeout(500);
-    const open = await read(page);
-    await reset(page);
-    await page.keyboard.press('Escape');
-    await expect(page.locator(OLD ? '#ppanel' : '#pstage')).toBeHidden({ timeout: 3000 });
-    await settled(page);
-    await page.waitForTimeout(500);
-    const close = await read(page);
-    console.log(`PERF ${slug} open: n=${open.lt.length} max=${Math.max(0, ...open.lt)}ms gap=${open.gap}ms loaf=${open.loaf}ms | close: n=${close.lt.length} max=${Math.max(0, ...close.lt)}ms gap=${close.gap}ms loaf=${close.loaf}ms`);
-    if (open.loaf) console.log(`LOAF ${slug} ${open.why}`);
-    expect(open.lt.filter((d) => d > 50)).toEqual([]);
-    expect(close.lt.filter((d) => d > 50)).toEqual([]);
-  });
+for (const vp of viewports) {
+  for (const slug of slugs) {
+    test(`panel perf: ${slug} (${vp.w}x${vp.h}) open + close`, async ({ page }) => {
+      await page.setViewportSize({ width: vp.w, height: vp.h });
+      await page.addInitScript(probe);
+      await page.goto('/');
+      await page.locator('#projects').scrollIntoViewIfNeeded();
+      await page.waitForTimeout(1500); // the panel chunk loads on idle
+      if (slug === 'this-portfolio') await page.locator('#pmore-toggle').click();
+      await settled(page);
+      const exp = page.locator(`#projects .pcard[data-slug="${slug}"] .pexp`);
+      await exp.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(500);
+      await reset(page);
+      await exp.click();
+      await expect(page.locator('#ppanel')).toBeVisible();
+      await settled(page);
+      await page.waitForTimeout(500);
+      const open = await read(page);
+      await reset(page);
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#pstage')).toBeHidden({ timeout: 3000 });
+      await settled(page);
+      await page.waitForTimeout(500);
+      const close = await read(page);
+      console.log(`PERF ${vp.w} ${slug} OPEN ${fmt(open)} | CLOSE ${fmt(close)}`);
+      if (open.loaf) console.log(`LOAF ${vp.w} ${slug} open ${open.why}`);
+      if (close.loaf) console.log(`LOAF ${vp.w} ${slug} close ${close.why}`);
+      expect(open.lt.filter((d) => d > 50)).toEqual([]);
+      expect(close.lt.filter((d) => d > 50)).toEqual([]);
+    });
+  }
 }
 
 test('probe self-check: a 120 ms busy loop registers as a long task', async ({ page }) => {

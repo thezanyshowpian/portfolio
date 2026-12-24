@@ -1,0 +1,147 @@
+/* The ONE stylesheet for rendered post HTML (spec blog.md section 5). Used by the public reader (blog-shell)
+   and the admin preview, so preview == reader. Tokens only (no colour literals), both themes via tokens.css.
+   KaTeX's own CSS is self-hosted at /vendor/katex/katex.min.css and linked only on posts that contain math. */
+
+.post-body { color: var(--text-2); line-height: 1.7; font-size: 17px; overflow-wrap: anywhere; }
+.post-body > :first-child { margin-top: 0; }
+.post-body > :last-child { margin-bottom: 0; }
+
+/* headings + anchors */
+.post-body h2, .post-body h3, .post-body h4, .post-body h5, .post-body h6 { color: var(--text); line-height: 1.25; letter-spacing: -.01em; position: relative; scroll-margin-top: 80px; }
+.post-body h2 { font-size: 26px; margin: 2.2rem 0 .6rem; }
+.post-body h3 { font-size: 21px; margin: 1.8rem 0 .5rem; }
+.post-body h4 { font-size: 17px; margin: 1.4rem 0 .4rem; }
+.post-body h5, .post-body h6 { font-size: 15px; margin: 1.2rem 0 .4rem; }
+.post-body .anchor { position: absolute; right: 100%; top: 0; padding-right: .3em; color: var(--muted); font-weight: 400; text-decoration: none; opacity: 0; transition: opacity .15s; }
+.post-body h2:hover .anchor, .post-body h3:hover .anchor, .post-body h4:hover .anchor, .post-body .anchor:focus-visible { opacity: 1; }
+.post-body .anchor:hover, .post-body .anchor:focus-visible { color: var(--trace); }
+@media (hover: none) { .post-body .anchor { opacity: .35; } }
+
+/* prose */
+.post-body p, .post-body ul, .post-body ol { margin: 0 0 1.1rem; }
+.post-body ul, .post-body ol { padding-left: 1.4em; }
+.post-body li { margin: .25rem 0; }
+.post-body li > ul, .post-body li > ol { margin: .25rem 0 0; }
+.post-body li:has(> input[type="checkbox"]) { list-style: none; margin-left: -1.4em; }
+.post-body li > input[type="checkbox"] { margin: 0 .5em 0 0; vertical-align: -1px; accent-color: var(--trace); }
+.post-body a { color: var(--trace); text-decoration: underline; text-underline-offset: 3px; }
+.post-body a:hover { color: var(--accent); }
+.post-body strong { color: var(--text); }
+.post-body del { color: var(--muted); }
+.post-body hr { border: 0; border-top: 1px solid var(--line); margin: 2rem 0; }
+.post-body blockquote { margin: 1.2rem 0; padding: .1rem 1.1rem; border-left: 3px solid var(--trace); color: var(--text-3); }
+.post-body blockquote > :last-child { margin-bottom: .4rem; }
+.post-body details { margin: 0 0 1.1rem; padding: .5rem .9rem; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.post-body summary { cursor: pointer; color: var(--text); font-weight: 600; }
+.post-body kbd { font-family: var(--mono); font-size: .8em; padding: 1px 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; background: var(--panel-2); }
+.post-body mark { background: var(--panel-2); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+
+/* tables */
+.post-body table { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 0 0 1.2rem; font-size: 15px; }
+.post-body th, .post-body td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; overflow-wrap: anywhere; vertical-align: top; }
+.post-body th { background: var(--panel-2); color: var(--text); }
+.post-body th[align="center"], .post-body td[align="center"] { text-align: center; }
+.post-body th[align="right"], .post-body td[align="right"] { text-align: right; }
+
+/* images and figures: width/height attributes reserve space (CLS 0); sizes normal | wide | full.
+   --bleed = width available for wide/full figures (default the viewport); the admin preview sets it to its pane width. */
+.post-body img { max-width: 100%; height: auto; display: block; margin: 1.4rem auto; border-radius: 10px; border: 1px solid var(--line); }
+.post-body figure { margin: 1.6rem 0; }
+.post-body .fig img { margin: 0 auto; }
+.post-body figcaption { font-family: var(--mono); font-size: 12px; line-height: 1.5; color: var(--muted); text-align: center; margin-top: 8px; padding: 0 8px; }
+.post-body .fig-wide { width: min(960px, var(--bleed, 100vw) - 32px); margin-left: 50%; transform: translateX(-50%); }
+.post-body .fig-full { width: var(--bleed, 100vw); margin-left: 50%; transform: translateX(-50%); }
+.post-body .fig-full img { width: 100%; border-radius: 0; border-left: 0; border-right: 0; }
+.post-body .fig img[data-zoom] { cursor: zoom-in; }
+.post-body .gallery { display: grid; gap: 10px; margin: 1.6rem 0; align-items: start; }
+.post-body .gallery-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.post-body .gallery-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.post-body .gallery .fig { margin: 0; min-width: 0; }
+.post-body .gallery img { width: 100%; }
+@media (max-width: 560px) { .post-body .gallery-3 { grid-template-columns: minmax(0, 1fr); } }
+
+/* inline code */
+.post-body code { font-family: var(--mono); font-size: .88em; background: var(--panel-2); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; }
+
+/* code blocks: <div class="code" data-lang><div class="code-bar">title|lang [View gist] [copy, added by the reader]</div><pre><code class="hljs"> */
+.post-body pre { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 0 0 1.2rem; font-size: 13.5px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); }
+.post-body pre code { background: none; border: 0; padding: 0; font-size: inherit; }
+.post-body .code { margin: 0 0 1.2rem; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); overflow: hidden; }
+.post-body .code-bar { display: flex; align-items: center; gap: 12px; min-height: 34px; padding: 0 8px 0 14px; border-bottom: 1px solid var(--line); background: var(--panel); font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.post-body .code-title { color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.post-body .code-lang { text-transform: lowercase; }
+.post-body .code-src { margin-left: auto; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.post-body .code-src:hover, .post-body .code-src:focus-visible { color: var(--trace); }
+.post-body .code-bar > button { margin-left: auto; height: 26px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--text-2); font: inherit; cursor: pointer; }
+.post-body .code-src + button { margin-left: 0; }
+.post-body .code-bar > button:hover, .post-body .code-bar > button:focus-visible { color: var(--trace); border-color: var(--trace); }
+.post-body .code pre { margin: 0; border: 0; border-radius: 0; background: none; white-space: pre; overflow-wrap: normal; overflow-x: auto; tab-size: 4; }
+
+/* highlight.js token colours (tokens only, both themes) */
+.post-body .hljs-keyword, .post-body .hljs-built_in, .post-body .hljs-literal, .post-body .hljs-symbol, .post-body .hljs-bullet { color: var(--o); }
+.post-body .hljs-string, .post-body .hljs-regexp, .post-body .hljs-char.escape_, .post-body .hljs-subst { color: var(--v); }
+.post-body .hljs-comment, .post-body .hljs-quote { color: var(--text-3); font-style: italic; }
+.post-body .hljs-number, .post-body .hljs-attr, .post-body .hljs-attribute, .post-body .hljs-meta .hljs-keyword, .post-body .hljs-selector-attr, .post-body .hljs-selector-pseudo { color: var(--accent); }
+.post-body .hljs-title, .post-body .hljs-function, .post-body .hljs-type, .post-body .hljs-class, .post-body .hljs-tag, .post-body .hljs-name, .post-body .hljs-selector-tag, .post-body .hljs-selector-id, .post-body .hljs-selector-class, .post-body .hljs-section { color: var(--q); }
+.post-body .hljs-meta, .post-body .hljs-doctag, .post-body .hljs-template-tag, .post-body .hljs-template-variable, .post-body .hljs-variable.language_ { color: var(--k); }
+.post-body .hljs-params, .post-body .hljs-variable, .post-body .hljs-property, .post-body .hljs-punctuation, .post-body .hljs-operator { color: var(--text-2); }
+.post-body .hljs-addition { color: var(--v); background: var(--panel); }
+.post-body .hljs-deletion { color: var(--accent); background: var(--panel); }
+.post-body .hljs-section, .post-body .hljs-strong { font-weight: 700; }
+.post-body .hljs-emphasis { font-style: italic; }
+.post-body .hljs-link { color: var(--o); text-decoration: underline; }
+
+/* math (KaTeX HTML+MathML; the katex CSS does the layout, these rules only fit it to the column) */
+.post-body .katex { font-size: 1.1em; color: var(--text); }
+.post-body .katex-display { display: block; margin: 1.3rem 0; padding: .3rem 0; overflow-x: auto; overflow-y: hidden; text-align: center; }
+.post-body .katex-display > .katex { font-size: 1.15em; }
+.post-body p .katex-display { margin: .8rem 0; }
+.post-body .katex-error { font-family: var(--mono); font-size: .88em; overflow-wrap: anywhere; }
+
+/* callouts: <aside class="callout callout-KIND" role="note"><p class="callout-title"> */
+.post-body .callout { --c: var(--q); margin: 1.4rem 0; padding: 12px 16px; border: 1px solid var(--line); border-left: 3px solid var(--c); border-radius: 0 10px 10px 0; background: var(--panel); }
+.post-body .callout > :last-child { margin-bottom: 0; }
+.post-body .callout-title { margin: 0 0 .35rem; font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--c); }
+.post-body .callout-title::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--c); vertical-align: 1px; }
+.post-body .callout-note { --c: var(--q); }
+.post-body .callout-tip { --c: var(--v); }
+.post-body .callout-important { --c: var(--o); }
+.post-body .callout-warning { --c: var(--term-warn); }
+.post-body .callout-warning .callout-title { color: var(--text); }
+.post-body .callout-caution { --c: var(--accent); }
+
+/* youtube: stored as a link box; the reader swaps in a click-to-load youtube-nocookie iframe */
+.post-body .embed { position: relative; margin: 1.6rem 0; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); overflow: hidden; }
+.post-body .embed-yt { aspect-ratio: 16 / 9; display: grid; place-items: center; }
+.post-body .embed-yt > a { display: inline-flex; align-items: center; gap: 10px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel-2); color: var(--text); font-family: var(--mono); font-size: 13px; text-decoration: none; }
+.post-body .embed-yt > a::before { content: ""; width: 0; height: 0; border-style: solid; border-width: 6px 0 6px 10px; border-color: transparent transparent transparent var(--accent); }
+.post-body .embed-yt > a:hover, .post-body .embed-yt > a:focus-visible { border-color: var(--accent); color: var(--text); }
+.post-body .embed-yt > button, .post-body .embed-yt > img { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border: 0; border-radius: 0; object-fit: cover; }
+.post-body .embed iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+
+/* link cards */
+.post-body .linkcard { display: grid; gap: 4px; margin: 1.4rem 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--text-2); text-decoration: none; transition: border-color .15s; }
+.post-body .linkcard:hover, .post-body .linkcard:focus-visible { border-color: var(--trace); color: var(--text-2); }
+.post-body .lc-title { color: var(--text); font-weight: 600; line-height: 1.35; }
+.post-body .lc-desc { font-size: 15px; line-height: 1.5; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.post-body .lc-host { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.post-body .lc-host::after { content: " \2197"; }
+
+/* footnotes and references */
+.post-body .fnref { line-height: 0; font-size: .75em; }
+.post-body .fnref a { text-decoration: none; padding: 0 2px; font-family: var(--mono); }
+.post-body .fnref a:target, .post-body .footnotes li:target { background: var(--panel-2); border-radius: 4px; }
+.post-body .footnotes, .post-body .references { margin-top: 2.6rem; padding-top: 1.2rem; border-top: 1px solid var(--line); font-size: 15px; color: var(--text-3); }
+.post-body .footnotes h2, .post-body .references h2 { font-size: 13px; margin: 0 0 .8rem; font-family: var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.post-body .footnotes ol, .post-body .references ol { margin: 0; }
+.post-body .footnotes li, .post-body .references li { margin: .4rem 0; scroll-margin-top: 80px; }
+.post-body .fnback { text-decoration: none; font-family: var(--mono); }
+.post-body .footnotes + .references, .post-body .references + .footnotes { margin-top: 1.6rem; }
+
+@media (max-width: 560px) {
+  .post-body { font-size: 16px; }
+  .post-body h2 { font-size: 23px; }
+  .post-body h3 { font-size: 19px; }
+  .post-body .anchor { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .post-body .anchor, .post-body .linkcard { transition: none; } }

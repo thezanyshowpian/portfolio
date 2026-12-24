@@ -13,12 +13,16 @@
     "check:lm": "node src/lm/core.check.ts && node src/lm/precomputed.check.ts && node src/lm/predict.check.ts && node src/lm/cloud.check.ts && node src/components/hero/model.check.ts && node src/components/hero/predictor.check.ts",
     "functions:build": "wrangler pages functions build --outdir .wrangler/functions-check",
     "og": "node scripts/og/og.mjs",
-    "check:admin": "node src/server/access.check.ts && node src/server/server.check.ts",
-    "edge:prep": "node scripts/dev/make-wrangler-test.mjs"
+    "check:admin": "node src/server/access.check.ts && node src/server/server.check.ts && node src/admin/pipeline/pipeline.check.ts",
+    "edge:prep": "node scripts/dev/make-wrangler-test.mjs",
+    "test:pipeline": "playwright test -c tests/pipeline/playwright.config.ts"
   },
   "dependencies": {
     "astro": "^7.5.2",
+    "diff": "10.0.1",
     "dompurify": "3.5.2",
+    "highlight.js": "11.13.0",
+    "katex": "0.19.1",
     "marked": "18.4.4",
     "typescript": "^7.1.2"
   },
@@ -26,6 +30,8 @@
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.1",
     "chrome-launcher": "^1.2.3",
+    "esbuild": "0.28.2",
+    "jsdom": "31.3.0",
     "lighthouse": "^13.9.0",
     "wrangler": "^4.176.0"
   },

@@ -112,14 +112,41 @@
 .post-body .callout-warning .callout-title { color: var(--text); }
 .post-body .callout-caution { --c: var(--accent); }
 
-/* youtube: stored as a link box; the reader swaps in a click-to-load youtube-nocookie iframe */
+/* youtube + vimeo: stored as a link box (16:9 reserved, CLS 0); the reader swaps in a click-to-load iframe */
 .post-body .embed { position: relative; margin: 1.6rem 0; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); overflow: hidden; }
-.post-body .embed-yt { aspect-ratio: 16 / 9; display: grid; place-items: center; }
-.post-body .embed-yt > a { display: inline-flex; align-items: center; gap: 10px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel-2); color: var(--text); font-family: var(--mono); font-size: 13px; text-decoration: none; }
-.post-body .embed-yt > a::before { content: ""; width: 0; height: 0; border-style: solid; border-width: 6px 0 6px 10px; border-color: transparent transparent transparent var(--accent); }
-.post-body .embed-yt > a:hover, .post-body .embed-yt > a:focus-visible { border-color: var(--accent); color: var(--text); }
-.post-body .embed-yt > button, .post-body .embed-yt > img { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border: 0; border-radius: 0; object-fit: cover; }
+.post-body .embed-yt, .post-body .embed-vimeo { aspect-ratio: 16 / 9; display: grid; place-items: center; }
+.post-body .embed-yt > a, .post-body .embed-vimeo > a { display: inline-flex; align-items: center; gap: 10px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel-2); color: var(--text); font-family: var(--mono); font-size: 13px; text-decoration: none; }
+.post-body .embed-yt > a::before, .post-body .embed-vimeo > a::before { content: ""; width: 0; height: 0; border-style: solid; border-width: 6px 0 6px 10px; border-color: transparent transparent transparent var(--accent); }
+.post-body .embed-yt > a:hover, .post-body .embed-yt > a:focus-visible, .post-body .embed-vimeo > a:hover, .post-body .embed-vimeo > a:focus-visible { border-color: var(--accent); color: var(--text); }
+.post-body .embed-yt > button, .post-body .embed-yt > img, .post-body .embed-vimeo > button { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border: 0; border-radius: 0; object-fit: cover; }
 .post-body .embed iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+
+/* own video: width/height attributes reserve the box; no attributes => 16:9 fallback. preload=none, so nothing downloads before play */
+.post-body .embed-video { display: block; background: var(--panel-2); }
+.post-body .embed-video video { display: block; width: 100%; height: auto; max-width: 100%; background: var(--panel-2); }
+.post-body .embed-video video:not([width]) { aspect-ratio: 16 / 9; }
+
+/* X post: static card, no script, no remote image */
+.post-body .embed-x { padding: 14px 16px 10px; }
+.post-body .xpost { margin: 0; padding: 0; border: 0; color: var(--text-2); }
+.post-body .xp-text { margin: 0 0 .7rem; font-size: 16px; line-height: 1.6; color: var(--text); overflow-wrap: anywhere; }
+.post-body .xp-by { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: 14px; color: var(--text-3); }
+.post-body .xp-name { font-weight: 600; color: var(--text); }
+.post-body .xp-handle, .post-body .xp-date { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.post-body .xp-date { margin-left: auto; text-decoration: none; }
+.post-body .xp-date:hover, .post-body .xp-date:focus-visible { color: var(--trace); text-decoration: underline; }
+.post-body .embed-x figcaption { margin-top: 8px; padding: 8px 0 0; border-top: 1px solid var(--line); text-align: left; }
+.post-body .embed-x figcaption a { color: var(--text-3); }
+.post-body .embed-x figcaption a:hover, .post-body .embed-x figcaption a:focus-visible { color: var(--trace); }
+
+/* excerpt from another blog */
+.post-body .embed-quote { overflow: visible; padding: 14px 16px 12px; }
+.post-body .embed-quote blockquote { margin: 0; padding: 0 0 0 14px; border-left: 3px solid var(--trace); color: var(--text-2); }
+.post-body .embed-quote blockquote > :last-child { margin-bottom: 0; }
+.post-body .embed-quote figcaption { margin-top: 10px; padding: 0; text-align: left; font-size: 12px; }
+.post-body .embed-quote figcaption cite { font-style: normal; color: var(--text-3); }
+.post-body .embed-quote figcaption a { color: var(--text-3); }
+.post-body .embed-quote figcaption a:hover, .post-body .embed-quote figcaption a:focus-visible { color: var(--trace); }
 
 /* link cards */
 .post-body .linkcard { display: grid; gap: 4px; margin: 1.4rem 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--text-2); text-decoration: none; transition: border-color .15s; }

@@ -3,7 +3,7 @@
 // so only /admin downloads them, and KaTeX/highlight.js only when a post actually has math/code.
 import type { DiffLine, RenderCtx, RenderResult } from './types.ts';
 
-export type { AssetInfo, DiffLine, FetchGist, Gist, GistFile, ImportResult, RenderCtx, RenderResult, TocEntry } from './types.ts';
+export type { AssetInfo, DiffLine, FetchGist, FetchX, Gist, GistFile, ImportResult, RenderCtx, RenderResult, TocEntry, XOembed } from './types.ts';
 export { importMarkdown } from './frontmatter.ts';
 
 let engine: Promise<typeof import('./engine.ts')> | null = null;

@@ -66,6 +66,18 @@ def attention(q, k, v, mask=None):
 
 ::youtube[https://youtu.be/dQw4w9WgXcQ]
 
+::video[https://vimeo.com/76979871/abcdef0123]
+
+::video[/media/posts/demo/20.mp4]{poster="/media/posts/demo/21.webp"}
+
+::x[https://x.com/nerd/status/21]
+
+:::quote[https://other.blog/post]{title="On attention" author="A. Writer" site="Other Blog"}
+Attention is **all** you need, they said, and a long unbreakable_word_that_must_wrap_inside_the_quote_on_a_320_pixel_screen_without_overflow.
+
+A second paragraph with `code` and a [link](https://example.com).
+:::
+
 ::card[https://arxiv.org/abs/1706.03762]{title="Attention Is All You Need" desc="The paper that introduced the Transformer architecture, built entirely on attention."}
 
 ::gist[https://gist.github.com/octo/aaaaaa1]

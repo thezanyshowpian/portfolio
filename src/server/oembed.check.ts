@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { handleOembed, xStatusRef } from './oembed.ts';
 
-const REAL = { url: 'https://x.com/nerd/status/20', author_name: 'nerd', author_url: 'https://x.com/nerd', html: '<blockquote class="twitter-tweet" data-dnt="true"><p lang="en" dir="ltr">hello from the mocked upstream</p>&mdash; nerd (@nerd) <a href="https://x.com/nerd/status/20?ref_src=twsrc%5Etfw">March 21, 2006</a></blockquote>\n\n', width: 550, height: null, type: 'rich', provider_name: 'X' };
+const REAL = { url: 'https://x.com/nerd/status/20', author_name: 'nerd', author_url: 'https://x.com/nerd', html: '<blockquote class="twitter-tweet" data-dnt="true"><p lang="en" dir="ltr">hello from the mocked upstream</p>&mdash; nerd (@nerd) <a href="https://x.com/nerd/status/20?ref_src=twsrc%5Etfw">March 21, 2006</a></blockquote>\n\n', width: 550, height: null, type: 'embed', provider_name: 'X' };
 const ep = (u: string) => new URL(`https://adnankhalid.pages.dev/api/admin/oembed?url=${encodeURIComponent(u)}`);
 const jr = (b: unknown, status = 200, h: Record<string, string> = {}) => new Response(typeof b === 'string' ? b : JSON.stringify(b), { status, headers: { 'content-type': 'application/json', ...h } });
 let n = 0;

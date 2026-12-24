@@ -125,7 +125,11 @@ for (const theme of ['dark', 'light'] as const) {
       expect(bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`), `${path} ${theme}`).toEqual([]);
       await page.setViewportSize({ width: 320, height: 700 });
       await page.reload({ waitUntil: 'load' });
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${path} 320`).toBe(true);
+      const off = await page.evaluate(() => {
+        const w = document.documentElement.clientWidth;
+        return document.documentElement.scrollWidth <= w ? [] : [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > w + 0.5).map((e) => `${e.tagName}.${e.className} ${Math.round(e.getBoundingClientRect().right)}`).slice(0, 8);
+      });
+      expect(off, `${path} 320 overflowing elements`).toEqual([]);
     }
   });
 }

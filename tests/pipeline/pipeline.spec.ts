@@ -1,5 +1,6 @@
 // Pipeline in real Chromium: golden parity with the jsdom check, XSS corpus (no script runs, output passes the
 // server blocklist), and kitchen-sink screenshots in both themes from the real post-body.css + self-hosted KaTeX.
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { build } from 'esbuild';
 import fs from 'node:fs';
@@ -17,8 +18,8 @@ test.beforeAll(async () => {
   const r = await build({
     stdin: {
       contents: `import { renderPost } from './src/admin/pipeline/index.ts';
-        import { ASSETS, mockFetchGist } from './tests/pipeline/fixtures.ts';
-        window.__render = (md) => renderPost(md, { assets: new Map(ASSETS), fetchGist: mockFetchGist });`,
+        import { ASSETS, mockFetchGist, mockFetchX } from './tests/pipeline/fixtures.ts';
+        window.__render = (md) => renderPost(md, { assets: new Map(ASSETS), fetchGist: mockFetchGist, fetchX: mockFetchX });`,
       resolveDir: ROOT,
       loader: 'ts',
     },
@@ -56,7 +57,7 @@ async function open(page: Page, theme: 'dark' | 'light'): Promise<void> {
     }
     const m = p.match(/^\/media\/posts\/demo\/(\d+)\.webp$/);
     if (m) {
-      const dims: Record<string, [number, number]> = { '12': [1600, 900], '13': [1200, 800], '14': [1600, 600] };
+      const dims: Record<string, [number, number]> = { '12': [1600, 900], '13': [1200, 800], '14': [1600, 600], '21': [1280, 720] };
       const [w, h] = dims[m[1]] ?? [10, 10];
       return route.fulfill({ contentType: 'image/svg+xml', body: svg(w, h, Number(m[1]) * 25) });
     }
@@ -72,7 +73,7 @@ const renderIn = (page: Page, md: string) => page.evaluate((s) => (window as unk
 test('pipeline: golden HTML is identical in Chromium and jsdom', async ({ page }) => {
   await open(page, 'dark');
   const names = fs.readdirSync(GOLDEN).filter((f) => f.endsWith('.md')).sort();
-  expect(names.length).toBeGreaterThanOrEqual(12);
+  expect(names.length).toBeGreaterThanOrEqual(16);
   for (const f of names) {
     const r = await renderIn(page, fs.readFileSync(path.join(GOLDEN, f), 'utf8'));
     const out = `${r.html}\n<!-- ${JSON.stringify({ toc: r.toc, wordCount: r.wordCount, images: r.images, missingAlt: r.missingAlt, warnings: r.warnings })} -->\n`;
@@ -124,4 +125,52 @@ for (const theme of ['light', 'dark'] as const) {
     await page.screenshot({ path: file, fullPage: true }); // full page so wide/full figures show their real width
     expect(fs.statSync(file).size).toBeGreaterThan(10_000);
   });
+}
+
+const EMBEDS = [
+  '::video[https://vimeo.com/76979871/abcdef0123]',
+  '::video[/media/posts/demo/20.mp4]{poster="/media/posts/demo/21.webp"}',
+  '::video[/media/posts/demo/99.webm]',
+  '::x[https://x.com/nerd/status/21]',
+  ':::quote[https://other.blog/post]{title="On attention" author="A. Writer" site="Other Blog"}\nQuoted text with a long unbreakable_word_that_must_wrap_inside_the_quote_on_a_320_pixel_screen_without_overflow.\n:::',
+].join('\n\n');
+
+for (const theme of ['light', 'dark'] as const) {
+  for (const width of [1100, 320]) {
+    test(`pipeline: embeds reserve space, wrap, pass axe and make no remote requests (${theme}, ${width}px)`, async ({ page }) => {
+      const remote: string[] = [];
+      page.on('request', (r) => { if (!r.url().startsWith(HOST) && !r.url().startsWith('data:')) remote.push(r.url()); });
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, theme);
+      const r = await renderIn(page, EMBEDS);
+      assertSafe(r, 'embeds');
+      await page.evaluate((h) => { document.getElementById('out')!.innerHTML = h; }, r.html);
+      await page.evaluate(() => document.fonts.ready);
+      const m = await page.evaluate(() => {
+        const box = (s: string) => (document.querySelector(s) as HTMLElement).getBoundingClientRect();
+        const vim = box('.embed-vimeo');
+        const vids = Array.from(document.querySelectorAll<HTMLElement>('.embed-video video')).map((v) => v.getBoundingClientRect());
+        const root = document.documentElement;
+        return {
+          vimeoRatio: vim.width / vim.height,
+          vids: vids.map((v) => ({ w: v.width, h: v.height })),
+          overflow: root.scrollWidth > root.clientWidth,
+          wide: Array.from(document.querySelectorAll('#out .embed, #out .embed *')).filter((e) => e.getBoundingClientRect().right > root.clientWidth + 0.5).map((e) => e.className || e.localName),
+          preload: Array.from(document.querySelectorAll('video')).map((v) => v.preload),
+          iframes: document.querySelectorAll('#out iframe, #out script, #out style').length,
+          xText: getComputedStyle(document.querySelector('.xp-text')!).fontSize,
+        };
+      });
+      expect(m.vimeoRatio).toBeCloseTo(16 / 9, 1);
+      expect(m.vids[0].h / m.vids[0].w).toBeCloseTo(720 / 1280, 1); // width/height attributes reserve the box (CLS 0)
+      expect(m.vids[1].h / m.vids[1].w).toBeCloseTo(9 / 16, 1); // unknown size: 16:9 fallback
+      expect(m.overflow).toBe(false);
+      expect(m.wide).toEqual([]);
+      expect(m.preload.every((p) => p === 'none')).toBe(true);
+      expect(m.iframes).toBe(0);
+      expect(remote, 'no third-party requests while rendering embeds').toEqual([]);
+      const res = await new AxeBuilder({ page }).include('#out').analyze();
+      expect(res.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+    });
+  }
 }

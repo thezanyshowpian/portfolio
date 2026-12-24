@@ -98,6 +98,34 @@ function youtube(body: HTMLElement) {
   });
 }
 
+function vimeo(body: HTMLElement) {
+  body.querySelectorAll<HTMLElement>('.embed-vimeo[data-vimeo]').forEach((box) => {
+    const id = box.dataset.vimeo ?? '';
+    const hash = box.dataset.vimeoH ?? '';
+    if (!/^\d{1,12}$/.test(id) || (hash && !/^[0-9a-f]{6,16}$/.test(hash)) || box.querySelector('button')) return;
+    const link = box.querySelector<HTMLElement>('a');
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'yt-play';
+    b.setAttribute('aria-label', 'Play video');
+    const s = document.createElement('span');
+    s.textContent = 'Play video';
+    b.append(s);
+    link?.setAttribute('hidden', '');
+    box.append(b);
+    b.addEventListener('click', () => {
+      const f = document.createElement('iframe');
+      f.src = `https://player.vimeo.com/video/${id}?${hash ? `h=${hash}&` : ''}dnt=1&autoplay=1`;
+      f.title = 'Vimeo video player';
+      f.allow = 'autoplay; fullscreen; picture-in-picture';
+      f.setAttribute('allowfullscreen', '');
+      f.referrerPolicy = 'strict-origin-when-cross-origin';
+      b.replaceWith(f);
+      f.focus();
+    });
+  });
+}
+
 function tocAndProgress(body: HTMLElement) {
   const bar = document.querySelector<HTMLElement>('.rprog > i');
   const links = [...document.querySelectorAll<HTMLAnchorElement>('.toc a[href^="#"]')];
@@ -148,6 +176,7 @@ if (body) {
   codeCopy(body);
   zoom(body);
   youtube(body);
+  vimeo(body);
   labelChecks(body);
   scrollable(body);
   addEventListener('load', () => scrollable(body));

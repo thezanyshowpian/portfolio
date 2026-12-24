@@ -10,10 +10,16 @@ export type Gist = { files: GistFile[] };
 /** Fetches a gist. `url` is already validated as https://gist.github.com/<user>/<hex id>. */
 export type FetchGist = (url: string, id: string) => Promise<Gist>;
 
+export type XOembed = { html: string; author_name?: string; author_url?: string; url?: string };
+/** Fetches the oEmbed of an X post. `url` is already validated and canonical (https://x.com/<user>/status/<id>). */
+export type FetchX = (url: string, user: string, id: string) => Promise<XOembed>;
+
 export type RenderCtx = {
   assets?: Map<string, AssetInfo>;
   /** Injectable for tests; default calls the GitHub REST API from the browser. */
   fetchGist?: FetchGist;
+  /** Injectable for tests; default asks the same-origin admin route /api/admin/oembed. */
+  fetchX?: FetchX;
   /** DOM to use (tests pass a jsdom window). Default: globalThis. */
   window?: Window & typeof globalThis;
 };

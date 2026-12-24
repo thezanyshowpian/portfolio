@@ -4,7 +4,8 @@
 // dom.ts swaps the placeholders for trusted nodes AFTER DOMPurify has cleaned the user markup.
 import type { MarkedExtension, RendererThis, Token, TokenizerThis, Tokens } from 'marked';
 import { parseInfo } from './code.ts';
-import type { Gist, TocEntry } from './types.ts';
+import { xStatusRef } from '../../server/oembed.ts';
+import type { Gist, TocEntry, XOembed } from './types.ts';
 
 export type Action =
   | { t: 'math'; tex: string; display: boolean }
@@ -12,6 +13,10 @@ export type Action =
   | { t: 'yt'; id: string }
   | { t: 'card'; href: string; title: string; desc: string; host: string }
   | { t: 'gist'; url: string; label: string; gist: Gist | null }
+  | { t: 'vimeo'; id: string; hash: string }
+  | { t: 'video'; src: string; poster: string }
+  | { t: 'x'; user: string; id: string; url: string; oembed: XOembed | null }
+  | { t: 'quote'; href: string; title: string; author: string; site: string }
   | { t: 'heading'; id: string };
 
 export type State = {
@@ -32,9 +37,9 @@ export function esc(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
-function ph(st: State, a: Action, tag: 'span' | 'div'): string {
+function ph(st: State, a: Action, tag: 'span' | 'div' | 'figure', inner = ''): string {
   st.actions.push(a);
-  return `<${tag} class="pp-${st.nonce}-${st.actions.length - 1}"></${tag}>`;
+  return `<${tag} class="pp-${st.nonce}-${st.actions.length - 1}">${inner}</${tag}>`;
 }
 
 /**
@@ -60,10 +65,12 @@ const FIGURE_Y = new RegExp(FIGURE.source.slice(1), 'y');
 const IMG_LINE = new RegExp(String.raw`^\s*${IMG_SRC}\s*$`);
 const MATH_BLOCK = /^ {0,3}\$\$([\s\S]+?)\$\$[ \t]*(?:\n+|$)/;
 const MATH_BLOCK_Y = new RegExp(MATH_BLOCK.source.slice(1), 'y');
-const DIRECTIVE = /^ {0,3}::(youtube|gist|card)\[([^\]\n]*)\](?:\{([^}\n]*)\})?[ \t]*(?:\n+|$)/;
+const DIRECTIVE = /^ {0,3}::(youtube|gist|card|video|x|quote)\[([^\]\n]*)\](?:\{([^}\n]*)\})?[ \t]*(?:\n+|$)/;
 const DIRECTIVE_Y = new RegExp(DIRECTIVE.source.slice(1), 'y');
 const CONTAINER = /^ {0,3}:::(gallery|references)[ \t]*\n([\s\S]*?)\n {0,3}:::[ \t]*(?:\n+|$)/;
 const CONTAINER_Y = new RegExp(CONTAINER.source.slice(1), 'y');
+const QUOTE = /^ {0,3}:::quote\[([^\]\n]*)\](?:\{([^}\n]*)\})?[ \t]*(?:\n([\s\S]*?))?\n {0,3}:::[ \t]*(?:\n+|$)/;
+const QUOTE_Y = new RegExp(QUOTE.source.slice(1), 'y');
 const CALLOUT = /^ {0,3}>[ \t]?\[!(note|tip|warning|important|caution)\][ \t]*(?:\n|$)((?: {0,3}>[^\n]*(?:\n|$))*)\n*/i;
 const CALLOUT_Y = new RegExp(CALLOUT.source.slice(1), 'yi');
 const FOOTDEF = /^ {0,3}\[\^([^\]\s]{1,40})\]:[ \t]*([^\n]*(?:\n(?: {2,}|\t)[^\n]*)*)(?:\n+|$)/;
@@ -118,6 +125,53 @@ function cardHref(u: URL, raw: string): string {
 export function gistRef(raw: string): { url: string; user: string; id: string } | null {
   const m = raw.trim().match(/^https:\/\/gist\.github\.com\/([A-Za-z0-9](?:[A-Za-z0-9-]{0,38}))\/([0-9a-f]{6,64})\/?$/);
   return m ? { url: `https://gist.github.com/${m[1]}/${m[2]}`, user: m[1], id: m[2] } : null;
+}
+
+const VIMEO_HOSTS = new Set(['vimeo.com', 'www.vimeo.com', 'player.vimeo.com']);
+export function vimeoRef(raw: string): { id: string; hash: string } | null {
+  let u: URL;
+  try {
+    u = new URL(raw.trim());
+  } catch {
+    return null;
+  }
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
+  if (!VIMEO_HOSTS.has(u.hostname.toLowerCase()) || u.username || u.password || u.port) return null;
+  let id: string | undefined;
+  let hash: string | undefined;
+  if (u.hostname.toLowerCase() === 'player.vimeo.com') id = u.pathname.match(/^\/video\/(\d{1,12})\/?$/)?.[1];
+  else {
+    const m = u.pathname.match(/^\/(\d{1,12})(?:\/([^/]+))?\/?$/);
+    id = m?.[1];
+    hash = m?.[2];
+  }
+  if (!id) return null;
+  const q = u.searchParams.get('h');
+  if (q !== null) {
+    if (hash !== undefined && hash !== q) return null;
+    hash = q;
+  }
+  if (hash !== undefined && !/^[0-9a-f]{6,16}$/.test(hash)) return null;
+  return { id, hash: hash ?? '' };
+}
+
+const OWN_SLUG = String.raw`[a-z0-9][a-z0-9-]{0,79}`;
+const OWN_VIDEO = new RegExp(String.raw`^/media/posts/${OWN_SLUG}/\d{1,12}\.(mp4|webm)$`);
+export const OWN_POSTER = new RegExp(String.raw`^/media/posts/${OWN_SLUG}/\d{1,12}\.(?:webp|png|jpg)$`);
+export function ownVideo(raw: string): { src: string; type: 'video/mp4' | 'video/webm' } | null {
+  const s = raw.trim();
+  const m = s.match(OWN_VIDEO);
+  return m ? { src: s, type: m[1] === 'mp4' ? 'video/mp4' : 'video/webm' } : null;
+}
+/** Stops script URLs hiding in an otherwise valid http(s) link (the server blocklist scans tags). */
+export function cleanLink(u: URL): boolean {
+  let h = u.href;
+  try {
+    h = decodeURIComponent(h);
+  } catch {
+    /* keep encoded */
+  }
+  return !/(?:javascript|vbscript):|data:text\/html/.test(h.replace(/[\s\u0000-\u001f]+/g, '').toLowerCase());
 }
 
 function attrs(s: string | undefined): Record<string, string> {
@@ -194,6 +248,30 @@ export function extensions(st: State): MarkedExtension {
         },
       },
       {
+        name: 'quoteBlock',
+        level: 'block',
+        start: (src: string) => lineStart(src, ':::quote[', QUOTE_Y),
+        tokenizer(this: TokenizerThis, src: string) {
+          const m = QUOTE.exec(src);
+          if (!m) return undefined;
+          // body = paragraphs with inline formatting only; anything else (directives, headings, lists...) stays plain text
+          const paras = (m[3] ?? '').split(/\n[ \t]*\n/).map((p) => p.trim()).filter(Boolean);
+          return { type: 'quoteBlock', raw: m[0], arg: m[1], attrs: attrs(m[2]), head: m[0].split('\n')[0].trim(), paras: paras.map((p) => this.lexer.inline(p.replace(/\n/g, ' '), [])), lines: paras };
+        },
+        renderer(this: RendererThis, t: Tokens.Generic) {
+          const paras = (t.paras as Token[][]).map((p) => `<p>${this.parser.parseInline(p)}</p>`).join('');
+          const u = httpUrl(t.arg);
+          if (!u || !cleanLink(u)) {
+            st.warnings.push(`Quote needs an http(s) link: ${String(t.head).slice(0, 120)}`);
+            return `<p>${esc(String(t.head))}</p>${paras}`;
+          }
+          for (const l of t.lines as string[]) if (/^::\w/.test(l)) st.warnings.push(`Directives are not allowed inside a quote and are shown as text: ${l.slice(0, 60)}`);
+          const host = u.hostname.replace(/^www\./, '');
+          const a = t.attrs as Record<string, string>;
+          return ph(st, { t: 'quote', href: cardHref(u, t.arg), title: a.title || host, author: a.author || '', site: a.site || (a.title && a.title !== host ? host : '') }, 'figure', `<blockquote>${paras}</blockquote>`);
+        },
+      },
+      {
         name: 'references',
         renderer(this: RendererThis, t: Tokens.Generic) {
           return `<section class="references"><h2 id="references">References</h2>${this.parser.parse(t.tokens ?? [])}</section>`;
@@ -218,7 +296,7 @@ export function extensions(st: State): MarkedExtension {
         tokenizer(src: string) {
           const m = DIRECTIVE.exec(src);
           if (!m) return undefined;
-          return { type: 'directive', raw: m[0], kind: m[1], arg: m[2], attrs: attrs(m[3]), gist: undefined };
+          return { type: 'directive', raw: m[0], kind: m[1], arg: m[2], attrs: attrs(m[3]), gist: undefined, x: undefined };
         },
         renderer(t: Tokens.Generic) {
           const raw = String(t.raw).trim();
@@ -235,6 +313,24 @@ export function extensions(st: State): MarkedExtension {
             if (!u) return fail('Link cards need an http(s) URL');
             const host = u.hostname.replace(/^www\./, '');
             return ph(st, { t: 'card', href: cardHref(u, t.arg), title: t.attrs.title || host, desc: t.attrs.desc || '', host }, 'div');
+          }
+          if (t.kind === 'quote') return fail('A lone ::quote line is not a quote (use :::quote[...] ... :::)');
+          if (t.kind === 'video') {
+            const v = vimeoRef(t.arg);
+            if (v) return ph(st, { t: 'vimeo', id: v.id, hash: v.hash }, 'div');
+            const own = ownVideo(t.arg);
+            if (!own) return fail('Not a Vimeo link or an own /media/posts/<slug>/<id>.mp4|webm video');
+            let poster = '';
+            if (t.attrs.poster) {
+              if (OWN_POSTER.test(t.attrs.poster)) poster = t.attrs.poster;
+              else st.warnings.push(`Video poster ignored (it must be an own /media/posts/ webp, png or jpg image): ${t.attrs.poster.slice(0, 80)}`);
+            }
+            return ph(st, { t: 'video', src: own.src, poster }, 'div');
+          }
+          if (t.kind === 'x') {
+            const x = xStatusRef(t.arg);
+            if (!x) return fail('Not an X post link (https://x.com/<user>/status/<id>)');
+            return ph(st, { t: 'x', user: x.user, id: x.id, url: x.url, oembed: t.x ?? null }, 'div');
           }
           const g = gistRef(t.arg);
           if (!g) return fail('Not a gist link (https://gist.github.com/<user>/<id>)');

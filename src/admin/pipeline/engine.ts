@@ -5,8 +5,9 @@ import { findUnsafeHtml } from '../../server/validate.ts';
 import { loadHighlighter } from './code.ts';
 import { postProcess, sanitizeUser } from './dom.ts';
 import { extensions, gistRef, type State } from './syntax.ts';
+import { xStatusRef } from '../../server/oembed.ts';
 import { makeSlugger } from './slug.ts';
-import type { FetchGist, Gist, RenderCtx, RenderResult } from './types.ts';
+import type { FetchGist, FetchX, Gist, RenderCtx, RenderResult, XOembed } from './types.ts';
 
 type Win = Window & typeof globalThis;
 const purifiers = new WeakMap<object, DOMPurify>();
@@ -27,6 +28,27 @@ function cachedGist(f: FetchGist, url: string, id: string): Promise<Gist> {
   return p;
 }
 const MAX_GIST_BYTES = 200_000;
+
+const MAX_X = 10;
+const xCache = new WeakMap<FetchX, Map<string, Promise<XOembed>>>();
+function cachedX(f: FetchX, url: string, user: string, id: string): Promise<XOembed> {
+  let m = xCache.get(f);
+  if (!m) xCache.set(f, (m = new Map()));
+  let p = m.get(url);
+  if (!p) {
+    p = f(url, user, id);
+    m.set(url, p);
+    p.catch(() => m.delete(url));
+  }
+  return p;
+}
+
+/** Default X fetcher: the same-origin, Access-guarded oEmbed proxy (spec blog.md section 10.4). */
+export const fetchXFromAdmin: FetchX = async (url) => {
+  const r = await fetch('/api/admin/oembed?url=' + encodeURIComponent(url), { credentials: 'same-origin', signal: AbortSignal.timeout(10000) });
+  if (!r.ok) throw new Error(`oEmbed answered ${r.status}`);
+  return (await r.json()) as XOembed;
+};
 
 function nonce(win: Win): string {
   const b = new Uint8Array(9);
@@ -82,9 +104,11 @@ export async function render(markdown: string, ctx: RenderCtx = {}): Promise<Ren
 
   // gists are fetched between lexing and parsing so rendering stays synchronous
   const gists: Tokens.Generic[] = [];
+  const xs: Tokens.Generic[] = [];
   m.walkTokens(tokens, (t: Token) => {
     if (t.type === 'code') st.hasCode = true;
     else if (t.type === 'directive' && (t as Tokens.Generic).kind === 'gist') gists.push(t as Tokens.Generic);
+    else if (t.type === 'directive' && (t as Tokens.Generic).kind === 'x') xs.push(t as Tokens.Generic);
   });
   const fetchGist = ctx.fetchGist ?? fetchGistFromGitHub;
   await Promise.all(
@@ -96,6 +120,21 @@ export async function render(markdown: string, ctx: RenderCtx = {}): Promise<Ren
         if (t.gist.files.length) st.hasCode = true;
       } catch {
         t.gist = null;
+      }
+    }),
+  );
+
+  const fetchX = ctx.fetchX ?? fetchXFromAdmin;
+  if (xs.length > MAX_X) st.warnings.push(`Only the first ${MAX_X} X posts of a post are embedded; the rest become link cards.`);
+  await Promise.all(
+    xs.slice(0, MAX_X).map(async (t) => {
+      const x = xStatusRef(t.arg);
+      if (!x) return;
+      try {
+        const o = await cachedX(fetchX, x.url, x.user, x.id);
+        t.x = o && typeof o === 'object' && typeof o.html === 'string' ? { html: o.html.slice(0, 20_000), author_name: typeof o.author_name === 'string' ? o.author_name.slice(0, 200) : undefined } : null;
+      } catch {
+        t.x = null;
       }
     }),
   );

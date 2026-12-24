@@ -65,6 +65,12 @@ function labelChecks(body: HTMLElement) {
   });
 }
 
+function scrollable(body: HTMLElement) {
+  body.querySelectorAll<HTMLElement>('pre, .katex-display').forEach((n) => {
+    if (n.scrollWidth > n.clientWidth) n.setAttribute('tabindex', '0');
+  });
+}
+
 function youtube(body: HTMLElement) {
   body.querySelectorAll<HTMLElement>('.embed-yt[data-yt]').forEach((box) => {
     const id = box.dataset.yt ?? '';
@@ -143,5 +149,7 @@ if (body) {
   zoom(body);
   youtube(body);
   labelChecks(body);
+  scrollable(body);
+  addEventListener('load', () => scrollable(body));
   tocAndProgress(body);
 }

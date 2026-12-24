@@ -143,6 +143,3 @@ html body { background-image: none; }
 .lb-x:focus-visible { outline: 2px solid var(--trace); outline-offset: 2px; }
 @media (max-width: 759px) { .lb-sc img { width: max(100%, calc(var(--nw, 0) * .5px)); } }
 @media (prefers-reduced-motion: reduce) { .bpost { transition: none; } .bpost:hover, .bpost:focus-within { transform: none; } }
-
-/* KaTeX paints invalid TeX with an inline red; swap it for a token that passes contrast in both themes */
-.post-body .katex-error { color: var(--accent) !important; }

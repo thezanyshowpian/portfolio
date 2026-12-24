@@ -81,8 +81,9 @@
 .post-body .hljs-keyword, .post-body .hljs-built_in, .post-body .hljs-literal, .post-body .hljs-symbol, .post-body .hljs-bullet { color: var(--o); }
 .post-body .hljs-string, .post-body .hljs-regexp, .post-body .hljs-char.escape_, .post-body .hljs-subst { color: var(--v); }
 .post-body .hljs-comment, .post-body .hljs-quote { color: var(--text-3); font-style: italic; }
-.post-body .hljs-number, .post-body .hljs-attr, .post-body .hljs-attribute, .post-body .hljs-meta .hljs-keyword, .post-body .hljs-selector-attr, .post-body .hljs-selector-pseudo { color: var(--accent); }
+.post-body .hljs-number, .post-body .hljs-attr, .post-body .hljs-attribute, .post-body .hljs-meta .hljs-keyword, .post-body .hljs-selector-attr, .post-body .hljs-selector-pseudo { color: color-mix(in srgb, var(--accent) 80%, var(--text)); } /* plain --accent is 4.45:1 on the light code background */
 .post-body .hljs-title, .post-body .hljs-function, .post-body .hljs-type, .post-body .hljs-class, .post-body .hljs-tag, .post-body .hljs-name, .post-body .hljs-selector-tag, .post-body .hljs-selector-id, .post-body .hljs-selector-class, .post-body .hljs-section { color: var(--q); }
+.post-body .hljs-title.function_ { color: color-mix(in srgb, var(--q) 75%, var(--text)); } /* plain --q is 3.96:1 on the light code background */
 .post-body .hljs-meta, .post-body .hljs-doctag, .post-body .hljs-template-tag, .post-body .hljs-template-variable, .post-body .hljs-variable.language_ { color: var(--k); }
 .post-body .hljs-params, .post-body .hljs-variable, .post-body .hljs-property, .post-body .hljs-punctuation, .post-body .hljs-operator { color: var(--text-2); }
 .post-body .hljs-addition { color: var(--v); background: var(--panel); }
@@ -96,7 +97,7 @@
 .post-body .katex-display { display: block; margin: 1.3rem 0; padding: .3rem 0; overflow-x: auto; overflow-y: hidden; text-align: center; }
 .post-body .katex-display > .katex { font-size: 1.15em; }
 .post-body p .katex-display { margin: .8rem 0; }
-.post-body .katex-error { font-family: var(--mono); font-size: .88em; overflow-wrap: anywhere; }
+.post-body .katex-error { font-family: var(--mono); font-size: .88em; overflow-wrap: anywhere; color: var(--accent) !important; } /* KaTeX paints an inline red; this token passes contrast in both themes */
 
 /* callouts: <aside class="callout callout-KIND" role="note"><p class="callout-title"> */
 .post-body .callout { --c: var(--q); margin: 1.4rem 0; padding: 12px 16px; border: 1px solid var(--line); border-left: 3px solid var(--c); border-radius: 0 10px 10px 0; background: var(--panel); }
@@ -104,6 +105,7 @@
 .post-body .callout-title { margin: 0 0 .35rem; font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--c); }
 .post-body .callout-title::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--c); vertical-align: 1px; }
 .post-body .callout-note { --c: var(--q); }
+.post-body .callout-note .callout-title { color: color-mix(in srgb, var(--q) 75%, var(--text)); } /* plain --q is 4.4:1 at 12px in light */
 .post-body .callout-tip { --c: var(--v); }
 .post-body .callout-important { --c: var(--o); }
 .post-body .callout-warning { --c: var(--term-warn); }

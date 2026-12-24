@@ -210,7 +210,17 @@ export function postProcess(c: PostCtx, body: HTMLElement): PostOut {
       e.remove();
       continue;
     }
-    if (name === 'input') e.setAttribute('disabled', '');
+    if (name === 'input') {
+      e.setAttribute('disabled', '');
+      if (!e.getAttribute('aria-label')) {
+        // task-list checkbox: label it from its own item text (nested lists excluded)
+        let t = '';
+        for (const c of Array.from(e.parentElement?.childNodes ?? [])) {
+          if (c !== e && !(c.nodeType === 1 && /^(ul|ol)$/i.test((c as Element).localName))) t += c.textContent ?? '';
+        }
+        e.setAttribute('aria-label', t.replace(/\s+/g, ' ').trim().slice(0, 80) || 'Task');
+      }
+    }
     const cls = e.getAttribute('class');
     if (cls && /(?:^|\s)pp-/.test(cls)) {
       const keep = cls.split(/\s+/).filter((c) => c && !c.startsWith('pp-'));

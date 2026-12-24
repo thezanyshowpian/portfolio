@@ -32,6 +32,8 @@ test.describe('editor content', () => {
     const db = row<{ html: string; toc: string; word_count: number }>(slug, 'html,toc,word_count');
     expect(body.html).toBe(db.html);
     expect(await previewHtml(page)).toBe(db.html);
+    for (const c of ['embed-vimeo', 'embed-video', 'embed-x', 'embed-quote']) expect(db.html).toContain(c); // every new embed, preview == saved
+    expect(db.html).not.toMatch(/<iframe|<script/);
     expect(db.html).toContain('class="katex"');
     expect(db.html).toMatch(/<span class="katex"[^]*style="/); // KaTeX's own inline styles survive
     expect(JSON.parse(db.toc).map((t: { id: string }) => t.id)).toEqual(body.toc.map((t) => t.id));

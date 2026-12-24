@@ -13,7 +13,7 @@
     "check:lm": "node src/lm/core.check.ts && node src/lm/precomputed.check.ts && node src/lm/predict.check.ts && node src/lm/cloud.check.ts && node src/components/hero/model.check.ts && node src/components/hero/predictor.check.ts",
     "functions:build": "wrangler pages functions build --outdir .wrangler/functions-check",
     "og": "node scripts/og/og.mjs",
-    "check:admin": "node src/server/access.check.ts && node src/server/server.check.ts && node src/admin/pipeline/pipeline.check.ts",
+    "check:admin": "node src/server/access.check.ts && node src/server/server.check.ts && node src/admin/pipeline/pipeline.check.ts && node src/server/oembed.check.ts && node src/server/sniff.check.ts && node src/admin/md-actions.check.ts",
     "edge:prep": "node scripts/dev/make-wrangler-test.mjs",
     "test:pipeline": "playwright test -c tests/pipeline/playwright.config.ts"
   },

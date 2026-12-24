@@ -13,6 +13,10 @@ export async function openAdmin(page: Page, port: number = P, o: { settings?: bo
   await page.route('https://api.github.com/**', (r) =>
     r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ files: { 'demo.py': { filename: 'demo.py', language: 'Python', content: 'print("gist")\n' } } }) }),
   );
+  // X oEmbed is proxied by the admin server; never let a test reach the real upstream.
+  await page.route('**/api/admin/oembed**', (r) =>
+    r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ url: 'https://x.com/nerd/status/21', author_name: 'Nerd', author_url: 'https://x.com/nerd', html: '<blockquote class="twitter-tweet"><p lang="en" dir="ltr">mocked post text</p>&mdash; Nerd (@nerd) <a href="https://x.com/nerd/status/21?ref_src=twsrc%5Etfw">March 21, 2006</a></blockquote>' }) }),
+  );
   await page.goto(adminUrl(port));
   await expect(page.locator('#who')).toContainText('Signed in as dev@localhost');
   await expect(page.locator('#preview')).toHaveAttribute('data-ready', '1');

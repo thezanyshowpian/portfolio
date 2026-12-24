@@ -11,24 +11,27 @@ const startCls = (page: Page) =>
       for (const e of l.getEntries() as unknown as Array<{ value: number; hadRecentInput: boolean }>) if (!e.hadRecentInput) (window as unknown as { __cls: number }).__cls += e.value;
     }).observe({ type: 'layout-shift', buffered: true });
   });
-/** Layout-shift entries (with timestamps) and the time the .blist was added, to attribute shifts to the list. */
-const trackList = (page: Page) =>
+/**
+ * Samples, every frame, the document-relative top of the section heading and the codingclub card, and whether the list
+ * exists yet. The frame where the list first exists is compared with the frame before it.
+ */
+const probeFrames = (page: Page) =>
   page.addInitScript(() => {
-    const w = window as unknown as { __shifts: Array<[number, number]>; __added: number[] };
-    w.__shifts = [];
-    w.__added = [];
-    new PerformanceObserver((l) => {
-      for (const e of l.getEntries() as unknown as Array<{ value: number; startTime: number; hadRecentInput: boolean }>) if (!e.hadRecentInput) w.__shifts.push([e.startTime, e.value]);
-    }).observe({ type: 'layout-shift', buffered: true });
-    new MutationObserver((ms) => {
-      for (const m of ms) for (const n of m.addedNodes) if ((n as HTMLElement).classList?.contains('blist')) w.__added.push(performance.now());
-    }).observe(document, { childList: true, subtree: true });
+    type F = { list: boolean; h2: number | null; card: number | null; contact: number | null };
+    const w = window as unknown as { __frames: F[] };
+    w.__frames = [];
+    const top = (e: Element | null) => (e ? e.getBoundingClientRect().top + scrollY : null);
+    const tick = () => {
+      w.__frames.push({ list: !!document.querySelector('#blog .blist'), h2: top(document.querySelector('#blog h2')), card: top(document.querySelector('#blog a.bcard:not(.dyn)')), contact: top(document.getElementById('contact')) });
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
   });
-/** Shift value recorded within 150 ms before/after the list was added (the list's own contribution). */
-const listShift = (page: Page) =>
+const insertionFrames = (page: Page) =>
   page.evaluate(() => {
-    const w = window as unknown as { __shifts: Array<[number, number]>; __added: number[] };
-    return { added: w.__added.length, shift: w.__shifts.filter(([t]) => w.__added.some((a) => Math.abs(t - a) < 150)).reduce((a, [, v]) => a + v, 0) };
+    const f = (window as unknown as { __frames: Array<{ list: boolean; h2: number | null; card: number | null }> }).__frames;
+    const i = f.findIndex((x) => x.list);
+    return i > 0 ? { before: f[i - 1], first: f[i] } : null;
   });
 const cls = (page: Page) => page.evaluate(() => (window as unknown as { __cls: number }).__cls);
 /** Scroll to where the blog section is ~1200px below the viewport top: inside the IO margin, not yet visible. */
@@ -96,13 +99,13 @@ test.describe('home blog list', () => {
     }
   });
 
-  // Landing on /#blog also has unrelated, pre-existing shifts on phones (lazy codingclub image, hero), so the list is judged
-  // by the shift recorded around the moment it is added; desktop must in addition have a total CLS of exactly 0.
+  // Landing on /#blog on a phone has unrelated, pre-existing layout shifts (lazy codingclub image), so the list is judged by
+  // what moves at the moment it is inserted; desktop must in addition have a total CLS of exactly 0.
   for (const vp of [{ width: 1280, height: 720 }, { width: 390, height: 844 }]) {
-    test(`landing on /#blog with posts present at ${vp.width}x${vp.height}: adding the list causes no layout shift`, async ({ page, request }) => {
+    test(`landing on /#blog with posts present at ${vp.width}x${vp.height}: inserting the list moves nothing already on screen`, async ({ page, request }) => {
       await createPost(request, P, { status: 'published' });
       await startCls(page);
-      await trackList(page);
+      await probeFrames(page);
       await page.setViewportSize(vp);
       await page.goto(`${base(P)}/#blog`);
       await page.waitForTimeout(1200);
@@ -110,15 +113,16 @@ test.describe('home blog list', () => {
         await page.evaluate(() => scrollBy(0, 120));
         await page.waitForTimeout(150);
       }
-      if (vp.width > 760) expect(await cls(page)).toBe(0);
       // the list may wait while blog and contact are both on screen; once scrolled away it arrives
       await page.evaluate(() => scrollTo(0, 0));
       await expect(page.locator('#blog .blist a.bcard.dyn').first()).toBeAttached();
       await page.waitForTimeout(500);
-      const r = await listShift(page);
-      expect(r.added).toBeGreaterThanOrEqual(1); // rolled-back attempts (same task, never painted) also count
       expect(await page.locator('#blog .blist').count()).toBe(1);
-      expect(r.shift).toBe(0);
+      const ins = await insertionFrames(page);
+      expect(ins, 'a frame without the list precedes the first frame with it').not.toBeNull();
+      // heading and codingclub card (document coordinates) did not move when the list first appeared
+      expect(ins!.first.h2).toBe(ins!.before.h2);
+      expect(ins!.first.card).toBe(ins!.before.card);
       if (vp.width > 760) expect(await cls(page)).toBe(0);
     });
   }

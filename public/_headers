@@ -1,0 +1,16 @@
+# Build-time shell used by the blog Functions: never index it as its own URL.
+/blog-shell
+  X-Robots-Tag: noindex
+/blog-shell/
+  X-Robots-Tag: noindex
+
+# Admin UI: never indexed, never cached.
+/admin
+  X-Robots-Tag: noindex
+  Cache-Control: no-store
+/admin/
+  X-Robots-Tag: noindex
+  Cache-Control: no-store
+/admin/*
+  X-Robots-Tag: noindex
+  Cache-Control: no-store

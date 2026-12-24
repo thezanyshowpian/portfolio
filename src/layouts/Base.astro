@@ -5,10 +5,16 @@ interface Props {
   title: string;
   description: string;
   ogImage?: string;
+  /** Absolute canonical / og:url. Defaults to the site root (home output unchanged). */
+  canonical?: string;
+  ogUrl?: string;
+  ogAlt?: string;
+  /** Emit og:image:width/height (1200x630). Off for pages whose image size is unknown. */
+  ogDims?: boolean;
 }
 const SITE = 'https://adnankhalid.pages.dev';
-const { title, description, ogImage = `${SITE}/og.png` } = Astro.props;
-const ogAlt = 'Md Adnan Khalid: I train models that learn fast, beside a sketch of a transformer block with attention and next-token probability bars';
+const defaultAlt = 'Md Adnan Khalid: I train models that learn fast, beside a sketch of a transformer block with attention and next-token probability bars';
+const { title, description, ogImage = `${SITE}/og.png`, canonical = `${SITE}/`, ogUrl = canonical, ogAlt = defaultAlt, ogDims = true } = Astro.props;
 ---
 <!doctype html>
 <html lang="en">
@@ -21,17 +27,18 @@ const ogAlt = 'Md Adnan Khalid: I train models that learn fast, beside a sketch 
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
-    <link rel="canonical" href={`${SITE}/`} />
-    <meta property="og:url" content={`${SITE}/`} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:url" content={ogUrl} />
     <meta property="og:image" content={ogImage} />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
+    {ogDims && <meta property="og:image:width" content="1200" />}
+    {ogDims && <meta property="og:image:height" content="630" />}
     <meta property="og:image:alt" content={ogAlt} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
     <meta name="twitter:image:alt" content={ogAlt} />
+    <slot name="head" />
     <script is:inline>
       (function () {
         var t = 'dark';

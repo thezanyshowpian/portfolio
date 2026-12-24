@@ -128,6 +128,26 @@ for (const [i, md] of XSS.entries()) {
   n++;
 }
 
+// ---- gist fetches are cached per fetcher; failures are retried ----
+{
+  let calls = 0;
+  let fail = true;
+  const counting = (u: string, id: string) => {
+    calls++;
+    if (fail) return Promise.reject(new Error('down'));
+    return mockFetchGist(u, id);
+  };
+  const c2 = { ...ctx, fetchGist: counting };
+  await renderPost('::gist[https://gist.github.com/octo/aaaaaa1]', c2);
+  fail = false;
+  const a = await renderPost('::gist[https://gist.github.com/octo/aaaaaa1]', c2);
+  const b = await renderPost('::gist[https://gist.github.com/octo/aaaaaa1]\n\n::gist[https://gist.github.com/octo/aaaaaa1]', c2);
+  assert.equal(calls, 2, 'one failed call, then one cached success');
+  assert.match(a.html, /hello\.py/);
+  assert.equal(b.html.split('hello.py').length - 1, 2);
+  n++;
+}
+
 // ---- importMarkdown ----
 {
   const r = importMarkdown('\ufeff---\ntitle: "Hello: world"\ntags: [ml, "deep learning"]\ndate: 2026-12-01\nslug: hello-world\nsummary: Short\n---\n\n# Body\n![a](./img/a.png) ![b](/media/posts/x/1.webp) ![c](https://x/y.png)\n<img src="pics/b.jpg">\n```\n![not](code.png)\n```\n');

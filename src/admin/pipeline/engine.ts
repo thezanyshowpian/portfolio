@@ -13,6 +13,19 @@ const purifiers = new WeakMap<object, DOMPurify>();
 let katexP: Promise<{ renderToString: (t: string, o: Record<string, unknown>) => string }> | null = null;
 
 const MAX_GIST_FILES = 10;
+// Gists are cached per fetcher for the page's lifetime (live preview re-renders often; GitHub allows 60 unauthenticated calls/hour).
+const gistCache = new WeakMap<FetchGist, Map<string, Promise<Gist>>>();
+function cachedGist(f: FetchGist, url: string, id: string): Promise<Gist> {
+  let m = gistCache.get(f);
+  if (!m) gistCache.set(f, (m = new Map()));
+  let p = m.get(id);
+  if (!p) {
+    p = f(url, id);
+    m.set(id, p);
+    p.catch(() => m.delete(id)); // a failure may be retried on the next render
+  }
+  return p;
+}
 const MAX_GIST_BYTES = 200_000;
 
 function nonce(win: Win): string {
@@ -79,7 +92,7 @@ export async function render(markdown: string, ctx: RenderCtx = {}): Promise<Ren
       const g = gistRef(t.arg);
       if (!g) return;
       try {
-        t.gist = cleanGist(await fetchGist(g.url, g.id), st.warnings, g.url);
+        t.gist = cleanGist(await cachedGist(fetchGist, g.url, g.id), st.warnings, g.url);
         if (t.gist.files.length) st.hasCode = true;
       } catch {
         t.gist = null;

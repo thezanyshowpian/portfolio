@@ -43,13 +43,14 @@
 .post-body th[align="center"], .post-body td[align="center"] { text-align: center; }
 .post-body th[align="right"], .post-body td[align="right"] { text-align: right; }
 
-/* images and figures: width/height attributes reserve space (CLS 0); sizes normal | wide | full */
+/* images and figures: width/height attributes reserve space (CLS 0); sizes normal | wide | full.
+   --bleed = width available for wide/full figures (default the viewport); the admin preview sets it to its pane width. */
 .post-body img { max-width: 100%; height: auto; display: block; margin: 1.4rem auto; border-radius: 10px; border: 1px solid var(--line); }
 .post-body figure { margin: 1.6rem 0; }
 .post-body .fig img { margin: 0 auto; }
 .post-body figcaption { font-family: var(--mono); font-size: 12px; line-height: 1.5; color: var(--muted); text-align: center; margin-top: 8px; padding: 0 8px; }
-.post-body .fig-wide { width: min(960px, 100vw - 32px); margin-left: 50%; transform: translateX(-50%); }
-.post-body .fig-full { width: 100vw; margin-left: 50%; transform: translateX(-50%); }
+.post-body .fig-wide { width: min(960px, var(--bleed, 100vw) - 32px); margin-left: 50%; transform: translateX(-50%); }
+.post-body .fig-full { width: var(--bleed, 100vw); margin-left: 50%; transform: translateX(-50%); }
 .post-body .fig-full img { width: 100%; border-radius: 0; border-left: 0; border-right: 0; }
 .post-body .fig img[data-zoom] { cursor: zoom-in; }
 .post-body .gallery { display: grid; gap: 10px; margin: 1.6rem 0; align-items: start; }

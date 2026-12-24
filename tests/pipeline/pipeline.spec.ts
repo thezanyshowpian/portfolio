@@ -121,7 +121,7 @@ for (const theme of ['light', 'dark'] as const) {
     expect(await page.$$eval('#out img', (is) => is.filter((i) => !i.getAttribute('width') || !i.getAttribute('height')).length)).toBe(0);
     const dir = process.env.PIPELINE_SHOTS;
     const file = dir ? path.join(dir, `pipeline-${theme}.png`) : info.outputPath(`pipeline-${theme}.png`);
-    await page.locator('main.post').screenshot({ path: file });
+    await page.screenshot({ path: file, fullPage: true }); // full page so wide/full figures show their real width
     expect(fs.statSync(file).size).toBeGreaterThan(10_000);
   });
 }

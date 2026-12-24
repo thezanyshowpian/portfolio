@@ -229,7 +229,7 @@ Dashboard menu names below come from memory of the Cloudflare dashboard and may 
    1. Remove the leading `# ` from the three lines of the `[[r2_buckets]]` block (binding `ASSETS_BUCKET`, bucket `portfolio-assets`).
    2. Commit and push. The D1 binding `DB` is already in the file (database `portfolio-db`).
    3. The D1 tables were created by the maintainer with `npx wrangler d1 migrations apply portfolio-db --remote`. You only need that command again if a new file appears in `migrations/`.
-   Until the R2 block is enabled, uploads answer 503 `r2_unavailable` and everything else still works. Whether a missing bucket makes a Pages deploy fail is not documented, which is why the block ships commented out.
+   Until the R2 block is enabled, uploads answer 503 `r2_unavailable` and everything else still works. (Historical note: the block first shipped commented out; it is now active because the bucket exists.)
 3. Protect the admin with Cloudflare Access (Zero Trust).
    1. Dashboard > Zero Trust. On first use it asks for a team name (this becomes `<team>.cloudflareaccess.com`); pick the free plan.
    2. Access > Applications > Add an application > Self-hosted.

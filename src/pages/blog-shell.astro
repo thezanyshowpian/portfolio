@@ -5,6 +5,7 @@
 import Base from '../layouts/Base.astro';
 import globalCss from '../styles/global.css?inline';
 import Nav from '../components/nav/Nav.astro';
+import '../styles/post-body.css'; // the shared rendered-post stylesheet (also used by the admin preview)
 // Unique per build; the Function reads it from the shell and puts it in every cache key.
 const BUILD_ID = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 ---
@@ -29,32 +30,6 @@ const BUILD_ID = `${Date.now().toString(36)}${Math.random().toString(36).slice(2
   .post h1 { font-size: clamp(28px, 5vw, 40px); line-height: 1.15; letter-spacing: -.02em; margin: 14px 0 10px; }
   .post-meta { font-family: var(--mono); font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 14px; }
   .post-meta .pk { color: var(--trace); }
-  .post-body { color: var(--text-2); line-height: 1.7; font-size: 17px; overflow-wrap: anywhere; }
-  .post-body > :first-child { margin-top: 0; }
-  .post-body h2, .post-body h3, .post-body h4 { color: var(--text); line-height: 1.25; letter-spacing: -.01em; }
-  .post-body h2 { font-size: 26px; margin: 2.2rem 0 .6rem; }
-  .post-body h3 { font-size: 21px; margin: 1.8rem 0 .5rem; }
-  .post-body h4 { font-size: 17px; margin: 1.4rem 0 .4rem; }
-  .post-body p, .post-body ul, .post-body ol { margin: 0 0 1.1rem; }
-  .post-body li { margin: .25rem 0; }
-  .post-body a { color: var(--trace); text-decoration: underline; text-underline-offset: 3px; }
-  .post-body a:hover { color: var(--accent); }
-  .post-body img { max-width: 100%; height: auto; display: block; margin: 1.4rem auto; border-radius: 10px; border: 1px solid var(--line); }
-  .post-body figure { margin: 1.4rem 0; }
-  .post-body figcaption { font-family: var(--mono); font-size: 12px; color: var(--muted); text-align: center; }
-  .post-body hr { border: 0; border-top: 1px solid var(--line); margin: 2rem 0; }
-  .post-body code { font-family: var(--mono); font-size: .88em; background: var(--panel-2); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; }
-  .post-body pre { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin: 0 0 1.2rem; font-size: 13.5px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); }
-  .post-body pre code { background: none; border: 0; padding: 0; font-size: inherit; }
-  .post-body blockquote { margin: 1.2rem 0; padding: .1rem 1.1rem; border-left: 3px solid var(--trace); color: var(--text-3); }
-  .post-body table { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 0 0 1.2rem; font-size: 15px; }
-  .post-body th, .post-body td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; overflow-wrap: anywhere; }
-  .post-body th { background: var(--panel-2); color: var(--text); }
-  .post-body .hljs-keyword, .post-body .hljs-built_in, .post-body .hljs-literal { color: var(--o); }
-  .post-body .hljs-string, .post-body .hljs-regexp { color: var(--v); }
-  .post-body .hljs-comment, .post-body .hljs-quote { color: var(--text-3); font-style: italic; }
-  .post-body .hljs-number, .post-body .hljs-attr { color: var(--accent); }
-  .post-body .hljs-title, .post-body .hljs-function, .post-body .hljs-type { color: var(--q); }
   .post-ref { background: var(--card-bg); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
   .post-ref p { color: var(--text-2); line-height: 1.6; margin: 0 0 14px; }
   .post-ref a { font-family: var(--mono); font-size: 13px; color: var(--trace); }

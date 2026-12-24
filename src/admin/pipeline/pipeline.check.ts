@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { ASSETS, mockFetchGist } from '../../../tests/pipeline/fixtures.ts';
+import { assertSafe } from '../../../tests/pipeline/safety.ts';
 import { XSS } from '../../../tests/pipeline/xss.ts';
 import { findUnsafeHtml } from '../../server/validate.ts';
 import { canonicalLang, parseInfo } from './code.ts';
@@ -18,28 +19,6 @@ const ctx = { window: win, assets: new Map(ASSETS), fetchGist: mockFetchGist };
 const render = (md: string) => renderPost(md, ctx);
 const GOLDEN = new URL('../../../tests/pipeline/golden/', import.meta.url);
 let n = 0;
-
-/** Structural safety assertions shared by every output. */
-export function assertSafe(r: RenderResult, label: string): void {
-  const html = r.html;
-  assert.equal(findUnsafeHtml(html), null, `${label}: findUnsafeHtml rejects ${findUnsafeHtml(html)}\n${html}`);
-  assert.ok(!/pp-[0-9a-f]{18}-/.test(html), `${label}: placeholder leaked`);
-  const d = new JSDOM(`<body>${html}</body>`).window.document;
-  for (const e of Array.from(d.body.querySelectorAll('*'))) {
-    const tag = e.localName;
-    const inKatex = !!e.closest('.katex, .katex-error');
-    assert.ok(!['script', 'iframe', 'object', 'embed', 'form', 'style', 'link', 'meta', 'base', 'frame', 'button', 'textarea', 'select', 'template', 'noscript'].includes(tag), `${label}: <${tag}> in output`);
-    if (e.namespaceURI !== 'http://www.w3.org/1999/xhtml') assert.ok(inKatex, `${label}: foreign <${tag}> outside KaTeX`);
-    for (const a of Array.from(e.attributes)) {
-      assert.ok(!/^on/i.test(a.name), `${label}: ${a.name} on <${tag}>`);
-      if (a.name === 'style') assert.ok(inKatex, `${label}: style attribute outside KaTeX on <${tag}>`);
-      if (a.name.startsWith('data-')) assert.ok((a.name === 'data-lang' && e.matches('div.code')) || (a.name === 'data-yt' && e.matches('div.embed-yt') && /^[\w-]{11}$/.test(a.value)), `${label}: ${a.name} on <${tag}>`);
-      if (['href', 'src', 'xlink:href'].includes(a.name)) assert.ok(safeUrl(a.value), `${label}: unsafe ${a.name}=${a.value}`);
-      assert.ok(!['srcset', 'action', 'formaction', 'ping', 'poster', 'background'].includes(a.name), `${label}: ${a.name}`);
-      if (a.name === 'target') assert.equal(a.value, '_blank', `${label}: target`);
-    }
-  }
-}
 
 // ---- helpers ----
 assert.equal(slugifyHeading('Café über naïve!'), 'cafe-uber-naive');

@@ -1,0 +1,29 @@
+// Structural safety assertions for one pipeline output. Used by the node check and the Chromium spec.
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+import { safeUrl } from '../../src/admin/pipeline/dom.ts';
+import type { RenderResult } from '../../src/admin/pipeline/types.ts';
+import { findUnsafeHtml } from '../../src/server/validate.ts';
+
+const BAD = ['script', 'iframe', 'object', 'embed', 'form', 'style', 'link', 'meta', 'base', 'frame', 'button', 'textarea', 'select', 'template', 'noscript'];
+
+export function assertSafe(r: Pick<RenderResult, 'html'>, label: string): void {
+  const html = r.html;
+  assert.equal(findUnsafeHtml(html), null, `${label}: findUnsafeHtml rejects ${findUnsafeHtml(html)}\n${html}`);
+  assert.ok(!/pp-[0-9a-f]{18}-/.test(html), `${label}: placeholder leaked`);
+  const d = new JSDOM(`<body>${html}</body>`).window.document;
+  for (const e of Array.from(d.body.querySelectorAll('*'))) {
+    const tag = e.localName;
+    const inKatex = !!e.closest('.katex, .katex-error');
+    assert.ok(!BAD.includes(tag), `${label}: <${tag}> in output`);
+    if (e.namespaceURI !== 'http://www.w3.org/1999/xhtml') assert.ok(inKatex, `${label}: foreign <${tag}> outside KaTeX`);
+    for (const a of Array.from(e.attributes)) {
+      assert.ok(!/^on/i.test(a.name), `${label}: ${a.name} on <${tag}>`);
+      if (a.name === 'style') assert.ok(inKatex, `${label}: style attribute outside KaTeX on <${tag}>`);
+      if (a.name.startsWith('data-')) assert.ok((a.name === 'data-lang' && e.matches('div.code')) || (a.name === 'data-yt' && e.matches('div.embed-yt') && /^[\w-]{11}$/.test(a.value)), `${label}: ${a.name} on <${tag}>`);
+      if (['href', 'src', 'xlink:href'].includes(a.name)) assert.ok(safeUrl(a.value), `${label}: unsafe ${a.name}=${a.value}`);
+      assert.ok(!['srcset', 'action', 'formaction', 'ping', 'poster', 'background'].includes(a.name), `${label}: ${a.name}`);
+      if (a.name === 'target') assert.equal(a.value, '_blank', `${label}: target`);
+    }
+  }
+}

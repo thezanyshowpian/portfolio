@@ -4,7 +4,7 @@ import path from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { createPost, uid } from './helpers.ts';
-import { P, knownPostBodyIssue, makePng, md, noHorizontalOverflow, openAdmin, openFromList } from './editor-helpers.ts';
+import { P, makePng, md, noHorizontalOverflow, openAdmin, openFromList } from './editor-helpers.ts';
 
 const SITE = path.resolve(import.meta.dirname, '../..');
 const kitchen = fs.readFileSync(path.join(SITE, 'tests/pipeline/kitchen-sink.md'), 'utf8');
@@ -12,15 +12,11 @@ const kitchen = fs.readFileSync(path.join(SITE, 'tests/pipeline/kitchen-sink.md'
 const serious = (vs: Array<{ id: string; impact?: string | null; nodes: Array<{ target: unknown[] }> }>) =>
   vs.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
 
-/** Editor chrome must be clean. The kitchen-sink preview content (pipeline HTML + post-body.css, other pillars) is
- *  checked separately and its findings are attached to the report instead of failing here. */
-async function axe(page: Page, theme: string) {
+/** Axe over the whole admin page, preview included (post-body.css and the pipeline HTML are now clean in both themes). */
+async function axe(page: Page, _theme: string) {
   await page.waitForTimeout(150); // scrollable regions get tabindex after layout/fonts
-  const chrome = await new AxeBuilder({ page }).exclude('#preview').analyze();
-  const pv = await new AxeBuilder({ page }).include('#preview').analyze();
-  const found = serious(pv.violations.filter((v) => !knownPostBodyIssue(v, theme)));
-  if (found.length) test.info().annotations.push({ type: 'post-body a11y (not editor-owned)', description: found.join(' | ') });
-  return serious(chrome.violations);
+  const res = await new AxeBuilder({ page }).analyze();
+  return serious(res.violations);
 }
 
 async function loaded(page: Page) {

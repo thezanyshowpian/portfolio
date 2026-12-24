@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { base, call, createPost, peek, uid } from './helpers.ts';
-import { NO_R2, P, answer, caret, confirmImage, fillAndSave, makePng, md, knownPostBodyIssue, noHorizontalOverflow, openAdmin, openFromList, status } from './editor-helpers.ts';
+import { NO_R2, P, answer, caret, confirmImage, fillAndSave, makePng, md, noHorizontalOverflow, openAdmin, openFromList, status } from './editor-helpers.ts';
 
 /** The public /blog routes are built in parallel; without them every unknown path falls back to the home page. */
 async function hasBlogRoutes(request: APIRequestContext): Promise<boolean> {
@@ -309,7 +309,7 @@ for (const theme of ['dark', 'light'] as const) {
       await expect(page.locator('#revView')).toBeVisible();
       await page.waitForTimeout(100); // scrollable regions get their tabindex after layout
       const r = await new AxeBuilder({ page }).analyze();
-      const bad = r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').filter((v) => !knownPostBodyIssue(v, theme));
+      const bad = r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
       expect(bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
       await page.getByRole('button', { name: 'Audit' }).click();
       await expect(page.locator('#auditList li').first()).toBeVisible();

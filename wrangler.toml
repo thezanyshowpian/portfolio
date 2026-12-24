@@ -35,6 +35,6 @@ migrations_dir = "migrations"
 # R2 bucket for blog images. The bucket does not exist yet: create it with
 #   npx wrangler r2 bucket create portfolio-assets
 # then uncomment this block. Until then uploads answer 503 r2_unavailable and pages keep working.
-# [[r2_buckets]]
-# binding = "ASSETS_BUCKET"
-# bucket_name = "portfolio-assets"
+[[r2_buckets]]
+binding = "ASSETS_BUCKET"
+bucket_name = "portfolio-assets"

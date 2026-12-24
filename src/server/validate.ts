@@ -1,8 +1,8 @@
 // Input validation for admin writes. Pure.
-import type { PostInput, PostKind, PostStatus } from './types.ts';
+import type { PostInput, PostKind, PostStatus, TocItem } from './types.ts';
 import { isValidSlug, slugify } from './slug.ts';
 
-export const LIMITS = { markdown: 1_000_000, html: 2_000_000, title: 200, excerpt: 500, tags: 12, tagLen: 40, refSource: 120, refUrl: 2000 } as const;
+export const LIMITS = { markdown: 1_000_000, html: 2_000_000, title: 200, excerpt: 500, tags: 12, tagLen: 40, refSource: 120, refUrl: 2000, authors: 10, toc: 100, tocText: 300, series: 100 } as const;
 
 export type Invalid = { ok: false; status: 413 | 422; error: 'invalid' | 'unsafe_html' | 'too_large'; detail: string };
 export type Valid<T> = { ok: true; value: T };
@@ -68,6 +68,25 @@ export function validateHttpUrl(u: string): boolean {
   } catch {
     return false;
   }
+}
+
+/** undefined/null => null; a positive integer => itself; anything else => false. */
+function optId(v: unknown): number | null | false {
+  if (v === undefined || v === null) return null;
+  return typeof v === 'number' && Number.isInteger(v) && v >= 1 ? v : false;
+}
+
+/** Table of contents sent by the editor: [{id,text,level}]. Returns the normalised list or an error string. */
+export function validateToc(v: unknown): TocItem[] | string {
+  if (v === undefined || v === null) return [];
+  if (!Array.isArray(v) || v.length > LIMITS.toc) return `toc must be an array of at most ${LIMITS.toc} items`;
+  const out: TocItem[] = [];
+  for (const t of v) {
+    const o = t as Record<string, unknown> | null;
+    if (!o || typeof o !== 'object' || typeof o.id !== 'string' || !/^[\w-]{1,100}$/.test(o.id) || typeof o.text !== 'string' || o.text.length > LIMITS.tocText || typeof o.level !== 'number' || !Number.isInteger(o.level) || o.level < 1 || o.level > 6) return 'toc items must be {id, text, level}';
+    out.push({ id: o.id, text: o.text, level: o.level });
+  }
+  return out;
 }
 
 /**
@@ -140,7 +159,35 @@ export function validatePostInput(b: unknown, now: number): Valid<PostInput> | I
     ref_source = o.ref_source;
   }
 
-  return { ok: true, value: { title, slug, kind, status: st, publish_at, excerpt, cover_asset_id, html, markdown, tags, ref_url, ref_source } };
+  const og_asset_id = optId(o.og_asset_id);
+  if (og_asset_id === false) return bad('og_asset_id must be an asset id');
+
+  const toc = validateToc(o.toc);
+  if (typeof toc === 'string') return bad(toc);
+
+  let series_name: string | null = null;
+  if (o.series_name !== undefined && o.series_name !== null && o.series_name !== '') {
+    if (typeof o.series_name !== 'string' || o.series_name.trim().length < 1 || o.series_name.length > LIMITS.series) return bad(`series_name must be 1-${LIMITS.series} characters`);
+    series_name = o.series_name.trim();
+  }
+  let series_part: number | null = null;
+  if (o.series_part !== undefined && o.series_part !== null) {
+    if (typeof o.series_part !== 'number' || !Number.isInteger(o.series_part) || o.series_part < 1 || o.series_part > 10_000) return bad('series_part must be an integer >= 1');
+    series_part = o.series_part;
+  }
+  if (series_part !== null && series_name === null) return bad('series_part needs series_name');
+  // Name without part is tolerated only on drafts (e.g. a duplicated post waiting for its number).
+  if (series_name !== null && series_part === null && st !== 'draft') return bad('published and scheduled posts need series_part when series_name is set');
+
+  let authors: number[] = [];
+  if (o.authors !== undefined && o.authors !== null) {
+    if (!Array.isArray(o.authors) || o.authors.some((a) => typeof a !== 'number' || !Number.isInteger(a) || a < 1)) return bad('authors must be an array of author ids');
+    if (o.authors.length > LIMITS.authors) return bad(`at most ${LIMITS.authors} authors`);
+    if (new Set(o.authors).size !== o.authors.length) return bad('authors must not repeat');
+    authors = o.authors as number[];
+  }
+
+  return { ok: true, value: { title, slug, kind, status: st, publish_at, excerpt, cover_asset_id, html, markdown, tags, ref_url, ref_source, toc, series_name, series_part, og_asset_id, authors } };
 }
 
 /** Magic-byte check for WebP: "RIFF" size "WEBP". */

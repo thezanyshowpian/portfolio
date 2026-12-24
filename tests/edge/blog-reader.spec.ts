@@ -109,7 +109,7 @@ test.describe('reader', () => {
 });
 
 for (const theme of ['dark', 'light'] as const) {
-  test(`rich reader + filtered index + search page: axe has no serious issues, 320px no overflow (${theme})`, async ({ page, request }) => {
+  test(`reader with all features, tag index and search page: axe clean, 320px no overflow (${theme})`, async ({ page, request }) => {
     const tag = uid('ax');
     const aid = await createAuthor(request, 'Axe Author', 'https://github.com/example');
     const slug = uid('axr');

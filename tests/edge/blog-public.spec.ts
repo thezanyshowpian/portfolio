@@ -71,13 +71,15 @@ test.describe('public blog: visibility', () => {
   });
 
   test('scheduled in the future => 404; once publish_at has passed => 200 (index too)', async ({ request }) => {
-    const c = await createPost(request, P, { status: 'scheduled', publish_at: Date.now() + 3_600_000 });
+    const tag = uid('due');
+    const c = await createPost(request, P, { status: 'scheduled', publish_at: Date.now() + 3_600_000, tags: [tag] });
     expect(c.status).toBe('scheduled');
     expect((await get(request, P, `/blog/${c.slug}`)).status()).toBe(404);
     const r = await put(request, c.id, { expected_version: c.version, status: 'scheduled', publish_at: Date.now() - 1000 });
     expect(r.status(), await r.text()).toBe(200);
     expect((await get(request, P, `/blog/${c.slug}`)).status()).toBe(200);
-    await expect.poll(async () => (await (await get(request, P, '/blog')).text()).includes(`href="/blog/${c.slug}"`)).toBe(true);
+    // the index is paginated now: look it up through its own tag
+    await expect.poll(async () => (await (await get(request, P, `/blog?tag=${tag}`)).text()).includes(`href="/blog/${c.slug}"`)).toBe(true);
   });
 
   test('reference post: index links out with rel=noopener; post page is a small link page', async ({ request }) => {

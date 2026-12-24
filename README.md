@@ -253,15 +253,15 @@ Dashboard menu names below come from memory of the Cloudflare dashboard and may 
 
 ### Blog data (phase 2.2): migrations, reindex, endpoints
 
-Two additive migrations ship with the blog rework: `migrations/0002_blog.sql` (post columns for derived text, table of contents, series, OG image and soft delete, plus the `authors` and `post_authors` tables) and `migrations/0003_search.sql` (the `posts_fts` full-text index and its sync triggers). Both are purely additive, so the previously deployed code keeps working against a migrated database. Apply them to the live database with `npx wrangler d1 migrations apply portfolio-db --remote` BEFORE deploying the matching code.
+Two additive migrations ship with the blog rework: `migrations/0002_blog.sql` (post columns for derived text, table of contents, series, OG image and soft delete, plus the `authors` and `post_authors` tables) and `migrations/0003_search.sql` (the `posts_fts` full-text index and its sync triggers). Both are purely additive, so the previously deployed code keeps working against a migrated database. Order: apply them to the live database with `npx wrangler d1 migrations apply portfolio-db --remote`, then deploy the matching code, then run the reindex below (the endpoint only exists once the new code is live). Posts edited by the old code in between keep an empty search text until the reindex runs.
 
 After applying, existing posts have an empty search text. Run the reindex once (it re-derives plain text, word count and reading time for every post and rebuilds the search index). It works in chunks, each call returns where to continue:
 
-```bash
-# from the signed-in admin browser console on /admin (same origin, carries the Access cookie):
+```js
+// from the signed-in admin browser console on /admin (same origin, carries the Access cookie):
 let after = 0, r;
 do {
-  r = await (await fetch('/api/admin/reindex', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ after, limit: 25 }) })).json();
+  r = await (await fetch('/api/admin/reindex', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ after, limit: 5 }) })).json();
   console.log(r); after = r.next_after;
 } while (!r.done);
 ```

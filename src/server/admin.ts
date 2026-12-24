@@ -5,6 +5,7 @@ import {
   ConflictError, UnknownAuthorError, createPost, deletePost, getPostAuthorIds, getPostRow, latestRevisionVersion, missingAuthors, recreatePost, rowToInput, toApiPost, updatePost,
 } from './db.ts';
 import { reindexChunk } from './maintenance.ts';
+import { handleOembed } from './oembed.ts';
 import { PREVIEW_TTL_MS, signPreviewToken } from './preview.ts';
 import type { D1Like, Env, PostRow } from './types.ts';
 import { LIMITS, isWebp, validatePostInput } from './validate.ts';
@@ -71,6 +72,8 @@ export async function handleAdmin(req: Request, env: Env): Promise<Response> {
     const actor = auth.email;
 
     if (seg[0] === 'me' && seg.length === 1 && method === 'GET') return json(200, { email: auth.email, dev: auth.dev, r2: !!env.ASSETS_BUCKET });
+
+    if (seg[0] === 'oembed' && seg.length === 1) return method === 'GET' ? handleOembed(url) : err(405, 'method_not_allowed');
 
     const db = env.DB as D1Like | undefined;
     if (!db) return err(503, 'db_unavailable');

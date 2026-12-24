@@ -1,11 +1,12 @@
 ---
 import { getProfile } from '../../lib/content';
+const { base = '' } = Astro.props as { base?: string };
 const profile = await getProfile();
 ---
 <nav class="topnav" aria-label="Primary">
   <span class="site-name">{profile.siteName}</span>
   <span class="links">
-    <a href="#about">about</a><a href="#projects">projects</a><a href="#blog">blog</a><a href="#contact">contact</a>
+    <a href={`${base}#about`}>about</a><a href={`${base}#projects`}>projects</a><a href={`${base}#blog`}>blog</a><a href={`${base}#contact`}>contact</a>
     <button class="navbtn" id="themeBtn" type="button" aria-label="toggle light mode" title="light / dark">◐</button>
     <button class="navbtn" id="cvBtn" type="button" aria-haspopup="dialog">résumé</button>
   </span>

@@ -28,3 +28,85 @@ const post = (await getBlogPosts())[0];
     if (img.complete && img.naturalWidth === 0) fail();
   });
 </script>
+<style is:global>
+  .blist { display: grid; gap: 22px; margin-top: 22px; }
+  .bcard.dyn .bimg { position: relative; }
+  .bcard.dyn .bimg img { position: absolute; inset: 0; }
+  .blist-all { justify-self: end; font-family: var(--mono); font-size: 13px; color: var(--trace); text-decoration: none; }
+  .blist-all:hover, .blist-all:focus-visible { color: var(--accent); }
+</style>
+<script>
+  // Posts written in the admin appear below the codingclub card. Fetched only when the section nears the viewport;
+  // an empty list, a 404 (static preview) or any failure leaves the DOM untouched.
+  type Item = { slug: string; title: string; excerpt: string; kind: string; ref_url: string | null; ref_source: string | null; publish_at: number | null; cover_url: string | null };
+  const sec = document.getElementById('blog');
+  const host = sec?.querySelector<HTMLElement>('.pwrap');
+  const contact = document.getElementById('contact');
+  const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  };
+  const cardFor = (i: Item) => {
+    const ref = i.kind === 'reference' && /^https?:\/\//i.test(i.ref_url ?? '');
+    const a = el('a', 'bcard dyn');
+    a.href = ref ? (i.ref_url as string) : `/blog/${encodeURIComponent(i.slug)}`;
+    if (ref) { a.target = '_blank'; a.rel = 'noopener'; }
+    const img = el('div', i.cover_url ? 'bimg' : 'bimg noimg');
+    if (i.cover_url) { const im = el('img'); im.src = i.cover_url; im.alt = ''; im.loading = 'lazy'; img.append(im); }
+    const t = el('div', 'btxt');
+    const top = el('div', 'ptop');
+    top.append(el('span', 'pk', ref ? 'ref' : 'post'), el('span', 'pm', i.publish_at ? new Date(i.publish_at).toISOString().slice(0, 10) : ''));
+    t.append(top, el('h3', undefined, i.title));
+    if (i.excerpt) t.append(el('p', undefined, i.excerpt));
+    const foot = el('div', 'bfoot');
+    foot.append(el('span', undefined, ref && i.ref_source ? i.ref_source : ''), el('span', 'pres', ref ? 'read ↗' : 'read →'));
+    t.append(foot);
+    a.append(img, t);
+    return a;
+  };
+  // The list is fetched well before the section scrolls into view, so it is normally in place when the visitor arrives.
+  // Appending must not move anything already on screen: the content is pinned where centring put it, and if the
+  // section would grow while it and #contact are both visible, the list waits (checked in one layout pass, no paint).
+  const visible = (n: HTMLElement) => { const r = n.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
+  const render = (items: Item[]): boolean => {
+    if (!sec || !host) return true;
+    const prevH = sec.offsetHeight;
+    const both = !!contact && visible(sec) && visible(contact);
+    const top = host.getBoundingClientRect().top - sec.getBoundingClientRect().top;
+    sec.style.alignItems = 'start';
+    sec.style.paddingTop = `${top}px`;
+    const list = el('div', 'blist');
+    items.slice(0, 3).forEach((i) => list.append(cardFor(i)));
+    const all = el('a', 'blist-all', 'all posts →');
+    all.href = '/blog';
+    list.append(all);
+    host.append(list);
+    if (both && sec.offsetHeight > prevH) {
+      list.remove();
+      sec.style.alignItems = '';
+      sec.style.paddingTop = '';
+      return false;
+    }
+    return true;
+  };
+  const load = async () => {
+    try {
+      const r = await fetch('/api/blog/posts');
+      if (!r.ok) return;
+      const items = (await r.json()) as Item[];
+      if (!Array.isArray(items) || !items.length || !host) return;
+      if (render(items)) return;
+      const retry = () => { if (render(items)) { removeEventListener('scroll', retry); removeEventListener('resize', retry); } };
+      addEventListener('scroll', retry, { passive: true });
+      addEventListener('resize', retry);
+    } catch { /* leave the page as is */ }
+  };
+  if (sec && host && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver((es) => {
+      if (es.some((e) => e.isIntersecting)) { io.disconnect(); void load(); }
+    }, { rootMargin: '0px 0px 1500px 0px' });
+    io.observe(sec);
+  }
+</script>

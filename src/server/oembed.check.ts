@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { handleOembed, xStatusRef } from './oembed.ts';
 
-const REAL = { url: 'https://x.com/jack/status/20', author_name: 'jack', author_url: 'https://x.com/jack', html: '<blockquote class="twitter-tweet" data-dnt="true"><p lang="en" dir="ltr">just setting up my twttr</p>&mdash; jack (@jack) <a href="https://x.com/jack/status/20?ref_src=twsrc%5Etfw">March 21, 2006</a></blockquote>\n\n', width: 550, height: null, type: 'rich', provider_name: 'X' };
+const REAL = { url: 'https://x.com/nerd/status/20', author_name: 'nerd', author_url: 'https://x.com/nerd', html: '<blockquote class="twitter-tweet" data-dnt="true"><p lang="en" dir="ltr">hello from the mocked upstream</p>&mdash; nerd (@nerd) <a href="https://x.com/nerd/status/20?ref_src=twsrc%5Etfw">March 21, 2006</a></blockquote>\n\n', width: 550, height: null, type: 'rich', provider_name: 'X' };
 const ep = (u: string) => new URL(`https://adnankhalid.pages.dev/api/admin/oembed?url=${encodeURIComponent(u)}`);
 const jr = (b: unknown, status = 200, h: Record<string, string> = {}) => new Response(typeof b === 'string' ? b : JSON.stringify(b), { status, headers: { 'content-type': 'application/json', ...h } });
 let n = 0;
@@ -47,8 +47,8 @@ n += 7;
   const b = await r.json();
   assert.deepEqual(Object.keys(b).sort(), ['author_name', 'author_url', 'html', 'url']);
   assert.equal(b.url, 'https://x.com/jack/status/20');
-  assert.equal(b.author_name, 'jack');
-  assert.match(b.html, /just setting up my twttr/);
+  assert.equal(b.author_name, 'nerd');
+  assert.match(b.html, /hello from the mocked upstream/);
   const up = new URL(seen!.url);
   assert.equal(`${up.origin}${up.pathname}`, 'https://publish.x.com/oembed');
   assert.equal(up.searchParams.get('url'), 'https://x.com/jack/status/20');

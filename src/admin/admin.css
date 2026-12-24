@@ -1,5 +1,6 @@
 /* Admin page only. Colours come from tokens.css. It is pulled in with @import so the home page keeps its own single CSS file. */
 @import '../styles/tokens.css';
+@import '../styles/post-body.css'; /* preview == reader; imported here so the blog shell keeps its own single CSS file */
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

@@ -1,3 +1,3 @@
-// Thin Pages adapter: logic in src/public.
+// Thin Pages adapter: logic in src/public. GET + HEAD (handleMedia answers 405 for anything else).
 import { handleMedia } from '../../src/public/handlers.ts';
-export const onRequestGet = (ctx: Parameters<typeof handleMedia>[0]): Promise<Response> => handleMedia(ctx);
+export const onRequest = (ctx: Parameters<typeof handleMedia>[0]): Promise<Response> => handleMedia(ctx);

@@ -56,6 +56,28 @@ export async function upload(form: FormData): Promise<{ id: number; r2_key: stri
   return (await parse(r)) as never;
 }
 
+/** Upload with progress (XHR: fetch cannot report upload progress). Same endpoint, auth and errors as upload(). */
+export function uploadWithProgress(form: FormData, onProgress: (loaded: number, total: number) => void): Promise<{ id: number; r2_key: string; url: string; width: number; height: number; mime?: string }> {
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open('POST', '/api/admin/assets');
+    x.withCredentials = true;
+    x.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded, e.total);
+    x.onerror = x.ontimeout = () => reject(new ApiError(0, 'network'));
+    x.onload = () => {
+      let body: { error?: string; detail?: string } | null = null;
+      try {
+        body = x.responseText ? JSON.parse(x.responseText) : null;
+      } catch {
+        body = null;
+      }
+      if (x.status >= 200 && x.status < 300) resolve(body as never);
+      else reject(new ApiError(x.status, body?.error ?? `http_${x.status}`, body?.detail));
+    };
+    x.send(form);
+  });
+}
+
 /** Plain-wording message for an error thrown by api() or upload(). */
 export function describe(e: unknown): string {
   if (!(e instanceof ApiError)) return 'Something went wrong in the page. Reload and try again.';

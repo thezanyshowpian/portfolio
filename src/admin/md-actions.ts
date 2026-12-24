@@ -147,3 +147,119 @@ export const TOOLS: Array<{ id: Action | 'image'; label: string; keys: string; g
   { id: 'table', label: 'Table', keys: 'Mod+Alt+T', glyph: '\u229E' },
   { id: 'image', label: 'Upload image', keys: 'Mod+Shift+I', glyph: 'Image' },
 ];
+
+// ---------- embeds (blog spec section 10) ----------
+export type EmbedKind = 'youtube' | 'video' | 'x' | 'gist' | 'card' | 'quote';
+export type EmbedOpts = { title?: string; desc?: string; author?: string; site?: string; poster?: string; body?: string };
+
+/** Menu entries in order: id, label, (kept here so tests and the menu agree). */
+export const EMBEDS: Array<{ kind: EmbedKind; label: string }> = [
+  { kind: 'youtube', label: 'YouTube' },
+  { kind: 'video', label: 'Video (Vimeo or upload)' },
+  { kind: 'x', label: 'X post' },
+  { kind: 'gist', label: 'GitHub Gist' },
+  { kind: 'card', label: 'Blog link card' },
+  { kind: 'quote', label: 'Blog excerpt' },
+];
+
+/** Attribute values live inside "..." and the pipeline has no escapes: quotes become ', braces and control chars go, whitespace collapses. */
+export function attrValue(v: string | undefined, max = 300): string {
+  return (v ?? '').replace(/"/g, "'").replace(/[{}\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);
+}
+const attrs = (o: Record<string, string | undefined>): string => {
+  const parts = Object.entries(o).flatMap(([k, v]) => {
+    const x = attrValue(v);
+    return x ? [`${k}="${x}"`] : [];
+  });
+  return parts.length ? `{${parts.join(' ')}}` : '';
+};
+
+const YT_ID = /^[\w-]{11}$/;
+function parseUrl(raw: string): URL | null {
+  try {
+    const u = new URL(raw);
+    return u.protocol === 'https:' || u.protocol === 'http:' ? u : null;
+  } catch {
+    return null;
+  }
+}
+const host = (u: URL) => u.hostname.toLowerCase().replace(/^(www|m|mobile|music)\./, '');
+
+/** Validates a pasted link for an embed kind. Returns the trimmed link to write, or a plain-wording error. */
+export function checkEmbedLink(kind: EmbedKind, raw: string): { ok: true; link: string } | { ok: false; error: string } {
+  const link = raw.trim();
+  const bad = (error: string) => ({ ok: false as const, error });
+  if (!link) return bad('Paste a link first.');
+  if (/[\s[\]]/.test(link)) return bad('That link has spaces or brackets in it. Paste just the address.');
+  if (kind === 'video' && /^\/media\/posts\/[a-z0-9-]+\/\d+\.(mp4|webm)$/.test(link)) return { ok: true, link };
+  const u = parseUrl(link);
+  if (!u) return bad('That is not a web link. It must start with https://');
+  const h = host(u);
+  switch (kind) {
+    case 'youtube': {
+      let id = '';
+      if (h === 'youtu.be') id = u.pathname.split('/')[1] ?? '';
+      else if (h === 'youtube.com' || h === 'youtube-nocookie.com') {
+        const p = u.pathname.split('/').filter(Boolean);
+        id = p[0] === 'watch' ? (u.searchParams.get('v') ?? '') : ['shorts', 'live', 'embed', 'v'].includes(p[0]) ? (p[1] ?? '') : '';
+      } else return bad('That is not a YouTube link (youtube.com or youtu.be).');
+      return YT_ID.test(id) ? { ok: true, link } : bad('Could not find a YouTube video id in that link.');
+    }
+    case 'video': {
+      const p = u.pathname.split('/').filter(Boolean);
+      let ok = false;
+      if (h === 'vimeo.com') ok = /^\d{1,12}$/.test(p[0] ?? '') && (p.length === 1 || (p.length === 2 && /^[0-9a-f]{6,16}$/.test(p[1])));
+      else if (h === 'player.vimeo.com') ok = p[0] === 'video' && /^\d{1,12}$/.test(p[1] ?? '') && p.length === 2;
+      else return bad('Use a Vimeo link (vimeo.com/123456789), or upload a file.');
+      return ok ? { ok: true, link } : bad('Could not find a Vimeo video id in that link.');
+    }
+    case 'x': {
+      if (h !== 'x.com' && h !== 'twitter.com') return bad('That is not an X link (x.com/user/status/123...).');
+      const p = u.pathname.split('/').filter(Boolean);
+      return p.length === 3 && /^\w{1,15}$/.test(p[0]) && p[1] === 'status' && /^\d{1,25}$/.test(p[2]) ? { ok: true, link } : bad('Use the link of one post: x.com/user/status/123...');
+    }
+    case 'gist': {
+      const p = u.pathname.split('/').filter(Boolean);
+      if (u.protocol !== 'https:' || h !== 'gist.github.com') return bad('That is not a GitHub Gist link (https://gist.github.com/user/id).');
+      return p.length === 2 && /^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/.test(p[0]) && /^[0-9a-f]{6,64}$/.test(p[1]) ? { ok: true, link } : bad('Use the link of one gist: https://gist.github.com/user/id');
+    }
+    case 'card':
+    case 'quote':
+      return { ok: true, link };
+  }
+}
+
+/** The directive text for an embed (no surrounding blank lines). `link` is assumed validated by checkEmbedLink. */
+export function embedMarkdown(kind: EmbedKind, link: string, opts: EmbedOpts = {}): string {
+  const l = link.trim();
+  switch (kind) {
+    case 'youtube':
+      return `::youtube[${l}]`;
+    case 'gist':
+      return `::gist[${l}]`;
+    case 'x':
+      return `::x[${l}]`;
+    case 'video':
+      return `::video[${l}]${/^\/media\//.test(l) ? attrs({ poster: opts.poster }) : ''}`;
+    case 'card':
+      return `::card[${l}]${attrs({ title: opts.title, desc: opts.desc })}`;
+    case 'quote': {
+      // body lines must not contain the closing marker or another directive
+      const body = (opts.body ?? '').replace(/\r/g, '').replace(/\n+$/, '').split('\n').map((x) => (/^\s*(:::|::\w)/.test(x) ? `\\${x.trimStart()}` : x)).join('\n') || 'Quoted text';
+      return `:::quote[${l}]${attrs({ title: opts.title, author: opts.author, site: opts.site })}\n${body}\n:::`;
+    }
+  }
+}
+
+/** Inserts an embed on its own paragraph at the selection. A quote keeps the selection as its body; with no selection the body placeholder is selected. */
+export function insertEmbed(s: Sel, kind: EmbedKind, link: string, opts: EmbedOpts = {}): Sel {
+  const sel = s.text.slice(s.start, s.end);
+  const raw = kind === 'quote' ? (opts.body ?? sel) : '';
+  const body = raw.trim() ? raw : '';
+  const block = embedMarkdown(kind, link, { ...opts, body });
+  if (kind === 'quote' && !body.trim()) {
+    const at = block.indexOf('\n') + 1;
+    return insertBlock(s, block, [at, at + 'Quoted text'.length]);
+  }
+  return insertBlock(s, block);
+}

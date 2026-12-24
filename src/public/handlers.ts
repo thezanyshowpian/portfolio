@@ -168,14 +168,62 @@ export async function handleList({ env }: Pick<Ctx, 'env'>): Promise<Response> {
   }
 }
 
-const MEDIA_KEY = /^posts\/[a-z0-9-]+\/\d+\.(webp|png|jpe?g|avif)$/;
-const MIME: Record<string, string> = { webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', avif: 'image/avif' };
+const MEDIA_KEY = /^posts\/[a-z0-9-]+\/\d+\.(webp|png|jpe?g|avif|mp4|webm)$/;
+const MIME: Record<string, string> = { webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', avif: 'image/avif', mp4: 'video/mp4', webm: 'video/webm' };
+
+/** `bytes=a-b | a- | -n` against a known size. 'full' = malformed or multi-range (serve 200), 'bad' = unsatisfiable (416). */
+export function parseRange(h: string | null, size: number): { offset: number; length: number } | 'full' | 'bad' {
+  if (!h) return 'full';
+  const m = /^bytes=(\d*)-(\d*)$/.exec(h.trim());
+  if (!m || (m[1] === '' && m[2] === '')) return 'full';
+  let a: number, b: number;
+  if (m[1] === '') {
+    const n = Number(m[2]);
+    if (!Number.isSafeInteger(n)) return 'full';
+    if (n === 0 || size === 0) return 'bad';
+    a = Math.max(0, size - n);
+    b = size - 1;
+  } else {
+    a = Number(m[1]);
+    b = m[2] === '' ? size - 1 : Number(m[2]);
+    if (!Number.isSafeInteger(a) || !Number.isSafeInteger(b)) return 'full';
+    if (m[2] !== '' && b < a) return 'full';
+    if (a >= size) return 'bad';
+    b = Math.min(b, size - 1);
+  }
+  return { offset: a, length: b - a + 1 };
+}
+
+type R2Obj = { body: ReadableStream | null; size: number; httpMetadata?: { contentType?: string } };
+type R2Video = { head(key: string): Promise<R2Obj | null>; get(key: string, o?: { range?: { offset: number; length: number } }): Promise<R2Obj | null> };
+
+/** Videos: ranges, HEAD, never through the Cache API (large). Real R2 exposes head() and ranged get(). */
+async function handleVideo(request: Request, env: Env, key: string, nf: () => Response): Promise<Response> {
+  const bucket = env.ASSETS_BUCKET as unknown as R2Video;
+  const head = request.method === 'HEAD';
+  const meta = await bucket.head(key);
+  if (!meta) return nf();
+  const size = meta.size;
+  const ext = key.slice(key.lastIndexOf('.') + 1);
+  const base: Record<string, string> = { 'Content-Type': meta.httpMetadata?.contentType || MIME[ext] || 'application/octet-stream', 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff' };
+  const r = parseRange(request.headers.get('range'), size);
+  if (r === 'bad') return new Response(null, { status: 416, headers: { ...base, 'Content-Range': `bytes */${size}`, 'Content-Length': '0' } });
+  const full = r === 'full';
+  const h = full ? { ...base, 'Content-Length': String(size) } : { ...base, 'Content-Range': `bytes ${r.offset}-${r.offset + r.length - 1}/${size}`, 'Content-Length': String(r.length) };
+  const status = full ? 200 : 206;
+  if (head) return new Response(null, { status, headers: h });
+  const o = await bucket.get(key, full ? undefined : { range: { offset: r.offset, length: r.length } });
+  if (!o) return nf();
+  return new Response(o.body, { status, headers: h });
+}
 
 export async function handleMedia({ request, env, params, waitUntil }: Ctx): Promise<Response> {
   const raw = params.path;
   const key = Array.isArray(raw) ? raw.join('/') : String(raw ?? '');
   const nf = () => new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store', 'Content-Type': 'text/plain; charset=utf-8' } });
   if (!env.ASSETS_BUCKET || !MEDIA_KEY.test(key)) return nf();
+  if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: { Allow: 'GET, HEAD', 'Cache-Control': 'no-store' } });
+  if (/\.(mp4|webm)$/.test(key)) return handleVideo(request, env, key, nf);
   const ck = new Request(new URL(request.url).origin + '/media/' + key);
   const hit = await caches_().match(ck);
   if (hit) {

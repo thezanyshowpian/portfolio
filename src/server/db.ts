@@ -1,4 +1,5 @@
 // D1 access: the single write path (batch = row change + revision + audit + content_version) and public read helpers.
+import { derive } from './plain.ts';
 import type { D1Like, D1Stmt, PostInput, PostRow, PublicListItem, PublicPost } from './types.ts';
 
 export class ConflictError extends Error {
@@ -11,8 +12,18 @@ export class ConflictError extends Error {
   }
 }
 
-const COLS = 'id,slug,title,kind,status,publish_at,excerpt,cover_asset_id,html,markdown,tags,ref_url,ref_source,version,created_at,updated_at';
-const SNAPSHOT_SQL = `json_object('id',id,'slug',slug,'title',title,'kind',kind,'status',status,'publish_at',publish_at,'excerpt',excerpt,'cover_asset_id',cover_asset_id,'html',html,'markdown',markdown,'tags',tags,'ref_url',ref_url,'ref_source',ref_source,'version',version,'created_at',created_at,'updated_at',updated_at)`;
+/** Thrown when a write names an author id that does not exist (admin maps it to 422). */
+export class UnknownAuthorError extends Error {
+  ids: number[];
+  constructor(ids: number[] = []) {
+    super('unknown_author');
+    this.ids = ids;
+  }
+}
+
+// `plain` is derived and large, so API rows leave it out; revision snapshots keep it.
+const COLS = 'id,slug,title,kind,status,publish_at,excerpt,cover_asset_id,html,markdown,tags,ref_url,ref_source,version,created_at,updated_at,word_count,reading_min,toc,series_name,series_part,og_asset_id,deleted_at';
+const SNAPSHOT_SQL = `json_object('id',id,'slug',slug,'title',title,'kind',kind,'status',status,'publish_at',publish_at,'excerpt',excerpt,'cover_asset_id',cover_asset_id,'html',html,'markdown',markdown,'tags',tags,'ref_url',ref_url,'ref_source',ref_source,'version',version,'created_at',created_at,'updated_at',updated_at,'plain',plain,'word_count',word_count,'reading_min',reading_min,'toc',toc,'series_name',series_name,'series_part',series_part,'og_asset_id',og_asset_id,'deleted_at',deleted_at,'authors',json((SELECT json_group_array(author_id) FROM (SELECT author_id FROM post_authors WHERE post_id=posts.id ORDER BY position))))`;
 
 const msg = (e: unknown) => String((e as Error)?.message ?? e);
 const isUnique = (e: unknown) => /UNIQUE/i.test(msg(e));
@@ -27,15 +38,44 @@ async function conflictFor(db: D1Like, id: number, e: unknown): Promise<Conflict
   return isUnique(e) ? new ConflictError('slug_taken') : null;
 }
 
-/** Row as the admin API returns it: tags parsed. */
-export function toApiPost(r: PostRow): Omit<PostRow, 'tags'> & { tags: string[] } {
-  let tags: string[] = [];
-  try {
-    tags = JSON.parse(r.tags);
-  } catch {
-    /* keep empty */
-  }
-  return { ...r, tags };
+/** Row as the admin API returns it: tags and toc parsed, authors attached (ordered ids). */
+export function toApiPost(r: PostRow, authors?: number[]): Omit<PostRow, 'tags' | 'toc' | 'authors'> & { tags: string[]; toc: unknown[]; authors: number[] } {
+  const parse = (s: unknown): unknown[] => {
+    try {
+      const v = JSON.parse(String(s));
+      return Array.isArray(v) ? v : [];
+    } catch {
+      return [];
+    }
+  };
+  const { authors: snapAuthors, ...rest } = r;
+  return { ...rest, tags: parse(r.tags) as string[], toc: parse(r.toc ?? '[]'), authors: authors ?? snapAuthors ?? [] };
+}
+
+/** Row (+ ordered author ids) back to the writable input shape; used by update-merge, publish, trash, duplicate, restore. */
+export function rowToInput(r: Partial<PostRow>, authors: number[]): Record<string, unknown> {
+  const parse = (s: unknown): unknown => {
+    try {
+      return JSON.parse(String(s));
+    } catch {
+      return [];
+    }
+  };
+  const { plain: _p, tags, toc, ...rest } = r as PostRow;
+  return { ...rest, tags: parse(tags ?? '[]'), toc: parse(toc ?? '[]'), authors };
+}
+
+export async function getPostAuthorIds(db: D1Like, postId: number): Promise<number[]> {
+  const { results } = await db.prepare('SELECT author_id FROM post_authors WHERE post_id=? ORDER BY position').bind(postId).all<{ author_id: number }>();
+  return results.map((r) => r.author_id);
+}
+
+/** Ids from `ids` that do not exist as authors. */
+export async function missingAuthors(db: D1Like, ids: number[]): Promise<number[]> {
+  if (!ids.length) return [];
+  const { results } = await db.prepare(`SELECT id FROM authors WHERE id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all<{ id: number }>();
+  const have = new Set(results.map((r) => r.id));
+  return ids.filter((i) => !have.has(i));
 }
 
 export async function getPostRow(db: D1Like, id: number): Promise<PostRow | null> {
@@ -60,16 +100,22 @@ function linkAssets(db: D1Like, postId: number, ids: number[], guard: string, ..
 
 const coverSql = '(SELECT id FROM assets WHERE id=?)';
 
+const FK = (e: unknown) => /FOREIGN KEY/i.test(msg(e));
+
 export async function createPost(db: D1Like, p: PostInput, actor: string, now: number, action = 'create'): Promise<PostRow> {
+  const unknown = await missingAuthors(db, p.authors);
+  if (unknown.length) throw new UnknownAuthorError(unknown);
   const ids = referencedAssetIds(p);
   const exists = 'EXISTS (SELECT 1 FROM posts WHERE slug=?)';
+  const dv = derive(p.html);
   const stmts: D1Stmt[] = [
     db
       .prepare(
-        `INSERT INTO posts (slug,title,kind,status,publish_at,excerpt,cover_asset_id,html,markdown,tags,ref_url,ref_source,version,created_at,updated_at)
-         VALUES (?,?,?,?,?,?,${coverSql},?,?,?,?,?,1,?,?)`,
+        `INSERT INTO posts (slug,title,kind,status,publish_at,excerpt,cover_asset_id,html,markdown,tags,ref_url,ref_source,version,created_at,updated_at,plain,word_count,reading_min,toc,series_name,series_part,og_asset_id)
+         VALUES (?,?,?,?,?,?,${coverSql},?,?,?,?,?,1,?,?,?,?,?,?,?,?,${coverSql})`,
       )
-      .bind(p.slug, p.title, p.kind, p.status, p.publish_at, p.excerpt, p.cover_asset_id, p.html, p.markdown, JSON.stringify(p.tags), p.ref_url, p.ref_source, now, now),
+      .bind(p.slug, p.title, p.kind, p.status, p.publish_at, p.excerpt, p.cover_asset_id, p.html, p.markdown, JSON.stringify(p.tags), p.ref_url, p.ref_source, now, now, dv.plain, dv.word_count, dv.reading_min, JSON.stringify(p.toc), p.series_name, p.series_part, p.og_asset_id),
+    ...p.authors.map((aid, i) => db.prepare('INSERT INTO post_authors (post_id,author_id,position) SELECT p.id,a.id,? FROM posts p, authors a WHERE p.slug=? AND a.id=?').bind(i, p.slug, aid)),
     db.prepare(`INSERT INTO revisions (entity,entity_id,version,action,snapshot,created_at) SELECT 'post',id,version,?,${SNAPSHOT_SQL},? FROM posts WHERE slug=?`).bind(action, now, p.slug),
     db.prepare(`INSERT INTO audit (action,entity,entity_id,summary,actor,at) SELECT ?,'post',id,?,?,? FROM posts WHERE slug=?`).bind(action, `${action} "${p.title}"`, actor, now, p.slug),
     bump(db, exists, p.slug),
@@ -79,6 +125,7 @@ export async function createPost(db: D1Like, p: PostInput, actor: string, now: n
     await db.batch(stmts);
   } catch (e) {
     if (isUnique(e)) throw new ConflictError('slug_taken');
+    if (FK(e)) throw new UnknownAuthorError();
     throw e;
   }
   const row = await db.prepare(`SELECT ${COLS} FROM posts WHERE slug=?`).bind(p.slug).first<PostRow>();
@@ -86,18 +133,28 @@ export async function createPost(db: D1Like, p: PostInput, actor: string, now: n
   return row;
 }
 
-/** Update guarded by expected version. Throws ConflictError on mismatch / slug clash. */
-export async function updatePost(db: D1Like, id: number, expected: number, p: PostInput, action: string, actor: string, now: number): Promise<PostRow> {
+/**
+ * Update guarded by expected version. Throws ConflictError on mismatch / slug clash.
+ * `opts.deleted_at` (number = trash, null = untrash) is written only when given; ordinary edits never touch it.
+ * Authors are replaced only when the version guard holds, and BEFORE the revision insert so the snapshot carries them.
+ */
+export async function updatePost(db: D1Like, id: number, expected: number, p: PostInput, action: string, actor: string, now: number, opts: { deleted_at?: number | null } = {}): Promise<PostRow> {
+  const unknown = await missingAuthors(db, p.authors);
+  if (unknown.length) throw new UnknownAuthorError(unknown);
   const next = expected + 1;
   const g = 'EXISTS (SELECT 1 FROM posts WHERE id=? AND version=?)';
   const ids = referencedAssetIds(p);
+  const dv = derive(p.html);
+  const setDeleted = opts.deleted_at !== undefined;
   const stmts: D1Stmt[] = [
     db
       .prepare(
-        `UPDATE posts SET slug=?,title=?,kind=?,status=?,publish_at=?,excerpt=?,cover_asset_id=${coverSql},html=?,markdown=?,tags=?,ref_url=?,ref_source=?,version=?,updated_at=?
+        `UPDATE posts SET slug=?,title=?,kind=?,status=?,publish_at=?,excerpt=?,cover_asset_id=${coverSql},html=?,markdown=?,tags=?,ref_url=?,ref_source=?,plain=?,word_count=?,reading_min=?,toc=?,series_name=?,series_part=?,og_asset_id=${coverSql},${setDeleted ? 'deleted_at=?,' : ''}version=?,updated_at=?
          WHERE id=? AND version=?`,
       )
-      .bind(p.slug, p.title, p.kind, p.status, p.publish_at, p.excerpt, p.cover_asset_id, p.html, p.markdown, JSON.stringify(p.tags), p.ref_url, p.ref_source, next, now, id, expected),
+      .bind(p.slug, p.title, p.kind, p.status, p.publish_at, p.excerpt, p.cover_asset_id, p.html, p.markdown, JSON.stringify(p.tags), p.ref_url, p.ref_source, dv.plain, dv.word_count, dv.reading_min, JSON.stringify(p.toc), p.series_name, p.series_part, p.og_asset_id, ...(setDeleted ? [opts.deleted_at] : []), next, now, id, expected),
+    db.prepare(`DELETE FROM post_authors WHERE post_id=? AND ${g}`).bind(id, id, next),
+    ...p.authors.map((aid, i) => db.prepare(`INSERT INTO post_authors (post_id,author_id,position) SELECT ?,id,? FROM authors WHERE id=? AND ${g}`).bind(id, i, aid, id, next)),
     db.prepare(`INSERT INTO revisions (entity,entity_id,version,action,snapshot,created_at) SELECT 'post',id,version,?,${SNAPSHOT_SQL},? FROM posts WHERE id=? AND version=?`).bind(action, now, id, next),
     db.prepare(`INSERT INTO audit (action,entity,entity_id,summary,actor,at) SELECT ?,'post',id,?,?,? FROM posts WHERE id=? AND version=?`).bind(action, `${action} "${p.title}"`, actor, now, id, next),
     bump(db, g, id, next),
@@ -107,7 +164,7 @@ export async function updatePost(db: D1Like, id: number, expected: number, p: Po
   try {
     res = await db.batch(stmts);
   } catch (e) {
-    throw (await conflictFor(db, id, e)) ?? e;
+    throw (await conflictFor(db, id, e)) ?? (FK(e) ? new UnknownAuthorError() : e);
   }
   if (!res[0].meta?.changes) {
     const cur = await db.prepare('SELECT version FROM posts WHERE id=?').bind(id).first<{ version: number }>();
@@ -144,18 +201,20 @@ export async function deletePost(db: D1Like, id: number, expected: number, actor
 }
 
 /** Recreate a deleted post from its snapshot, keeping its id and continuing the version sequence. */
-export async function recreatePost(db: D1Like, snap: PostRow, lastVersion: number, actor: string, now: number): Promise<PostRow> {
+export async function recreatePost(db: D1Like, snap: PostRow, lastVersion: number, actor: string, now: number, authors: number[] = []): Promise<PostRow> {
   const next = lastVersion + 1;
   const g = 'EXISTS (SELECT 1 FROM posts WHERE id=? AND version=?)';
   const ids = referencedAssetIds({ html: snap.html, cover_asset_id: snap.cover_asset_id });
+  const dv = derive(snap.html);
   try {
     await db.batch([
       db
         .prepare(
-          `INSERT INTO posts (id,slug,title,kind,status,publish_at,excerpt,cover_asset_id,html,markdown,tags,ref_url,ref_source,version,created_at,updated_at)
-           VALUES (?,?,?,?,?,?,?,${coverSql},?,?,?,?,?,?,?,?)`,
+          `INSERT INTO posts (id,slug,title,kind,status,publish_at,excerpt,cover_asset_id,html,markdown,tags,ref_url,ref_source,version,created_at,updated_at,plain,word_count,reading_min,toc,series_name,series_part,og_asset_id,deleted_at)
+           VALUES (?,?,?,?,?,?,?,${coverSql},?,?,?,?,?,?,?,?,?,?,?,?,?,?,${coverSql},?)`,
         )
-        .bind(snap.id, snap.slug, snap.title, snap.kind, snap.status, snap.publish_at, snap.excerpt, snap.cover_asset_id, snap.html, snap.markdown, snap.tags, snap.ref_url, snap.ref_source, next, snap.created_at, now),
+        .bind(snap.id, snap.slug, snap.title, snap.kind, snap.status, snap.publish_at, snap.excerpt, snap.cover_asset_id, snap.html, snap.markdown, snap.tags, snap.ref_url, snap.ref_source, next, snap.created_at, now, dv.plain, dv.word_count, dv.reading_min, snap.toc ?? '[]', snap.series_name ?? null, snap.series_part ?? null, snap.og_asset_id ?? null, snap.deleted_at ?? null),
+      ...authors.map((aid, i) => db.prepare('INSERT INTO post_authors (post_id,author_id,position) SELECT ?,id,? FROM authors WHERE id=?').bind(snap.id, i, aid)),
       db.prepare(`INSERT INTO revisions (entity,entity_id,version,action,snapshot,created_at) SELECT 'post',id,version,'restore',${SNAPSHOT_SQL},? FROM posts WHERE id=?`).bind(now, snap.id),
       db.prepare(`INSERT INTO audit (action,entity,entity_id,summary,actor,at) VALUES ('restore','post',?,?,?,?)`).bind(snap.id, `restore deleted "${snap.title}"`, actor, now),
       bump(db, g, snap.id, next),
@@ -182,14 +241,14 @@ export async function getContentVersion(db: D1Like): Promise<number> {
 }
 
 /** Cheap probe for the cache-key step: no html. Null when the slug does not exist. */
-export async function getPostMeta(db: D1Like, slug: string): Promise<{ id: number; version: number; status: PostRow['status']; publish_at: number | null } | null> {
-  return db.prepare('SELECT id,version,status,publish_at FROM posts WHERE slug=?').bind(slug).first();
+export async function getPostMeta(db: D1Like, slug: string): Promise<{ id: number; version: number; status: PostRow['status']; publish_at: number | null; deleted_at: number | null } | null> {
+  return db.prepare('SELECT id,version,status,publish_at,deleted_at FROM posts WHERE slug=?').bind(slug).first();
 }
 
-export const isLive = (m: { status: string; publish_at: number | null }, now: number) =>
-  m.status === 'published' || (m.status === 'scheduled' && m.publish_at !== null && m.publish_at <= now);
+export const isLive = (m: { status: string; publish_at: number | null; deleted_at?: number | null }, now: number) =>
+  m.deleted_at == null && (m.status === 'published' || (m.status === 'scheduled' && m.publish_at !== null && m.publish_at <= now));
 
-type PublicRow = Omit<PublicPost, 'cover_url' | 'tags'> & { tags: string; status: string; cover_key: string | null };
+type PublicRow = Omit<PublicPost, 'cover_url' | 'tags'> & { tags: string; status: string; deleted_at: number | null; cover_key: string | null };
 
 /**
  * One post for public rendering. Drafts and not-yet-due scheduled posts return null unless `preview` is true.
@@ -199,12 +258,12 @@ export async function getPublicPost(db: D1Like, slug: string, opts: { preview?: 
   const now = opts.now ?? Date.now();
   const r = await db
     .prepare(
-      `SELECT p.id,p.slug,p.title,p.kind,p.excerpt,p.html,p.ref_url,p.ref_source,p.publish_at,p.version,p.updated_at,p.tags,p.status,a.r2_key AS cover_key
+      `SELECT p.id,p.slug,p.title,p.kind,p.excerpt,p.html,p.ref_url,p.ref_source,p.publish_at,p.version,p.updated_at,p.tags,p.status,p.deleted_at,a.r2_key AS cover_key
        FROM posts p LEFT JOIN assets a ON a.id=p.cover_asset_id WHERE p.slug=?`,
     )
     .bind(slug)
     .first<PublicRow>();
-  if (!r) return null;
+  if (!r || r.deleted_at !== null) return null;
   if (!opts.preview && !isLive(r, now)) return null;
   let tags: string[] = [];
   try {
@@ -212,7 +271,7 @@ export async function getPublicPost(db: D1Like, slug: string, opts: { preview?: 
   } catch {
     /* empty */
   }
-  const { cover_key, status: _s, tags: _t, ...rest } = r;
+  const { cover_key, status: _s, tags: _t, deleted_at: _d, ...rest } = r;
   return { ...rest, tags, cover_url: cover_key ? `/media/${cover_key}` : null };
 }
 
@@ -224,7 +283,7 @@ export async function listPublished(db: D1Like, opts: { limit?: number; now?: nu
     .prepare(
       `SELECT p.slug,p.title,p.excerpt,p.kind,p.ref_url,p.ref_source,p.publish_at,a.r2_key AS cover_key
        FROM posts p LEFT JOIN assets a ON a.id=p.cover_asset_id
-       WHERE p.status='published' OR (p.status='scheduled' AND p.publish_at<=?)
+       WHERE p.deleted_at IS NULL AND (p.status='published' OR (p.status='scheduled' AND p.publish_at<=?))
        ORDER BY p.publish_at DESC, p.id DESC LIMIT ?`,
     )
     .bind(now, limit)

@@ -1,8 +1,10 @@
 // Admin API router. functions/api/admin/[[path]].ts is a thin adapter around handleAdmin.
 import { authenticate, getPreviewSecret } from './auth.ts';
+import { assetExists, createAuthor, deleteAuthor, getAuthor, listAuthors, updateAuthor, validateAuthorInput } from './authors.ts';
 import {
-  ConflictError, createPost, deletePost, getPostRow, latestRevisionVersion, recreatePost, toApiPost, updatePost,
+  ConflictError, UnknownAuthorError, createPost, deletePost, getPostAuthorIds, getPostRow, latestRevisionVersion, missingAuthors, recreatePost, rowToInput, toApiPost, updatePost,
 } from './db.ts';
+import { reindexChunk } from './maintenance.ts';
 import { PREVIEW_TTL_MS, signPreviewToken } from './preview.ts';
 import type { D1Like, Env, PostRow } from './types.ts';
 import { LIMITS, isWebp, validatePostInput } from './validate.ts';
@@ -44,14 +46,9 @@ async function readJson(req: Request): Promise<Record<string, unknown>> {
 
 const num = (s: string | null | undefined): number | null => (s && /^\d{1,15}$/.test(s) ? Number(s) : null);
 
-function postToInput(r: PostRow): Record<string, unknown> {
-  let tags: unknown = [];
-  try {
-    tags = JSON.parse(r.tags);
-  } catch {
-    /* empty */
-  }
-  return { ...r, tags };
+/** Full post JSON (authors attached) as returned by every post-writing route. */
+async function postJson(db: D1Like, row: PostRow): Promise<ReturnType<typeof toApiPost>> {
+  return toApiPost(row, await getPostAuthorIds(db, row.id));
 }
 
 export async function handleAdmin(req: Request, env: Env): Promise<Response> {
@@ -84,12 +81,12 @@ export async function handleAdmin(req: Request, env: Env): Promise<Response> {
       if (seg.length === 1 && method === 'GET') {
         const status = url.searchParams.get('status');
         const kind = url.searchParams.get('kind');
-        const where: string[] = [];
+        const where: string[] = [url.searchParams.get('trashed') === '1' ? 'deleted_at IS NOT NULL' : 'deleted_at IS NULL'];
         const b: unknown[] = [];
         if (status) (where.push('status=?'), b.push(status));
         if (kind) (where.push('kind=?'), b.push(kind));
         const { results } = await db
-          .prepare(`SELECT id,slug,title,kind,status,publish_at,updated_at,version FROM posts ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY updated_at DESC, id DESC LIMIT 500`)
+          .prepare(`SELECT id,slug,title,kind,status,publish_at,updated_at,version,deleted_at FROM posts WHERE ${where.join(' AND ')} ORDER BY updated_at DESC, id DESC LIMIT 500`)
           .bind(...b)
           .all();
         return json(200, results);
@@ -98,7 +95,7 @@ export async function handleAdmin(req: Request, env: Env): Promise<Response> {
         const v = validatePostInput(await readJson(req), now);
         if (!v.ok) return err(v.status, v.error, v.detail);
         const row = await createPost(db, v.value, actor, now);
-        return json(201, toApiPost(row));
+        return json(201, await postJson(db, row));
       }
       const id = num(seg[1]);
       if (id === null) return err(404, 'not_found');
@@ -106,7 +103,7 @@ export async function handleAdmin(req: Request, env: Env): Promise<Response> {
         const row = await getPostRow(db, id);
         if (!row) return err(404, 'not_found');
         const { results } = await db.prepare('SELECT id,r2_key,mime,bytes,width,height,alt FROM assets WHERE post_id=? ORDER BY id').bind(id).all();
-        return json(200, { ...toApiPost(row), assets: results });
+        return json(200, { ...(await postJson(db, row)), assets: results });
       }
       if (seg.length === 2 && method === 'PUT') {
         const body = await readJson(req);
@@ -115,10 +112,11 @@ export async function handleAdmin(req: Request, env: Env): Promise<Response> {
         const cur = await getPostRow(db, id);
         if (!cur) return err(404, 'not_found');
         // Full replace semantics, with omitted fields keeping their current value.
-        const v = validatePostInput({ ...postToInput(cur), ...body }, now);
+        const v = validatePostInput({ ...rowToInput(cur, await getPostAuthorIds(db, id)), ...body }, now);
         if (!v.ok) return err(v.status, v.error, v.detail);
+        if (cur.deleted_at !== null && v.value.status !== 'draft') return err(422, 'invalid', 'a post in the trash can only be a draft');
         const row = await updatePost(db, id, expected, v.value, 'update', actor, now);
-        return json(200, toApiPost(row));
+        return json(200, await postJson(db, row));
       }
       if (seg.length === 2 && method === 'DELETE') {
         const expected = num(url.searchParams.get('expected_version'));
@@ -130,19 +128,51 @@ export async function handleAdmin(req: Request, env: Env): Promise<Response> {
         const body = await readJson(req).catch(() => ({}) as Record<string, unknown>);
         const cur = await getPostRow(db, id);
         if (!cur) return err(404, 'not_found');
+        if (cur.deleted_at !== null) return err(409, 'trashed');
         const at = typeof body.publish_at === 'number' ? body.publish_at : now;
-        const v = validatePostInput({ ...postToInput(cur), status: at > now ? 'scheduled' : 'published', publish_at: at }, now);
+        const v = validatePostInput({ ...rowToInput(cur, await getPostAuthorIds(db, id)), status: at > now ? 'scheduled' : 'published', publish_at: at }, now);
         if (!v.ok) return err(v.status, v.error, v.detail);
         const row = await updatePost(db, id, cur.version, v.value, 'publish', actor, now);
-        return json(200, toApiPost(row));
+        return json(200, await postJson(db, row));
       }
       if (seg.length === 3 && seg[2] === 'unpublish' && method === 'POST') {
         const cur = await getPostRow(db, id);
         if (!cur) return err(404, 'not_found');
-        const v = validatePostInput({ ...postToInput(cur), status: 'draft', publish_at: null }, now);
+        const v = validatePostInput({ ...rowToInput(cur, await getPostAuthorIds(db, id)), status: 'draft', publish_at: null }, now);
         if (!v.ok) return err(v.status, v.error, v.detail);
         const row = await updatePost(db, id, cur.version, v.value, 'unpublish', actor, now);
-        return json(200, toApiPost(row));
+        return json(200, await postJson(db, row));
+      }
+      if (seg.length === 3 && (seg[2] === 'trash' || seg[2] === 'untrash') && method === 'POST') {
+        const cur = await getPostRow(db, id);
+        if (!cur) return err(404, 'not_found');
+        const trash = seg[2] === 'trash';
+        if (trash === (cur.deleted_at !== null)) return err(409, trash ? 'already_trashed' : 'not_trashed');
+        // Trashed posts are always drafts; untrash restores as a draft too (the owner re-publishes deliberately).
+        const v = validatePostInput({ ...rowToInput(cur, await getPostAuthorIds(db, id)), status: 'draft', publish_at: null }, now);
+        if (!v.ok) return err(v.status, v.error, v.detail);
+        const row = await updatePost(db, id, cur.version, v.value, seg[2], actor, now, { deleted_at: trash ? now : null });
+        return json(200, await postJson(db, row));
+      }
+      if (seg.length === 3 && seg[2] === 'duplicate' && method === 'POST') {
+        const cur = await getPostRow(db, id);
+        if (!cur) return err(404, 'not_found');
+        const src = rowToInput(cur, await getPostAuthorIds(db, id));
+        const title = `${cur.title.slice(0, LIMITS.title - 7)} (copy)`;
+        for (let n = 0; n < 50; n++) {
+          const suffix = n === 0 ? '-copy' : `-copy-${n + 1}`;
+          const slug = `${cur.slug.slice(0, 80 - suffix.length).replace(/-+$/, '')}${suffix}`;
+          // series_part stays null: the copy keeps the series name and waits for its number (drafts may have no part).
+          const v = validatePostInput({ ...src, title, slug, status: 'draft', publish_at: null, series_part: null }, now);
+          if (!v.ok) return err(v.status, v.error, v.detail);
+          try {
+            const row = await createPost(db, v.value, actor, now, 'duplicate');
+            return json(201, await postJson(db, row));
+          } catch (e) {
+            if (!(e instanceof ConflictError && e.code === 'slug_taken')) throw e;
+          }
+        }
+        return err(409, 'slug_taken');
       }
       if (seg.length === 3 && seg[2] === 'preview-link' && method === 'POST') {
         const cur = await getPostRow(db, id);
@@ -170,16 +200,58 @@ export async function handleAdmin(req: Request, env: Env): Promise<Response> {
       if (seg.length === 3 && seg[2] === 'restore' && method === 'POST') {
         if (rev.entity !== 'post') return err(422, 'invalid', 'only post revisions can be restored');
         const cur = await getPostRow(db, rev.entity_id);
+        // Snapshots written before authors existed have no `authors` key: an existing post keeps its current authors.
+        // Authors deleted since the snapshot are dropped (only existing ones are re-linked).
+        const wanted = Array.isArray(snap.authors) ? snap.authors : cur ? await getPostAuthorIds(db, cur.id) : [];
+        const gone = new Set(await missingAuthors(db, wanted));
+        const authors = wanted.filter((a) => !gone.has(a));
         if (cur) {
-          const v = validatePostInput({ ...postToInput(snap), cover_asset_id: snap.cover_asset_id }, now);
+          const inTrash = cur.deleted_at !== null; // restore brings content back; it does not change trash state
+          const v = validatePostInput({ ...rowToInput(snap, authors), cover_asset_id: snap.cover_asset_id, ...(inTrash ? { status: 'draft', publish_at: null } : {}) }, now);
           if (!v.ok) return err(v.status, v.error, v.detail);
           const row = await updatePost(db, cur.id, cur.version, v.value, 'restore', actor, now);
-          return json(200, toApiPost(row));
+          return json(200, await postJson(db, row));
         }
         const last = await latestRevisionVersion(db, rev.entity_id);
-        const row = await recreatePost(db, snap, last, actor, now);
-        return json(201, toApiPost(row));
+        const row = await recreatePost(db, snap, last, actor, now, authors);
+        return json(201, await postJson(db, row));
       }
+    }
+
+    // ---- authors ----
+    if (seg[0] === 'authors') {
+      if (seg.length === 1 && method === 'GET') return json(200, await listAuthors(db));
+      if (seg.length === 1 && method === 'POST') {
+        const v = validateAuthorInput(await readJson(req));
+        if (!v.ok) return err(v.status, v.error, v.detail);
+        if (!(await assetExists(db, v.value.avatar_asset_id))) return err(422, 'invalid', 'avatar_asset_id does not exist');
+        return json(201, await createAuthor(db, v.value, actor, now));
+      }
+      const aid = num(seg[1]);
+      if (aid === null) return err(404, 'not_found');
+      if (seg.length === 2 && method === 'PUT') {
+        const cur = await getAuthor(db, aid);
+        if (!cur) return err(404, 'not_found');
+        const v = validateAuthorInput({ ...cur, ...(await readJson(req)) });
+        if (!v.ok) return err(v.status, v.error, v.detail);
+        if (!(await assetExists(db, v.value.avatar_asset_id))) return err(422, 'invalid', 'avatar_asset_id does not exist');
+        const row = await updateAuthor(db, aid, v.value, actor, now);
+        return row ? json(200, row) : err(404, 'not_found');
+      }
+      if (seg.length === 2 && method === 'DELETE') {
+        const r = await deleteAuthor(db, aid, actor, now);
+        if (r === 'not_found') return err(404, 'not_found');
+        if (r === 'in_use') return err(409, 'author_in_use', 'remove this author from its posts first');
+        return json(200, { ok: true });
+      }
+    }
+
+    // ---- maintenance ----
+    if (seg[0] === 'reindex' && seg.length === 1 && method === 'POST') {
+      const body = await readJson(req).catch(() => ({}) as Record<string, unknown>);
+      const after = typeof body.after === 'number' ? body.after : undefined;
+      const limit = typeof body.limit === 'number' ? body.limit : undefined;
+      return json(200, await reindexChunk(db, { after, limit }, actor, now));
     }
 
     // ---- assets ----
@@ -199,6 +271,7 @@ export async function handleAdmin(req: Request, env: Env): Promise<Response> {
     return err(404, 'not_found');
   } catch (e) {
     if (e instanceof HttpError) return err(e.status, e.code, e.detail);
+    if (e instanceof UnknownAuthorError) return err(422, 'invalid', `unknown author id${e.ids.length ? ' ' + e.ids.join(', ') : ''}`);
     if (e instanceof ConflictError) {
       if (e.code === 'not_found') return err(404, 'not_found');
       return json(409, e.code === 'version_conflict' ? { error: e.code, current_version: e.currentVersion } : { error: e.code });

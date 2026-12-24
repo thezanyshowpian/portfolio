@@ -213,6 +213,10 @@ What the editor does: list posts with status chips and a filter; write Markdown 
 
 The page is not linked from anywhere on the site and carries `noindex`. `public/_headers` adds `noindex` and `no-store` for `/admin*`. The backend does not trust the page: every `/api/admin/*` request needs a valid Cloudflare Access token (checked in code, see `src/server/access.ts`) or the API answers 401.
 
+### Status of the one-time setup
+
+Done for this deployment: the R2 bucket `portfolio-assets` exists and the `[[r2_buckets]]` block is active in `wrangler.toml`; the Cloudflare Access application exists and `ACCESS_TEAM_DOMAIN` / `ACCESS_AUD` are set in `[vars]`. The click-by-click list below is kept as reference for rebuilding the setup; skip steps 1 to 4 unless something is missing. Still needed once: the `PREVIEW_SECRET` secret (step 5).
+
 ### One-time setup (click by click)
 
 Dashboard menu names below come from memory of the Cloudflare dashboard and may differ slightly; they were not verified against the live dashboard here. The behaviour of the code was checked against `src/server/*`.
@@ -247,6 +251,35 @@ Dashboard menu names below come from memory of the Cloudflare dashboard and may 
 
 `ADMIN_DEV` is a local-only switch that skips Access and works only for `localhost` and `127.0.0.1`. It must never be added to `wrangler.toml`; the local test servers pass it with `--binding ADMIN_DEV=1`.
 
+### Blog data (phase 2.2): migrations, reindex, endpoints
+
+Two additive migrations ship with the blog rework: `migrations/0002_blog.sql` (post columns for derived text, table of contents, series, OG image and soft delete, plus the `authors` and `post_authors` tables) and `migrations/0003_search.sql` (the `posts_fts` full-text index and its sync triggers). Both are purely additive, so the previously deployed code keeps working against a migrated database. Order: apply them to the live database with `npx wrangler d1 migrations apply portfolio-db --remote`, then deploy the matching code, then run the reindex below (the endpoint only exists once the new code is live). Posts edited by the old code in between keep an empty search text until the reindex runs.
+
+After applying, existing posts have an empty search text. Run the reindex once (it re-derives plain text, word count and reading time for every post and rebuilds the search index). It works in chunks, each call returns where to continue:
+
+```js
+// from the signed-in admin browser console on /admin (same origin, carries the Access cookie):
+let after = 0, r;
+do {
+  r = await (await fetch('/api/admin/reindex', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ after, limit: 5 }) })).json();
+  console.log(r); after = r.next_after;
+} while (!r.done);
+```
+Final response: `{processed, next_after:null, done:true, fts:'rebuilt'}`. Every chunk writes an audit row; no revisions are created because the content does not change. If search ever looks stale, run it again.
+
+Backups: D1's `wrangler d1 export` does not support virtual tables (Cloudflare docs), so after 0003 an export is expected to fail on `posts_fts`. Not verified here whether `--no-schema` avoids it. The index holds no data of its own: it can always be recreated from `posts` with `INSERT INTO posts_fts(posts_fts) VALUES('rebuild')` (or the reindex above), so a data-only backup of the other tables is enough.
+
+New and changed endpoints (all need the same auth, JSON content type and `Origin` as the rest; errors are `{error, detail?}`):
+
+| Route | What it does |
+| --- | --- |
+| `GET/POST /api/admin/authors`, `PUT/DELETE /api/admin/authors/:id` | Authors (`name`, `social_url` http(s) only, `avatar_asset_id`). List rows are `{id,name,social_url,avatar_url,post_count}`. DELETE is 409 `author_in_use` while a post uses the author. |
+| post body: `authors:[ids]`, `series_name`, `series_part`, `og_asset_id`, `toc:[{id,text,level}]` | `authors` is ordered; unknown id is 422. Published/scheduled posts with a series name need a part (drafts may omit it). `word_count`, `reading_min` and the search text are computed by the server from `html` on every write; values sent by the client are ignored. |
+| `POST /api/admin/posts/:id/trash`, `/untrash` | Soft delete: sets `deleted_at`, forces draft, keeps the slug reserved, writes a revision. Untrash brings it back as a draft. `GET /api/admin/posts?trashed=1` lists the trash; the default list hides it. |
+| `DELETE /api/admin/posts/:id?expected_version=` | Unchanged: permanent purge (works on live or trashed posts, keeps a final revision). |
+| `POST /api/admin/posts/:id/duplicate` | 201, a draft copy titled "<title> (copy)" with slug `<slug>-copy`, `-copy-2`, ... |
+| `POST /api/admin/reindex` | Body `{after?, limit?}`; see above. |
+
 ### Troubleshooting
 
 | What you see | Meaning | Fix |
@@ -258,7 +291,8 @@ Dashboard menu names below come from memory of the Cloudflare dashboard and may 
 | 503 `db_unavailable` | The D1 binding `DB` is missing. | Check the `[[d1_databases]]` block and the deploy log. |
 | 503 `preview_unavailable` | `PREVIEW_SECRET` is not set. | Step 5, then redeploy. |
 | 409 `version_conflict` | The post changed in another tab or session since you opened it. | Your text stays in the editor. Copy it, press Load latest version, and merge by hand. |
-| 409 `slug_taken` | Another post has that slug. | Change the slug. |
+| 409 `slug_taken` | Another post has that slug (a post in the trash keeps its slug). | Change the slug, or purge the trashed post. |
+| 409 `author_in_use` | The author is still attached to posts. | Remove the author from those posts first. |
 | 422 `unsafe_html` | The HTML contained something the server blocks (script, iframe, form, event handler attributes, `javascript:` and similar). | Remove it. Plain text such as " once = " can trip the event-handler pattern; reword it. |
 
 ### Undo and history

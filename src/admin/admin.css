@@ -12,6 +12,7 @@ body.admin { padding: 0 0 4rem; overflow-x: hidden; font-size: 15px; line-height
 .admin h3 { font-size: .9rem; margin: 0 0 .4rem; color: var(--text-2); }
 .skip { position: absolute; left: -999px; top: 0; background: var(--panel); color: var(--text); padding: .5rem 1rem; z-index: 10; }
 .skip:focus { left: 0; }
+.bar .home { text-decoration: none; }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; padding: .7rem 1rem; border-bottom: 1px solid var(--line); background: var(--panel); }
 .tabs { display: flex; gap: .4rem; }
 .who { margin: 0; margin-left: auto; color: var(--text-2); font-size: .85rem; overflow-wrap: anywhere; min-width: 0; }

@@ -75,4 +75,5 @@ assert.equal(devBypassActive({ ADMIN_DEV: '1' }, u('evil.example')), false);
 assert.equal(devBypassActive({}, u('localhost')), false);
 assert.equal(getPreviewSecret({}, u('evil.example')), undefined);
 assert.ok(getPreviewSecret({ ADMIN_DEV: '1' }, u('localhost')));
+await import('./blog.check.ts');
 console.log('server.check ok');

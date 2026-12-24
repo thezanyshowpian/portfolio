@@ -5,3 +5,6 @@ export { verifyPreviewToken } from './preview.ts';
 export { getPreviewSecret } from './auth.ts';
 export { cacheKey, indexCacheKey } from './cache.ts';
 export { handleAdmin } from './admin.ts';
+export { listLive, getPostPage, getPostGate, liveSignature, feedItems, sitemapItems } from './public.ts';
+export type { ListItem, ListResult, PostPage, PostGate, LiveSignature, FeedItem, SitemapItem, AuthorRef, CoverRef, TocEntry } from './public.ts';
+export { htmlToPlain, derive, toFtsQuery } from './plain.ts';

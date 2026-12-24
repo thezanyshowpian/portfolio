@@ -50,7 +50,20 @@ export type PostRow = {
   version: number;
   created_at: number;
   updated_at: number;
+  word_count: number;
+  reading_min: number;
+  toc: string; // JSON array text [{id,text,level}]
+  series_name: string | null;
+  series_part: number | null;
+  og_asset_id: number | null;
+  deleted_at: number | null;
+  /** Only present in revision snapshots. */
+  plain?: string;
+  /** Only present in revision snapshots: ordered author ids. */
+  authors?: number[];
 };
+
+export type TocItem = { id: string; text: string; level: number };
 
 export type PostInput = {
   title: string;
@@ -65,6 +78,12 @@ export type PostInput = {
   tags: string[];
   ref_url: string | null;
   ref_source: string | null;
+  toc: TocItem[];
+  series_name: string | null;
+  series_part: number | null;
+  og_asset_id: number | null;
+  /** Ordered author ids. */
+  authors: number[];
 };
 
 export type PublicPost = Pick<PostRow, 'id' | 'slug' | 'title' | 'kind' | 'excerpt' | 'html' | 'ref_url' | 'ref_source' | 'publish_at' | 'version' | 'updated_at'> & {

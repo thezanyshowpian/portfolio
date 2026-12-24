@@ -19,10 +19,10 @@ assert.equal(await verifyPreviewToken('s3cret', 'my-post', `${Number(exp) + 9999
 for (const t of ['', 'x', '.', 'abc.def', '1.', `${exp}.%%%`]) assert.equal(await verifyPreviewToken('s3cret', 'my-post', t, NOW), false);
 
 // html safety
-for (const bad of ['<script>x</script>', '<SCRIPT src=a>', '<iframe src=x>', '<object data=x>', '<embed src=x>', '<form action=x>', '<a href="javascript:alert(1)">', '<a href="JaVaScRiPt :x">', '<a href="data:text/html;base64,AA">', '<img src=x onerror=alert(1)>', '<p ONCLICK = "x">', '<img\nonload=1>']) {
+for (const bad of ['<script>x</script>', '<SCRIPT src=a>', '<iframe src=x>', '<object data=x>', '<embed src=x>', '<form action=x>', '<a href="javascript:alert(1)">', '<a href="JaVaScRiPt :x">', '<a href="data:text/html;base64,AA">', '<img src=x onerror=alert(1)>', '<p ONCLICK = "x">', '<img\nonload=1>', '<a href="x" OnClick = "y">', '<svg/onload=x>', '<a href="java&#x73;cript:alert(1)">', '<a href="java&#115;cript&colon;x">', '<a href="java\tscript:x">', '<a href="java&Tab;script:x">', '<a href="&#106;avascript:x">', '<a xlink:href="javascript:x">', '<form action="x">', '<img src=x onerror=1', '<a title=">" onclick=x>', '<img src="x"onerror=1>', '<a href="data:text/html,x">']) {
   assert.ok(findUnsafeHtml(bad), `should reject ${bad}`);
 }
-for (const ok of ['<p>hello <strong>world</strong></p>', '<img src="/media/posts/a/1.webp" width="10" height="10" alt="x">', '<a href="https://example.com">x</a>', '<pre><code>if (a) { once() }</code></pre>']) {
+for (const ok of ['<p>hello <strong>world</strong></p>', '<img src="/media/posts/a/1.webp" width="10" height="10" alt="x">', '<a href="https://example.com">x</a>', '<pre><code>if (a) { once() }</code></pre>', '<p>once = 5</p>', '<p>button = 3 and on = off, x.once=1</p>', '<pre><code>&lt;img src=x onerror=1&gt; once = 5</code></pre>', '<p>a &lt; b once = 5 &gt; c</p>', '<a href="/x?once=5" title="on onclick = no">x</a>', '<p>see javascript: the language</p>']) {
   assert.equal(findUnsafeHtml(ok), null, `should allow ${ok}`);
 }
 

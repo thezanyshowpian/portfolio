@@ -84,6 +84,14 @@ test.describe('posts API', () => {
     expect(notJson.status()).toBe(422);
   });
 
+  test('prose like "once = 5" is accepted; raw event-handler tag is rejected', async ({ request }) => {
+    const ok = await call(request, P, 'POST', '/api/admin/posts', { json: newPost({ markdown: 'once = 5', html: '<p>once = 5</p>' }) });
+    expect(ok.status(), await ok.text()).toBe(201);
+    const bad = await call(request, P, 'POST', '/api/admin/posts', { json: newPost({ html: '<img src=x onerror=1>' }) });
+    expect(bad.status()).toBe(422);
+    expect((await bad.json()).error).toBe('unsafe_html');
+  });
+
   test('reference post requires ref_url and stores ref_source', async ({ request }) => {
     const r = await call(request, P, 'POST', '/api/admin/posts', { json: newPost({ kind: 'reference', ref_url: 'https://codingclub.in/blog/x', ref_source: 'codingclub.in' }) });
     expect(r.status(), await r.text()).toBe(201);

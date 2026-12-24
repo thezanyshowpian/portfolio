@@ -13,14 +13,38 @@ const UNSAFE: Array<[RegExp, string]> = [
   [/<\s*object/i, '<object'],
   [/<\s*embed/i, '<embed'],
   [/<\s*form/i, '<form'],
-  [/javascript\s*:/i, 'javascript:'],
   [/data\s*:\s*text\/html/i, 'data:text/html'],
-  [/\son\w+\s*=/i, 'event handler attribute'],
 ];
+
+// A tag, tolerating '>' inside quoted values and an unterminated tag/quote at end of input.
+const TAG = /<[a-z/!?](?:[^>"']|"[^"]*(?:"|$)|'[^']*(?:'|$))*(?:>|$)/gi;
+const NAMED: Record<string, string> = { colon: ':', tab: '\t', newline: '\n', nbsp: ' ', lpar: '(', rpar: ')' };
+
+function decodeEntities(s: string): string {
+  return s
+    .replace(/&#x([0-9a-f]+);?/gi, (_, h) => String.fromCodePoint(Math.min(parseInt(h, 16), 0x10ffff)))
+    .replace(/&#(\d+);?/g, (_, d) => String.fromCodePoint(Math.min(parseInt(d, 10), 0x10ffff)))
+    .replace(/&([a-z]+);/gi, (m, n) => NAMED[n.toLowerCase()] ?? m);
+}
+
+/** Attribute-level checks, run on one tag only. */
+function unsafeInTag(tag: string): string | null {
+  const noValues = tag.replace(/"[^"]*"?|'[^']*'?/g, '""');
+  if (/[\s/"'`]on\w+\s*=/i.test(noValues)) return 'event handler attribute';
+  // Decode entities and drop whitespace/control chars, then look for script URLs and html data URLs.
+  const flat = decodeEntities(tag).replace(/[\s\u0000-\u001f\u007f\u00a0]+/g, '').toLowerCase();
+  if (/(?:javascript|vbscript):/.test(flat)) return 'javascript:';
+  if (/data:text\/html/.test(flat)) return 'data:text/html';
+  return null;
+}
 
 /** Returns the offending construct, or null when the html passes the blocklist. */
 export function findUnsafeHtml(html: string): string | null {
   for (const [re, name] of UNSAFE) if (re.test(html)) return name;
+  for (const m of html.matchAll(TAG)) {
+    const r = unsafeInTag(m[0]);
+    if (r) return r;
+  }
   return null;
 }
 

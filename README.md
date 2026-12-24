@@ -8,6 +8,8 @@ A single-page static portfolio built with Astro and TypeScript, using plain CSS 
 - Plain CSS with design tokens in `src/styles/tokens.css`
 - Content collections validated with zod (`src/content.config.ts`)
 - Playwright and axe for end-to-end and accessibility tests, Lighthouse for performance checks
+- Cloudflare Pages Functions with D1 (posts, revisions, audit) and R2 (blog images) behind Cloudflare Access for the admin page (see "Admin")
+- `marked` and DOMPurify in the admin editor only; they are loaded on `/admin` and never reach the public pages
 
 ## Prerequisites
 
@@ -26,13 +28,16 @@ npm run preview   # serve dist/ locally
 
 ```bash
 npx playwright install chromium    # one-time browser download
-npm run test:e2e                   # Playwright; builds and serves the site on port 4399 itself
+npm run test:e2e                   # Playwright; builds and serves the site on port 4399, and also starts the local edge servers (see below)
 npm run test:lh                    # Lighthouse (performance, accessibility, best practices)
 node src/components/hero/model.check.ts       # transformer model against golden cases
 node src/components/hero/predictor.check.ts   # next-token predictor check
 npm run check:lm                   # all language-model checks (core, precomputed, predict, cloud, hero)
+npm run check:admin                # Node checks for the admin backend (Access JWT verifier, preview tokens, html safety, slugs, cache keys)
 npm run functions:build            # compile functions/ with wrangler to check they build
 ```
+
+`npm run test:e2e` runs two Playwright projects. `chromium` is the public site on `astro preview` (port 4399). `edge` tests the admin API, the admin page and the blog routes against `wrangler pages dev` servers that use a local D1 database and local R2 only (nothing remote, no Cloudflare login). `scripts/dev/serve-edge.mjs <port>` starts each one from a generated config without `[ai]`, because Workers AI is always remote, even locally: 4398 has the dev bypass, D1 and R2; 4397 has the dev bypass and D1 but no R2; 4396 is production-like (Access JWT checked against a fake JWKS server); 4395 is production-like with `ACCESS_*` unset. Each server wipes its own state under `.wrangler/test-<port>` and applies the migrations on start. Run only the edge project with `npx playwright test --project=edge`. `npm run edge:prep` just prints the generated config for a port.
 
 `npm run test:e2e` accepts Playwright flags after `--`, for example `npx playwright test --grep @hero` to run only the hero tests.
 
@@ -67,6 +72,9 @@ This calls Workers AI on your real account even locally and uses (bills) neurons
 | `DAILY_CAP` | Model calls per UTC day (1100). |
 | `UPSTREAM_TIMEOUT_MS` | Timeout for the model call (4000). |
 | `ALLOWED_ORIGINS` | Extra allowed origins. Same-origin is always allowed. |
+| `ACCESS_TEAM_DOMAIN` | Cloudflare Access team name (the part before `.cloudflareaccess.com`). Empty makes the admin API answer 403. |
+| `ACCESS_AUD` | Application Audience tag of the Access application covering `/admin*` and `/api/admin*`. |
+| `PREVIEW_SECRET` | Secret (not a variable): set with `wrangler pages secret put`. Signs preview links. |
 
 ### Cost
 
@@ -104,6 +112,11 @@ src/styles/             tokens.css (colours and themes), global.css
 src/components/         hero, fit (curve-fitting backdrop), nav, sections, terminal, contact
 src/layouts/Base.astro  page shell
 src/pages/index.astro   the single page
+src/pages/admin/        the static admin page (noindex, not linked from the site)
+src/admin/              admin client code and stylesheet (loaded only on /admin)
+src/server/             admin API, Access JWT check, preview tokens (run inside Pages Functions)
+functions/              Pages Functions (/api/predict, /api/admin/*, public blog routes)
+migrations/             D1 schema
 tests/                  Playwright specs and the Lighthouse runner
 ```
 
@@ -189,4 +202,74 @@ The site is a static build and needs no adapter. The source is at github.com/the
    - Build output directory: `dist`
 4. Under Settings, Variables and Secrets, add the environment variable `NODE_VERSION` with value `22` (or newer) for both Production and Preview.
 5. Save and deploy. Later pushes to the production branch redeploy automatically.
-6. Pages also picks up `functions/` (the `/api/predict` endpoint for custom hero taglines). Add the Workers AI binding and variables as described in "Deploy (Cloudflare Pages + Workers AI)" above; without the binding the endpoint answers 503 and the hero uses its scripted fallback.
+6. Blog and admin: see "Admin" below for D1, R2, Cloudflare Access and the preview secret.
+7. Pages also picks up `functions/` (the `/api/predict` endpoint for custom hero taglines). Add the Workers AI binding and variables as described in "Deploy (Cloudflare Pages + Workers AI)" above; without the binding the endpoint answers 503 and the hero uses its scripted fallback.
+
+## Admin
+
+`/admin` is a static editor page. It talks to `/api/admin/*`, which runs as a Pages Function and stores posts in D1 and images in R2. Saving writes straight to the live site: there is no staging step. Every write keeps a revision and an audit entry, so mistakes can be undone (see "Undo and history").
+
+What the editor does: list posts with status chips and a filter; write Markdown with a live sanitised preview; auto-suggest the slug from the title; post or reference kind (a reference post links out to a page written elsewhere, with a source name); excerpt and tags; upload a cover or inline image (resized in the browser to WebP, long edge at most 1600 px, alt text required); Save draft, Publish, Unpublish, Schedule, Delete (asks to confirm, with Undo delete afterwards), Preview link (valid 24 hours, copy button); History with view and restore; an Audit tab.
+
+The page is not linked from anywhere on the site and carries `noindex`. `public/_headers` adds `noindex` and `no-store` for `/admin*`. The backend does not trust the page: every `/api/admin/*` request needs a valid Cloudflare Access token (checked in code, see `src/server/access.ts`) or the API answers 401.
+
+### One-time setup (click by click)
+
+Dashboard menu names below come from memory of the Cloudflare dashboard and may differ slightly; they were not verified against the live dashboard here. The behaviour of the code was checked against `src/server/*`.
+
+1. Create the R2 bucket.
+   1. Cloudflare dashboard > R2 Object Storage. If R2 is not enabled yet, enable it (the free tier is enough; Cloudflare may ask for a payment method).
+   2. Create bucket, name it `portfolio-assets`, keep the defaults, confirm.
+   (CLI alternative: `npx wrangler r2 bucket create portfolio-assets`.)
+2. Bind it in `wrangler.toml`. `wrangler.toml` is the source of truth for Pages bindings, so the matching fields in the dashboard are read-only and you edit the file instead.
+   1. Remove the leading `# ` from the three lines of the `[[r2_buckets]]` block (binding `ASSETS_BUCKET`, bucket `portfolio-assets`).
+   2. Commit and push. The D1 binding `DB` is already in the file (database `portfolio-db`).
+   3. The D1 tables were created by the maintainer with `npx wrangler d1 migrations apply portfolio-db --remote`. You only need that command again if a new file appears in `migrations/`.
+   Until the R2 block is enabled, uploads answer 503 `r2_unavailable` and everything else still works. Whether a missing bucket makes a Pages deploy fail is not documented, which is why the block ships commented out.
+3. Protect the admin with Cloudflare Access (Zero Trust).
+   1. Dashboard > Zero Trust. On first use it asks for a team name (this becomes `<team>.cloudflareaccess.com`); pick the free plan.
+   2. Access > Applications > Add an application > Self-hosted.
+   3. Name it `portfolio-admin`. Add two destinations in the same application: domain `adnankhalid.pages.dev` with path `admin*`, and the same domain with path `api/admin*`. If you want preview deployments covered too, also add `*.adnankhalid.pages.dev` with the same two paths. How Access matches the `*` in paths is not verified here; the API check in step 4 protects the data even if the page itself were reachable.
+   4. Policy: name `owner`, action Allow, Include > Emails, enter your email address.
+   5. Login methods: One-time PIN (Access emails you a code).
+   6. Save. Open the application again and copy the Application Audience (AUD) tag (a long hex string). Note your team name.
+4. Give the code the team name and AUD tag. In `wrangler.toml` `[vars]` set
+   - `ACCESS_TEAM_DOMAIN = "<team>"`: only the team name, the part before `.cloudflareaccess.com` (the code builds `https://<team>.cloudflareaccess.com` and its `/cdn-cgi/access/certs` URL itself). A full `<team>.cloudflareaccess.com` value will not match.
+   - `ACCESS_AUD = "<the AUD tag>"`.
+   Commit and push. While either value is empty the API answers 403 `admin_disabled`. The backend verifies the Access token itself (RS256 signature against Cloudflare's published keys, issuer, audience, expiry), so an unprotected preview URL cannot be used to read or change data.
+5. Set the preview-link secret. Generate a value and store it as a secret (never in `wrangler.toml`):
+   ```bash
+   openssl rand -base64 32
+   npx wrangler pages secret put PREVIEW_SECRET --project-name adnankhalid
+   ```
+   Paste the value when asked. Secrets must exist before the deployment that uses them, so redeploy afterwards (push a commit). Whether a secret is scoped to production or preview separately is not verified. Without it, Preview link answers 503 `preview_unavailable`.
+6. Visit `https://adnankhalid.pages.dev/admin`, enter your email, then the one-time code Access emails you. The header should read "Signed in as <your email>".
+
+`ADMIN_DEV` is a local-only switch that skips Access and works only for `localhost` and `127.0.0.1`. It must never be added to `wrangler.toml`; the local test servers pass it with `--binding ADMIN_DEV=1`.
+
+### Troubleshooting
+
+| What you see | Meaning | Fix |
+| --- | --- | --- |
+| 401 `unauthorized` ("not signed in") | No valid Access token reached the API: session expired, wrong `ACCESS_AUD` or team name, or the Access application does not cover `api/admin*`. | Reload `/admin` and sign in again; re-check step 3 destinations and step 4 values. |
+| 403 `admin_disabled` | `ACCESS_TEAM_DOMAIN` or `ACCESS_AUD` is empty in the deployed config. | Fill both in `wrangler.toml`, push, wait for the deploy. |
+| 403 `bad_origin` | The request came from a different origin than the page. | Open the admin on the site's own address and reload. |
+| 503 `r2_unavailable` | The `ASSETS_BUCKET` binding is missing (step 2) or R2 refused the write. | Create the bucket, uncomment the block, push. |
+| 503 `db_unavailable` | The D1 binding `DB` is missing. | Check the `[[d1_databases]]` block and the deploy log. |
+| 503 `preview_unavailable` | `PREVIEW_SECRET` is not set. | Step 5, then redeploy. |
+| 409 `version_conflict` | The post changed in another tab or session since you opened it. | Your text stays in the editor. Copy it, press Load latest version, and merge by hand. |
+| 409 `slug_taken` | Another post has that slug. | Change the slug. |
+| 422 `unsafe_html` | The HTML contained something the server blocks (script, iframe, form, event handler attributes, `javascript:` and similar). | Remove it. Plain text such as " once = " can trip the event-handler pattern; reword it. |
+
+### Undo and history
+
+Every save, publish, unpublish, schedule, delete and restore writes a new numbered version and keeps a snapshot. Open a post and use History: View shows an old version's Markdown, Restore applies it as a new latest version (versions never go backwards, so nothing is lost). Delete keeps the final snapshot, so Undo delete (shown right after deleting) recreates the post, unless its slug has since been taken. The Audit tab lists who did what and when. Images are not deleted from R2 when a post is edited or deleted.
+
+### Running it locally
+
+```bash
+npm run build && npm run preview -- --port 4399   # terminal 1: the built static site
+node scripts/dev/serve-edge.mjs 4398              # terminal 2: local D1 + R2 + dev bypass
+```
+
+Then open http://localhost:4398/admin. Everything is local; the state lives in `.wrangler/test-4398` and is wiped each time the server starts. `npm run test:e2e` starts these servers for you.

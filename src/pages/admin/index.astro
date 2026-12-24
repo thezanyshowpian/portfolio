@@ -1,0 +1,142 @@
+---
+import '../../admin/admin.css';
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Admin</title>
+    <script is:inline>
+      (function () {
+        var t = 'dark';
+        try {
+          var s = localStorage.getItem('theme');
+          if (s === 'light' || s === 'dark') t = s;
+        } catch (e) {}
+        document.documentElement.setAttribute('data-theme', t);
+        document.documentElement.style.colorScheme = t;
+      })();
+    </script>
+  </head>
+  <body class="admin">
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="bar">
+      <h1>Admin</h1>
+      <nav aria-label="Admin sections" class="tabs">
+        <button type="button" id="tabPosts" aria-pressed="true">Posts</button>
+        <button type="button" id="tabAudit" aria-pressed="false">Audit</button>
+      </nav>
+      <p id="who" class="who">Checking sign-in...</p>
+      <button type="button" id="themeBtn" class="btn" aria-label="switch to light mode">&#9680;</button>
+    </header>
+
+    <main id="main">
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+      <p id="undoRow" class="undo" hidden><button type="button" id="undoBtn" class="btn">Undo delete</button></p>
+
+      <div id="viewPosts" class="layout">
+        <aside class="side" aria-labelledby="postsH">
+          <h2 id="postsH">Posts</h2>
+          <div class="row">
+            <button type="button" id="newBtn" class="btn primary">New post</button>
+            <label class="inline">Show
+              <select id="filter">
+                <option value="">all</option>
+                <option value="draft">drafts</option>
+                <option value="published">published</option>
+                <option value="scheduled">scheduled</option>
+              </select>
+            </label>
+          </div>
+          <ul id="postList" class="plist"></ul>
+          <p id="listEmpty" class="muted" hidden>No posts yet.</p>
+        </aside>
+
+        <section class="editor" aria-labelledby="editH">
+          <h2 id="editH">New post</h2>
+          <form id="form" autocomplete="off" novalidate>
+            <div class="grid2">
+              <label>Title <input id="fTitle" type="text" maxlength="200" required /></label>
+              <label>Slug <input id="fSlug" type="text" maxlength="80" spellcheck="false" aria-describedby="slugHint" /></label>
+            </div>
+            <p id="slugHint" class="hint">Used in the address: /blog/&lt;slug&gt;. Letters, digits and hyphens. Suggested from the title until you edit it.</p>
+            <div class="grid2">
+              <label>Kind
+                <select id="fKind">
+                  <option value="post">post (written here)</option>
+                  <option value="reference">reference (written elsewhere)</option>
+                </select>
+              </label>
+              <label>Tags (comma separated) <input id="fTags" type="text" /></label>
+            </div>
+            <div id="refFields" class="grid2" hidden>
+              <label>Link to the original (https://...) <input id="fRefUrl" type="url" /></label>
+              <label>Source name (e.g. codingclub.in) <input id="fRefSource" type="text" maxlength="120" /></label>
+            </div>
+            <label>Excerpt <textarea id="fExcerpt" rows="2" maxlength="500"></textarea></label>
+
+            <div class="grid2 md">
+              <label>Markdown <textarea id="fMd" rows="18" spellcheck="true"></textarea></label>
+              <div>
+                <h3 id="prevH">Preview</h3>
+                <div id="preview" class="prose" aria-labelledby="prevH"></div>
+              </div>
+            </div>
+
+            <fieldset class="images">
+              <legend>Images</legend>
+              <p id="r2Note" class="hint" hidden>Image storage (R2) is not set up, so uploads are off. See the Admin section of the README.</p>
+              <div class="grid2">
+                <label>Image file <input id="imgFile" type="file" accept="image/*" /></label>
+                <label>Alt text (required) <input id="imgAlt" type="text" maxlength="300" /></label>
+              </div>
+              <div class="row">
+                <button type="button" id="imgInsert" class="btn">Upload and insert</button>
+                <button type="button" id="imgCover" class="btn">Upload as cover</button>
+                <button type="button" id="coverClear" class="btn" hidden>Remove cover</button>
+              </div>
+              <p id="coverInfo" class="hint" hidden></p>
+            </fieldset>
+
+            <div class="row actions">
+              <button type="button" id="saveBtn" class="btn primary">Save draft</button>
+              <button type="button" id="pubBtn" class="btn primary">Publish</button>
+              <button type="button" id="unpubBtn" class="btn">Unpublish</button>
+              <label class="inline">Schedule for <input id="schedAt" type="datetime-local" /></label>
+              <button type="button" id="schedBtn" class="btn">Schedule</button>
+              <button type="button" id="prevLinkBtn" class="btn">Preview link</button>
+              <button type="button" id="delBtn" class="btn danger">Delete</button>
+              <button type="button" id="reloadBtn" class="btn" hidden>Load latest version</button>
+            </div>
+            <div id="linkRow" class="row" hidden>
+              <label class="grow">Preview link (valid 24 hours) <input id="linkOut" type="text" readonly /></label>
+              <button type="button" id="copyBtn" class="btn">Copy</button>
+            </div>
+          </form>
+
+          <section class="revs" aria-labelledby="revH">
+            <h3 id="revH">History</h3>
+            <p id="revEmpty" class="muted">Save the post to start its history.</p>
+            <ol id="revList" class="rlist"></ol>
+            <div id="revView" class="revview" hidden>
+              <h4 id="revViewH"></h4>
+              <pre id="revPre" tabindex="0"></pre>
+            </div>
+          </section>
+        </section>
+      </div>
+
+      <section id="viewAudit" class="audit" aria-labelledby="auditH" hidden>
+        <h2 id="auditH">Audit log</h2>
+        <ul id="auditList" class="alist"></ul>
+        <button type="button" id="auditMore" class="btn" hidden>Load older</button>
+      </section>
+    </main>
+    <script>
+      import '../../admin/main.ts';
+    </script>
+  </body>
+</html>

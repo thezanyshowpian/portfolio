@@ -19,9 +19,9 @@ UPSTREAM_TIMEOUT_MS = "4000"
 # Extra allowed origins, comma separated. Same-origin requests are always allowed.
 ALLOWED_ORIGINS = ""
 # Cloudflare Access team domain, e.g. "myteam" (the part before .cloudflareaccess.com). Empty = admin API answers 403 admin_disabled.
-ACCESS_TEAM_DOMAIN = ""
+ACCESS_TEAM_DOMAIN = "delicate-bar-faef"
 # Cloudflare Access application AUD tag for /admin* and /api/admin*. Empty = admin disabled.
-ACCESS_AUD = ""
+ACCESS_AUD = "cc1cb2cc2e9ab58f55e8e6073b57f85466009845985a670b074d2f185942f7c4"
 # Secrets (PREVIEW_SECRET) are set with `wrangler pages secret put`, never here. ADMIN_DEV must never appear here.
 
 # D1 database for posts, assets, revisions, audit. Same id for production and preview.

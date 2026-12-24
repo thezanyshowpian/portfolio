@@ -125,9 +125,12 @@ test.describe('admin UI', () => {
 
   test('reference post requires the link and saves ref fields', async ({ page }) => {
     await open(page);
+    await expect(page.locator('#refFields')).toBeHidden();
+    await expect(page.locator('#linkRow')).toBeHidden();
     await page.getByLabel('Title').fill(`Ref ${uid('t')}`);
     const slug = await page.getByLabel('Slug').inputValue();
     await page.getByLabel('Kind').selectOption('reference');
+    await expect(page.locator('#refFields')).toBeVisible();
     await page.getByRole('button', { name: 'Save draft' }).click();
     await expect(status(page)).toContainText('ref_url');
     await page.getByLabel('Link to the original').fill('https://codingclub.in/post');

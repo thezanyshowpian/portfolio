@@ -3,6 +3,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+[hidden] { display: none !important; }
 body.admin { padding: 0 0 4rem; overflow-x: hidden; font-size: 15px; line-height: 1.5; }
 .admin h1, .admin h2, .admin h3, .admin h4 { margin: 0; font-family: var(--mono); font-weight: 600; }
 .admin h1 { font-size: 1.1rem; color: var(--trace); }

@@ -1,5 +1,6 @@
 ---
 import '../../admin/admin.css';
+import '../../styles/post-body.css';
 ---
 <!doctype html>
 <html lang="en">
@@ -8,6 +9,7 @@ import '../../admin/admin.css';
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex,nofollow" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="/vendor/katex/katex.min.css" />
     <title>Admin</title>
     <script is:inline>
       (function () {
@@ -42,80 +44,169 @@ import '../../admin/admin.css';
           <h2 id="postsH">Posts</h2>
           <div class="row">
             <button type="button" id="newBtn" class="btn primary">New post</button>
-            <label class="inline">Show
-              <select id="filter">
-                <option value="">all</option>
-                <option value="draft">drafts</option>
-                <option value="published">published</option>
-                <option value="scheduled">scheduled</option>
-              </select>
-            </label>
+            <button type="button" id="importBtn" class="btn">Import .md</button>
+            <input id="importFile" type="file" accept=".md,.markdown,text/markdown,text/plain" hidden />
           </div>
+          <label class="inline">Show
+            <select id="filter">
+              <option value="">all</option>
+              <option value="draft">drafts</option>
+              <option value="published">published</option>
+              <option value="scheduled">scheduled</option>
+              <option value="trash">trash</option>
+            </select>
+          </label>
           <ul id="postList" class="plist"></ul>
           <p id="listEmpty" class="muted" hidden>No posts yet.</p>
         </aside>
 
-        <section class="editor" aria-labelledby="editH">
-          <h2 id="editH">New post</h2>
-          <form id="form" autocomplete="off" novalidate>
-            <div class="grid2">
-              <label>Title <input id="fTitle" type="text" maxlength="200" required /></label>
-              <label>Slug <input id="fSlug" type="text" maxlength="80" spellcheck="false" aria-describedby="slugHint" /></label>
-            </div>
-            <p id="slugHint" class="hint">Used in the address: /blog/&lt;slug&gt;. Letters, digits and hyphens. Suggested from the title until you edit it.</p>
-            <div class="grid2">
-              <label>Kind
-                <select id="fKind">
-                  <option value="post">post (written here)</option>
-                  <option value="reference">reference (written elsewhere)</option>
-                </select>
-              </label>
-              <label>Tags (comma separated) <input id="fTags" type="text" /></label>
-            </div>
-            <div id="refFields" class="grid2" hidden>
-              <label>Link to the original (https://...) <input id="fRefUrl" type="url" /></label>
-              <label>Source name (e.g. codingclub.in) <input id="fRefSource" type="text" maxlength="120" /></label>
-            </div>
-            <label>Excerpt <textarea id="fExcerpt" rows="2" maxlength="500"></textarea></label>
-
-            <div class="grid2 md">
-              <label>Markdown <textarea id="fMd" rows="18" spellcheck="true"></textarea></label>
-              <div>
-                <h3 id="prevH">Preview</h3>
-                <div id="preview" class="prose" aria-labelledby="prevH"></div>
-              </div>
-            </div>
-
-            <fieldset class="images">
-              <legend>Images</legend>
-              <p id="r2Note" class="hint" hidden>Image storage (R2) is not set up, so uploads are off. See the Admin section of the README.</p>
-              <div class="grid2">
-                <label>Image file <input id="imgFile" type="file" accept="image/*" /></label>
-                <label>Alt text (required) <input id="imgAlt" type="text" maxlength="300" /></label>
-              </div>
-              <div class="row">
-                <button type="button" id="imgInsert" class="btn">Upload and insert</button>
-                <button type="button" id="imgCover" class="btn">Upload as cover</button>
-                <button type="button" id="coverClear" class="btn" hidden>Remove cover</button>
-              </div>
-              <p id="coverInfo" class="hint" hidden></p>
-            </fieldset>
-
+        <section id="editor" class="editor" aria-labelledby="editH">
+          <div class="ehead">
+            <h2 id="editH">New post</h2>
             <div class="row actions">
-              <button type="button" id="saveBtn" class="btn primary">Save draft</button>
-              <button type="button" id="pubBtn" class="btn primary">Publish</button>
-              <button type="button" id="unpubBtn" class="btn">Unpublish</button>
-              <label class="inline">Schedule for <input id="schedAt" type="datetime-local" /></label>
-              <button type="button" id="schedBtn" class="btn">Schedule</button>
-              <button type="button" id="prevLinkBtn" class="btn">Preview link</button>
-              <button type="button" id="delBtn" class="btn danger">Delete</button>
+              <button type="button" id="saveBtn" class="btn primary" aria-keyshortcuts="Control+S Meta+S">Save draft</button>
+              <button type="button" id="pubBtn" class="btn">Publish</button>
+              <button type="button" id="unpubBtn" class="btn" hidden>Unpublish</button>
               <button type="button" id="reloadBtn" class="btn" hidden>Load latest version</button>
+              <button type="button" id="settingsBtn" class="btn" aria-expanded="false" aria-controls="settings">Settings</button>
+              <button type="button" id="fsBtn" class="btn" aria-pressed="false">Fullscreen</button>
             </div>
-            <div id="linkRow" class="row" hidden>
-              <label class="grow">Preview link (valid 24 hours) <input id="linkOut" type="text" readonly /></label>
-              <button type="button" id="copyBtn" class="btn">Copy</button>
+          </div>
+
+          <p id="trashBar" class="banner" hidden>
+            <span>This post is in the trash. It is hidden from the site.</span>
+            <button type="button" id="untrashBtn" class="btn small">Restore from trash</button>
+            <button type="button" id="purgeBtn" class="btn small danger">Delete forever</button>
+          </p>
+          <p id="restoreBar" class="banner" hidden>
+            <span id="restoreText"></span>
+            <button type="button" id="restoreBtn" class="btn small">Restore local changes</button>
+            <button type="button" id="discardBtn" class="btn small">Discard</button>
+          </p>
+          <div id="importFlags" class="banner col" hidden>
+            <p class="flagtitle">Imported text points at images on your computer. Upload each one to show it:</p>
+            <ul id="flagList" class="flist"></ul>
+          </div>
+
+          <label class="titlefield">Title <input id="fTitle" type="text" maxlength="200" required autocomplete="off" /></label>
+
+          <div id="workArea" class="work">
+            <div class="split">
+              <div class="pane">
+                <div id="toolbar" class="toolbar" role="toolbar" aria-label="Formatting" aria-controls="fMd"></div>
+                <label class="mdlabel">Markdown
+                  <textarea id="fMd" rows="22" spellcheck="true" aria-describedby="mdHint"></textarea>
+                </label>
+                <p id="mdHint" class="hint">Paste or drop an image to upload it at the cursor. Mod is Ctrl, or Cmd on a Mac.</p>
+              </div>
+              <div class="pane">
+                <h3 id="prevH" class="paneh">Preview</h3>
+                <div class="pvwrap"><div id="preview" class="post-body" aria-labelledby="prevH"></div></div>
+              </div>
             </div>
-          </form>
+
+            <aside id="settings" class="settings" aria-labelledby="setH" hidden>
+              <h3 id="setH">Settings</h3>
+              <label>Slug <input id="fSlug" type="text" maxlength="80" spellcheck="false" aria-describedby="slugHint" /></label>
+              <p id="slugHint" class="hint">Used in the address: /blog/&lt;slug&gt;. Letters, digits and hyphens. Suggested from the title until you edit it.</p>
+              <label>Summary <textarea id="fExcerpt" rows="3" maxlength="500"></textarea></label>
+              <label>Tags (comma separated) <input id="fTags" type="text" /></label>
+
+              <fieldset>
+                <legend>Publishing</legend>
+                <label for="fStatus">Status</label>
+                <select id="fStatus">
+                  <option value="draft">draft</option>
+                  <option value="published">published</option>
+                  <option value="scheduled">scheduled</option>
+                </select>
+                <label id="whenRow" hidden>Schedule for <input id="fWhen" type="datetime-local" /></label>
+                <p id="pubInfo" class="hint"></p>
+                <button type="button" id="prevLinkBtn" class="btn" hidden>Preview link</button>
+                <div id="linkRow" class="row" hidden>
+                  <label class="grow">Preview link (valid 24 hours) <input id="linkOut" type="text" readonly /></label>
+                  <button type="button" id="copyBtn" class="btn">Copy</button>
+                </div>
+              </fieldset>
+
+              <fieldset>
+                <legend>Kind</legend>
+                <label>Kind
+                  <select id="fKind">
+                    <option value="post">post (written here)</option>
+                    <option value="reference">reference (written elsewhere)</option>
+                  </select>
+                </label>
+                <div id="refFields" hidden>
+                  <label>Link to the original (https://...) <input id="fRefUrl" type="url" /></label>
+                  <label>Source name (e.g. codingclub.in) <input id="fRefSource" type="text" maxlength="120" /></label>
+                </div>
+              </fieldset>
+
+              <fieldset>
+                <legend>Authors</legend>
+                <ol id="authorList" class="alist2"></ol>
+                <p id="authorsEmpty" class="hint">No author picked.</p>
+                <div class="row">
+                  <label class="grow">Saved authors <select id="authorPick"></select></label>
+                  <button type="button" id="authorAdd" class="btn">Add author</button>
+                </div>
+                <details id="authorNew">
+                  <summary>New author</summary>
+                  <label>Name <input id="naName" type="text" maxlength="100" /></label>
+                  <label>Social link (https://...) <input id="naUrl" type="url" /></label>
+                  <button type="button" id="naSave" class="btn">Save new author</button>
+                </details>
+              </fieldset>
+
+              <fieldset>
+                <legend>Series</legend>
+                <div class="grid2">
+                  <label>Series name <input id="fSeries" type="text" maxlength="100" /></label>
+                  <label>Part <input id="fPart" type="number" min="1" step="1" inputmode="numeric" /></label>
+                </div>
+              </fieldset>
+
+              <fieldset>
+                <legend>Reading</legend>
+                <p id="setStats" class="hint"></p>
+                <p id="altWarn" class="hint warn" hidden></p>
+              </fieldset>
+
+              <fieldset class="images">
+                <legend>Images</legend>
+                <p id="r2Note" class="hint" hidden>Image storage (R2) is not set up, so uploads are off. See the Admin section of the README.</p>
+                <div class="imgrow">
+                  <img id="coverThumb" class="thumb" alt="" hidden />
+                  <p id="coverInfo" class="hint">No cover image.</p>
+                </div>
+                <div class="row">
+                  <button type="button" id="coverBtn" class="btn">Upload cover</button>
+                  <button type="button" id="coverClear" class="btn" hidden>Remove cover</button>
+                </div>
+                <div class="imgrow">
+                  <img id="ogThumb" class="thumb" alt="" hidden />
+                  <p id="ogInfo" class="hint">No social image (the cover is used).</p>
+                </div>
+                <div class="row">
+                  <button type="button" id="ogBtn" class="btn">Upload social image</button>
+                  <button type="button" id="ogClear" class="btn" hidden>Remove social image</button>
+                </div>
+              </fieldset>
+
+              <fieldset>
+                <legend>Post actions</legend>
+                <div class="row">
+                  <button type="button" id="dupBtn" class="btn" hidden>Duplicate</button>
+                  <button type="button" id="trashBtn" class="btn danger" hidden>Move to trash</button>
+                </div>
+              </fieldset>
+            </aside>
+          </div>
+
+          <p id="stats" class="stats" aria-live="polite"></p>
+          <ul id="warnList" class="warns" aria-label="Warnings"></ul>
+          <input id="imgFile" type="file" accept="image/*" hidden />
 
           <section class="revs" aria-labelledby="revH">
             <h3 id="revH">History</h3>
@@ -123,7 +214,12 @@ import '../../admin/admin.css';
             <ol id="revList" class="rlist"></ol>
             <div id="revView" class="revview" hidden>
               <h4 id="revViewH"></h4>
-              <pre id="revPre" tabindex="0"></pre>
+              <p class="hint">Changes from that version to the text in the editor now: lines marked + are new, lines marked - are gone.</p>
+              <ol id="revDiff" class="diff" tabindex="0" aria-label="Line changes"></ol>
+              <details>
+                <summary>Full text of that version</summary>
+                <pre id="revPre" tabindex="0"></pre>
+              </details>
             </div>
           </section>
         </section>
@@ -135,6 +231,41 @@ import '../../admin/admin.css';
         <button type="button" id="auditMore" class="btn" hidden>Load older</button>
       </section>
     </main>
+
+    <dialog id="imgDlg" class="dlg" aria-labelledby="imgDlgH">
+      <form id="imgForm" method="dialog">
+        <h2 id="imgDlgH">Upload image</h2>
+        <img id="imgDlgThumb" class="dthumb" alt="" />
+        <p id="imgDlgFile" class="hint"></p>
+        <label>Alt text (required) <input id="imgAlt" type="text" maxlength="300" /></label>
+        <div id="imgExtra">
+          <label>Caption (optional) <input id="imgCaption" type="text" maxlength="300" /></label>
+          <label>Size
+            <select id="imgSize">
+              <option value="normal">normal (text width)</option>
+              <option value="wide">wide</option>
+              <option value="full">full width</option>
+            </select>
+          </label>
+        </div>
+        <p id="imgDlgMsg" class="dmsg" role="alert"></p>
+        <div class="row">
+          <button type="submit" id="imgOk" value="ok" class="btn primary">Upload and insert</button>
+          <button type="button" id="imgCancel" class="btn">Cancel</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="askDlg" class="dlg" aria-labelledby="askH">
+      <form method="dialog">
+        <h2 id="askH">Are you sure?</h2>
+        <p id="askText"></p>
+        <div class="row">
+          <button type="submit" id="askOk" value="ok" class="btn danger">OK</button>
+          <button type="submit" id="askNo" value="cancel" class="btn">Cancel</button>
+        </div>
+      </form>
+    </dialog>
     <script>
       import '../../admin/main.ts';
     </script>

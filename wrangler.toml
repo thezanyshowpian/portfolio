@@ -18,3 +18,23 @@ DAILY_CAP = "1100"
 UPSTREAM_TIMEOUT_MS = "4000"
 # Extra allowed origins, comma separated. Same-origin requests are always allowed.
 ALLOWED_ORIGINS = ""
+# Cloudflare Access team domain, e.g. "myteam" (the part before .cloudflareaccess.com). Empty = admin API answers 403 admin_disabled.
+ACCESS_TEAM_DOMAIN = ""
+# Cloudflare Access application AUD tag for /admin* and /api/admin*. Empty = admin disabled.
+ACCESS_AUD = ""
+# Secrets (PREVIEW_SECRET) are set with `wrangler pages secret put`, never here. ADMIN_DEV must never appear here.
+
+# D1 database for posts, assets, revisions, audit. Same id for production and preview.
+[[d1_databases]]
+binding = "DB"
+database_name = "portfolio-db"
+database_id = "b3c7422c-286d-434f-93e5-8ef64c962ffb"
+preview_database_id = "b3c7422c-286d-434f-93e5-8ef64c962ffb"
+migrations_dir = "migrations"
+
+# R2 bucket for blog images. The bucket does not exist yet: create it with
+#   npx wrangler r2 bucket create portfolio-assets
+# then uncomment this block. Until then uploads answer 503 r2_unavailable and pages keep working.
+# [[r2_buckets]]
+# binding = "ASSETS_BUCKET"
+# bucket_name = "portfolio-assets"

@@ -12,7 +12,9 @@
     "test:lh": "node tests/lighthouse/run.mjs",
     "check:lm": "node src/lm/core.check.ts && node src/lm/precomputed.check.ts && node src/lm/predict.check.ts && node src/lm/cloud.check.ts && node src/components/hero/model.check.ts && node src/components/hero/predictor.check.ts",
     "functions:build": "wrangler pages functions build --outdir .wrangler/functions-check",
-    "og": "node scripts/og/og.mjs"
+    "og": "node scripts/og/og.mjs",
+    "check:admin": "node src/server/access.check.ts && node src/server/server.check.ts",
+    "edge:prep": "node scripts/dev/make-wrangler-test.mjs"
   },
   "dependencies": {
     "astro": "^7.5.2",

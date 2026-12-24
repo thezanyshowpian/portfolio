@@ -14,7 +14,7 @@ const para = 'Training small models is mostly about getting the data pipeline, t
 let html = '';
 for (let i = 1; i <= 8; i++) html += `<h2>Section ${i}</h2><p>${para}</p><pre><code class="hljs language-python"><span class="hljs-keyword">def</span> <span class="hljs-title">step</span>(x):\n    <span class="hljs-keyword">return</span> x * <span class="hljs-number">2</span></code></pre><ul><li>one</li><li>two</li></ul>`;
 const create = (slug) =>
-  fetch(`${O}/api/admin/posts`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: O }, body: JSON.stringify({ title: `Post ${slug}`, slug, markdown: 'x', html, excerpt: 'cpu measurement', status: 'published' }) }).then((r) => {
+  fetch(`${O}/api/admin/posts`, { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: O }, body: JSON.stringify({ title: `Post ${slug}`, slug, tags: ['ml'], markdown: 'x', html, excerpt: 'cpu measurement', status: 'published' }) }).then((r) => {
     if (r.status !== 201) throw new Error(`create ${r.status}`);
   });
 async function timed(p) {
@@ -30,8 +30,9 @@ const stat = (a) => {
   return `n=${s.length} min=${s[0].toFixed(1)} p50=${q(0.5).toFixed(1)} max=${s[s.length - 1].toFixed(1)}`;
 };
 
-const cold = [], missW = [], hitW = [];
-for (let round = 0; round < N; round++) {
+const cold = [], missW = [], hitW = [], coldI = [], missI = [], hitI = [];
+for (let round = 0; round < N * 2; round++) {
+  const indexFirst = round >= N; // first N servers: cold request is a post; the rest: cold request is /blog
   const proj = makeProject(port, 'dev-nor2');
   const mig = spawnSync(wrangler, ['d1', 'migrations', 'apply', 'DB', '--local', '--persist-to', proj.persist], { cwd: proj.dir, env: proj.env, encoding: 'utf8' });
   if (mig.status) throw new Error(mig.stderr);
@@ -43,14 +44,19 @@ for (let round = 0; round < N; round++) {
     }
     const slugs = Array.from({ length: 7 }, (_, i) => `cpu-${round}-${i}`);
     for (const s of slugs) await create(s);
-    cold.push(await timed(`/blog/${slugs[0]}`)); // first request to a fresh isolate: shell fetch + D1 + splice
-    for (const s of slugs.slice(1)) missW.push(await timed(`/blog/${s}`));
+    if (indexFirst) coldI.push(await timed('/blog')); // first request to a fresh isolate: shell fetch + D1 + splice
+    else cold.push(await timed(`/blog/${slugs[0]}`));
+    for (const s of indexFirst ? slugs : slugs.slice(1)) missW.push(await timed(`/blog/${s}`));
+    if (!indexFirst) missI.push(await timed('/blog')); // warm isolate, cold cache
+    for (const t of ['tag=ml', 'page=1']) missI.push(await timed(`/blog?${t}`));
     await new Promise((r) => setTimeout(r, 300)); // cache.put runs via waitUntil
     for (const s of slugs) {
       const r = await timed(`/blog/${s}`);
       if (r.cache === 'HIT') hitW.push(r);
     }
     for (let k = 0; k < 4; k++) {
+      const ri = await timed('/blog');
+      if (ri.cache === 'HIT') hitI.push(ri);
       const r = await timed(`/blog/${slugs[1]}`);
       if (r.cache === 'HIT') hitW.push(r);
     }
@@ -60,7 +66,11 @@ for (let round = 0; round < N; round++) {
   }
 }
 const line = (name, a) => console.log(`${name.padEnd(14)} ttfb ms: ${stat(a.map((x) => x.ttfb))} | x-render-ms: ${stat(a.map((x) => x.render))}`);
-console.log(`post html ${html.length} bytes, ${N} fresh servers (local workerd, not edge-metered)`);
+console.log(`post html ${html.length} bytes, ${N * 2} fresh servers (local workerd, not edge-metered)`);
 line('cold MISS', cold);
 line('warm MISS', missW);
 line('HIT', hitW);
+console.log('--- /blog index (10 cards per page)');
+line('cold MISS', coldI);
+line('warm MISS', missI);
+line('HIT', hitI);

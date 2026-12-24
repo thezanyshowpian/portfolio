@@ -1,42 +1,26 @@
 ---
-// Build-time shell for the D1-rendered blog (/blog, /blog/<slug>). Real Base + Nav + hashed CSS, no hand-copied chrome.
+// Build-time shell for the D1-rendered blog (/blog, /blog/<slug>). Real Base + Nav + inlined CSS, no hand-copied chrome.
 // The Function splices the tokens below. Served only to the Function via env.ASSETS; /blog-shell/* is noindex (public/_headers).
-// %%TITLE%% %%DESC%% %%CANONICAL%% %%OGIMAGE%% %%OGALT%% (head) and <!--POST--> (main).
+// %%TITLE%% %%DESC%% %%CANONICAL%% %%OGIMAGE%% %%OGALT%% %%ROBOTS%% (head), %%HEAD%% (extra head html: KaTeX css, rel prev/next) and <!--POST--> (main).
 import Base from '../layouts/Base.astro';
 import globalCss from '../styles/global.css?inline';
+import postBodyCss from '../styles/post-body.css?inline'; // the shared rendered-post stylesheet (also used by the admin preview), inlined so it is not render-blocking
+import blogCss from '../public/blog.css?inline';
 import Nav from '../components/nav/Nav.astro';
-import '../styles/post-body.css'; // the shared rendered-post stylesheet (also used by the admin preview)
 // Unique per build; the Function reads it from the shell and puts it in every cache key.
 const BUILD_ID = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 ---
 <Base title="%%TITLE%%" description="%%DESC%%" canonical="%%CANONICAL%%" ogImage="%%OGIMAGE%%" ogAlt="%%OGALT%%" ogDims={false}>
   <meta slot="head" name="build-id" content={BUILD_ID} />
-  <style slot="head" is:inline set:html={globalCss}></style>
+  <link slot="head" rel="alternate" type="application/rss+xml" title="Md Adnan Khalid: blog" href="/rss.xml" />
+  <style slot="head" is:inline set:html={globalCss + postBodyCss + blogCss}></style>
   <meta slot="head" name="robots" content="%%ROBOTS%%" />
+  <Fragment slot="head" set:html="%%HEAD%%" />
   <div class="wrap">
     <Nav base="/" />
     <main id="main"><!--POST--></main>
   </div>
   <!-- no resume modal here (its CSS chunk would change the home build); the button opens the PDF -->
   <script is:inline>document.getElementById('cvBtn')?.addEventListener('click', function () { location.href = '/resume.pdf'; });</script>
+  <script>import '../public/client/reader.ts';</script>
 </Base>
-<style is:global>
-  /* blog pages: tokens only, both themes */
-  .post, .blog-index { width: min(760px, 100%); margin: 24px auto 96px; min-width: 0; }
-  .blog-index { width: min(1000px, 100%); }
-  .post-head { margin: 0 0 28px; }
-  .post-back { font-family: var(--mono); font-size: 12px; color: var(--muted); text-decoration: none; }
-  .post-back:hover, .post-back:focus-visible { color: var(--trace); }
-  .post h1 { font-size: clamp(28px, 5vw, 40px); line-height: 1.15; letter-spacing: -.02em; margin: 14px 0 10px; }
-  .post-meta { font-family: var(--mono); font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 14px; }
-  .post-meta .pk { color: var(--trace); }
-  .post-ref { background: var(--card-bg); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
-  .post-ref p { color: var(--text-2); line-height: 1.6; margin: 0 0 14px; }
-  .post-ref a { font-family: var(--mono); font-size: 13px; color: var(--trace); }
-  .blog-index h1 { font-size: 32px; letter-spacing: -.02em; margin: 0 0 16px; }
-  .blog-index .blist { display: grid; gap: 22px; }
-  .blog-empty { font-family: var(--mono); font-size: 13px; color: var(--muted); }
-  .bcard.dyn .bimg { position: relative; }
-  .bcard.dyn .bimg img { position: absolute; inset: 0; }
-  .bcard .bfoot .tagline { overflow-wrap: anywhere; }
-</style>

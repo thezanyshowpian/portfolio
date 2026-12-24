@@ -37,7 +37,7 @@ test.describe('public blog: visibility', () => {
     expect(html).toContain(`<link rel="canonical" href="https://adnankhalid.pages.dev/blog/${slug}">`);
     expect(html).toContain(`<meta property="og:url" content="https://adnankhalid.pages.dev/blog/${slug}">`);
     expect(html).toContain('<meta property="og:description" content="An &quot;excerpt&quot; &amp; more">');
-    expect(html).toContain('<span>#x&lt;y</span>');
+    expect(html).toContain('>#x&lt;y</a>');
     expect(html.replace('<p>body %%DESC%% $& text</p>', '')).not.toMatch(/%%(TITLE|DESC|CANONICAL|OGIMAGE|OGALT|ROBOTS)%%/);
     expect(html).not.toContain('<!--POST-->');
     expect(html).toContain('<meta name="robots" content="index,follow">');
@@ -135,17 +135,17 @@ test.describe('public blog: cache', () => {
     const c = await createPost(request, P, { status: 'published', html: '<p>first text</p>' });
     const first = await get(request, P, `/blog/${c.slug}`);
     expect(first.headers()['x-cache']).toBe('MISS');
-    expect(first.headers()['x-cache-key']).toBe(`/blog/${c.slug}?v=${c.version}&b=${bid}`);
+    expect(first.headers()['x-cache-key']).toMatch(new RegExp(`^/blog/${c.slug}\\?v=${c.version}&cv=\\d+&dc=\\d+&b=${bid}$`));
     await expect.poll(async () => (await get(request, P, `/blog/${c.slug}`)).headers()['x-cache']).toBe('HIT');
     const hit = await get(request, P, `/blog/${c.slug}`);
-    expect(hit.headers()['x-cache-key']).toBe(`/blog/${c.slug}?v=${c.version}&b=${bid}`);
+    expect(hit.headers()['x-cache-key']).toBe(first.headers()['x-cache-key']);
     expect(await hit.text()).toContain('first text');
 
     const u = await (await put(request, c.id, { expected_version: c.version, html: '<p>second text</p>' })).json();
     expect(u.version).toBe(c.version + 1);
     const after = await get(request, P, `/blog/${c.slug}`);
     expect(after.headers()['x-cache']).toBe('MISS');
-    expect(after.headers()['x-cache-key']).toBe(`/blog/${c.slug}?v=${u.version}&b=${bid}`);
+    expect(after.headers()['x-cache-key']).toMatch(new RegExp(`^/blog/${c.slug}\\?v=${u.version}&cv=\\d+&dc=\\d+&b=${bid}$`));
     const body = await after.text();
     expect(body).toContain('second text');
     expect(body).not.toContain('first text');
@@ -171,7 +171,7 @@ test.describe('public blog: cache', () => {
     const bid = await buildId(request);
     const a = await get(request, P, '/blog');
     const key = a.headers()['x-cache-key'] ?? '';
-    expect(key).toMatch(new RegExp(`^/blog\\?cv=\\d+&b=${bid}$`));
+    expect(key).toMatch(new RegExp(`^/blog\\?page=1&cv=\\d+&dc=\\d+&b=${bid}$`));
     await expect.poll(async () => (await get(request, P, '/blog')).headers()['x-cache']).toBe('HIT');
     const slug = uid('idx');
     await createPost(request, P, { slug, status: 'published' });

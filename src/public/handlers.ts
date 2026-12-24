@@ -1,7 +1,8 @@
 // Public blog handlers. Functions under functions/ are thin adapters around these.
-import { cacheKey, getContentVersion, getPostMeta, getPreviewSecret, getPublicPost, indexCacheKey, isLive, listPublished, verifyPreviewToken } from '../server/index.ts';
+// Request path = D1 reads + string splice. No markdown / sanitiser / highlight code here (10 ms CPU budget).
+import { feedItems, getPostGate, getPostPage, getPreviewSecret, listLive, listPublished, liveSignature, sitemapItems, verifyPreviewToken } from '../server/index.ts';
 import type { Ctx, Env } from './env.ts';
-import { indexPage, postPage, splice, type Page } from './render.ts';
+import { PER_PAGE, indexPage, notFoundPage, postPage, rssXml, sitemapXml, splice, type IndexQuery, type Page } from './render.ts';
 import { getShell } from './shell.ts';
 
 const SLUG = /^[a-z0-9][a-z0-9-]{0,79}$/;
@@ -11,17 +12,16 @@ export const INDEX_CC = 'public, max-age=0, s-maxage=60, stale-while-revalidate=
 const caches_ = (): Cache => (globalThis as unknown as { caches: { default: Cache } }).caches.default;
 
 /** Always fresh headers: never copied from the ASSETS response (the shell carries X-Robots-Tag noindex). */
-function head(extra: Record<string, string>, t0: number): Headers {
-  const h = new Headers({ 'Content-Type': HTML_CT, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', ...extra });
+function head(extra: Record<string, string>, t0: number, ct = HTML_CT): Headers {
+  const h = new Headers({ 'Content-Type': ct, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', ...extra });
   h.set('x-render-ms', (performance.now() - t0).toFixed(2));
   return h;
 }
-const notFound = (t0: number, shellHtml?: string): Response => {
-  const body = shellHtml
-    ? splice(shellHtml, { title: `Not found · Md Adnan Khalid`, desc: 'Page not found', canonical: '', ogImage: '', ogAlt: '', robots: 'noindex', body: '<section class="blog-index"><h1>Not found</h1><p class="blog-empty">That post does not exist. <a href="/blog">All posts</a></p></section>' })
-    : 'Not found';
-  return new Response(body, { status: 404, headers: head({ 'Cache-Control': 'no-store', ...(shellHtml ? {} : { 'Content-Type': 'text/plain; charset=utf-8' }) }, t0) });
-};
+const notFound = (t0: number, shellHtml?: string): Response =>
+  new Response(shellHtml ? splice(shellHtml, notFoundPage()) : 'Not found', {
+    status: 404,
+    headers: head({ 'Cache-Control': 'no-store', ...(shellHtml ? {} : { 'Content-Type': 'text/plain; charset=utf-8' }) }, t0),
+  });
 const unavailable = (t0: number): Response => new Response('Temporarily unavailable', { status: 503, headers: head({ 'Cache-Control': 'no-store', 'Content-Type': 'text/plain; charset=utf-8' }, t0) });
 
 async function cached(key: string, t0: number): Promise<Response | null> {
@@ -33,6 +33,14 @@ async function cached(key: string, t0: number): Promise<Response | null> {
   return r;
 }
 const shortKey = (key: string) => key.replace(/^https?:\/\/[^/]+/, '');
+
+/** Cache keys: every public page keys on contentVersion (any write), dueCount (a scheduled post became due: no write happens) and the build id. */
+type Sig = { contentVersion: number; dueCount: number };
+const sigPart = (s: Sig, buildId: string) => `cv=${s.contentVersion}&dc=${s.dueCount}&b=${encodeURIComponent(buildId)}`;
+export const postKey = (origin: string, slug: string, version: number, s: Sig, buildId: string) => `${origin}/blog/${encodeURIComponent(slug)}?v=${version}&${sigPart(s, buildId)}`;
+export const indexKey = (origin: string, q: IndexQuery, s: Sig, buildId: string) =>
+  `${origin}/blog?${q.tag ? `tag=${encodeURIComponent(q.tag)}&` : ''}page=${q.page}&${sigPart(s, buildId)}`;
+export const feedKey = (origin: string, file: string, s: Sig, buildId: string) => `${origin}/${file}?${sigPart(s, buildId)}`;
 
 export async function handlePost({ request, env, params, waitUntil }: Ctx): Promise<Response> {
   const t0 = performance.now();
@@ -46,20 +54,20 @@ export async function handlePost({ request, env, params, waitUntil }: Ctx): Prom
     // Preview first: never reads or writes the cache.
     const tok = url.searchParams.get('preview');
     if (tok && (await verifyPreviewToken(getPreviewSecret(env, url), slug, tok))) {
-      const p = await getPublicPost(env.DB, slug, { preview: true });
+      const p = await getPostPage(env.DB, slug, { preview: true });
       if (!p) return notFound(t0, shell.html);
-      const body = splice(shell.html, postPage(p, 'noindex,nofollow'));
-      return new Response(body, { headers: head({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'x-cache': 'BYPASS' }, t0) });
+      return new Response(splice(shell.html, postPage(p, 'noindex,nofollow')), { headers: head({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'x-cache': 'BYPASS' }, t0) });
     }
 
-    const meta = await getPostMeta(env.DB, slug);
-    if (!meta || !isLive(meta, Date.now())) return notFound(t0, shell.html);
+    const now = Date.now();
+    const gate = await getPostGate(env.DB, slug, now);
+    if (!gate || !gate.live) return notFound(t0, shell.html);
 
-    const key = cacheKey(url.origin, slug, meta.version, shell.buildId);
+    const key = postKey(url.origin, slug, gate.version, gate, shell.buildId);
     const hit = await cached(key, t0);
     if (hit) return hit;
 
-    const p = await getPublicPost(env.DB, slug);
+    const p = await getPostPage(env.DB, slug, { now });
     if (!p) return notFound(t0, shell.html);
     const res = new Response(splice(shell.html, postPage(p)), { headers: head({ 'Cache-Control': POST_CC, 'x-cache': 'MISS', 'x-cache-key': shortKey(key) }, t0) });
     waitUntil(caches_().put(new Request(key), res.clone()));
@@ -69,6 +77,15 @@ export async function handlePost({ request, env, params, waitUntil }: Ctx): Prom
   }
 }
 
+/** Query params -> a normalised, bounded query (also the cache-key ingredients). */
+export function parseIndexQuery(url: URL): IndexQuery {
+  const n = Number(url.searchParams.get('page'));
+  const page = Number.isInteger(n) && n >= 1 && n <= 1000 ? n : 1;
+  const tag = (url.searchParams.get('tag') ?? '').trim().slice(0, 50);
+  const q = (url.searchParams.get('q') ?? '').trim().slice(0, 100);
+  return { page, tag, q };
+}
+
 export async function handleIndex({ request, env, waitUntil }: Ctx): Promise<Response> {
   const t0 = performance.now();
   if (!env.DB) return notFound(t0);
@@ -76,11 +93,63 @@ export async function handleIndex({ request, env, waitUntil }: Ctx): Promise<Res
   try {
     const shell = await getShell(env, request.url);
     if (!shell) return unavailable(t0);
-    const key = indexCacheKey(url.origin, await getContentVersion(env.DB), shell.buildId);
+    const query = parseIndexQuery(url);
+    const now = Date.now();
+    const list = (): Promise<Awaited<ReturnType<typeof listLive>>> => listLive(env.DB!, { page: query.page, perPage: PER_PAGE, tag: query.tag || undefined, q: query.q || undefined, now });
+    // Search results are never cached (and never indexed).
+    if (query.q) {
+      const page: Page = indexPage(await list(), query);
+      return new Response(splice(shell.html, page), { headers: head({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, follow' }, t0) });
+    }
+    const sig = await liveSignature(env.DB, now);
+    const key = indexKey(url.origin, query, sig, shell.buildId);
     const hit = await cached(key, t0);
     if (hit) return hit;
-    const page: Page = indexPage(await listPublished(env.DB, { limit: 50 }));
-    const res = new Response(splice(shell.html, page), { headers: head({ 'Cache-Control': INDEX_CC, 'x-cache': 'MISS', 'x-cache-key': shortKey(key) }, t0) });
+    const data = await list();
+    const res = new Response(splice(shell.html, indexPage(data, query)), { headers: head({ 'Cache-Control': data.items.length ? INDEX_CC : 'no-store', 'x-cache': 'MISS', 'x-cache-key': shortKey(key) }, t0) });
+    // Empty pages (unknown tag, page past the end) are never stored: arbitrary query strings must not fill the cache.
+    if (data.items.length || (!query.tag && query.page === 1)) waitUntil(caches_().put(new Request(key), res.clone()));
+    return res;
+  } catch {
+    return unavailable(t0);
+  }
+}
+
+const FEED_CC = 'public, max-age=0, s-maxage=300, stale-while-revalidate=600';
+
+export async function handleRss({ request, env, waitUntil }: Ctx): Promise<Response> {
+  const t0 = performance.now();
+  const ct = 'application/rss+xml; charset=utf-8';
+  if (!env.DB) return new Response(rssXml([], Date.now()), { headers: head({ 'Cache-Control': 'no-store' }, t0, ct) });
+  const url = new URL(request.url);
+  try {
+    const now = Date.now();
+    const shell = await getShell(env, request.url);
+    const sig = await liveSignature(env.DB, now);
+    const key = feedKey(url.origin, 'rss.xml', sig, shell?.buildId ?? '0');
+    const hit = await cached(key, t0);
+    if (hit) return hit;
+    const res = new Response(rssXml(await feedItems(env.DB, { limit: 20, now }), now), { headers: head({ 'Cache-Control': FEED_CC, 'x-cache': 'MISS', 'x-cache-key': shortKey(key) }, t0, ct) });
+    waitUntil(caches_().put(new Request(key), res.clone()));
+    return res;
+  } catch {
+    return unavailable(t0);
+  }
+}
+
+export async function handleSitemap({ request, env, waitUntil }: Ctx): Promise<Response> {
+  const t0 = performance.now();
+  const ct = 'application/xml; charset=utf-8';
+  const url = new URL(request.url);
+  if (!env.DB) return new Response(sitemapXml([]), { headers: head({ 'Cache-Control': 'no-store' }, t0, ct) });
+  try {
+    const now = Date.now();
+    const shell = await getShell(env, request.url);
+    const sig = await liveSignature(env.DB, now);
+    const key = feedKey(url.origin, 'sitemap.xml', sig, shell?.buildId ?? '0');
+    const hit = await cached(key, t0);
+    if (hit) return hit;
+    const res = new Response(sitemapXml(await sitemapItems(env.DB, now)), { headers: head({ 'Cache-Control': FEED_CC, 'x-cache': 'MISS', 'x-cache-key': shortKey(key) }, t0, ct) });
     waitUntil(caches_().put(new Request(key), res.clone()));
     return res;
   } catch {

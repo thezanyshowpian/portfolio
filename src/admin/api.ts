@@ -85,6 +85,14 @@ export function describe(e: unknown): string {
       return 'The database (D1 binding DB) is not connected, so nothing can be saved or listed.';
     case 'preview_unavailable':
       return 'Preview links are off because the PREVIEW_SECRET secret is not set.';
+    case 'author_in_use':
+      return 'That author is still on some posts. Remove them from those posts first.';
+    case 'already_trashed':
+      return 'That post is already in the trash.';
+    case 'not_trashed':
+      return 'That post is not in the trash.';
+    case 'trashed':
+      return 'That post is in the trash. Restore it from the trash before publishing.';
     case 'not_found':
       return 'That item no longer exists.';
     case 'unsupported_media_type':

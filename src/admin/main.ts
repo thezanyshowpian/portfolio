@@ -1,8 +1,10 @@
 // Admin editor: post list, split Markdown/preview editor, settings, uploads, autosave, import, history, trash, audit.
 // The preview is the pipeline's output in a `.post-body` (same stylesheet as the reader), and Save sends exactly that HTML.
-import { api, upload, describe, ApiError } from './api.ts';
+import './embed.css';
+import { api, upload, uploadWithProgress, describe, ApiError } from './api.ts';
 import { resizeToWebp } from './image.ts';
-import { apply, imageMarkdown, insertBlock, shortcut, TOOLS, type Action, type Sel } from './md-actions.ts';
+import { apply, checkEmbedLink, EMBEDS, imageMarkdown, insertBlock, insertEmbed, shortcut, TOOLS, type Action, type EmbedKind, type EmbedOpts, type Sel } from './md-actions.ts';
+import { MAX_VIDEO_BYTES, posterFromVideo, probeVideo } from './video.ts';
 import { clearDraft, readDraft, writeDraft } from './autosave.ts';
 import { importMarkdown, lineDiff, preloadPipeline, renderPost, type AssetInfo, type RenderResult } from './pipeline/index.ts';
 
@@ -678,6 +680,246 @@ el.toolbar.addEventListener('keydown', (e) => {
   items[j].tabIndex = 0;
   items[j].focus();
 });
+// ---------- embeds: toolbar menu + dialog (spec section 10.6) ----------
+// The menu is a sibling of #toolbar (not inside it), so the toolbar's roving-focus handler never sees its keys.
+const embedBtn = h('button', { type: 'button', class: 'tool', id: 'embedBtn', title: 'Embed a video, post, gist, link card or blog excerpt' }, 'Embed \u25BE');
+embedBtn.dataset.act = 'embed';
+embedBtn.setAttribute('aria-label', 'Embed');
+embedBtn.setAttribute('aria-haspopup', 'menu');
+embedBtn.setAttribute('aria-expanded', 'false');
+embedBtn.setAttribute('aria-controls', 'embedMenu');
+// The button sits in a bar with the toolbar (same look) but outside the role=toolbar element, so the toolbar's roving focus and
+// its twelve-tool contract are untouched; it is its own tab stop right after the toolbar.
+const tbWrap = h('div', { class: 'tb-wrap' });
+el.toolbar.replaceWith(tbWrap);
+tbWrap.append(el.toolbar, embedBtn);
+const embedMenu = h('div', { id: 'embedMenu', class: 'embed-menu' });
+embedMenu.setAttribute('role', 'menu');
+embedMenu.setAttribute('aria-label', 'Embed');
+embedMenu.hidden = true;
+const menuItems = EMBEDS.map((m) => {
+  const b = h('button', { type: 'button', class: 'embed-item', tabIndex: -1 }, m.label);
+  b.setAttribute('role', 'menuitem');
+  b.dataset.embed = m.kind;
+  embedMenu.append(b);
+  return b;
+});
+tbWrap.insertAdjacentElement('afterend', embedMenu);
+function closeMenu(refocus: boolean) {
+  if (embedMenu.hidden) return;
+  embedMenu.hidden = true;
+  embedBtn.setAttribute('aria-expanded', 'false');
+  if (refocus) embedBtn.focus();
+}
+function openMenu() {
+  const r = embedBtn.getBoundingClientRect();
+  embedMenu.hidden = false;
+  const w = embedMenu.offsetWidth;
+  const mh = embedMenu.offsetHeight;
+  let top = r.bottom + 2;
+  if (top + mh > window.innerHeight - 4) top = r.top - mh - 2 >= 4 ? r.top - mh - 2 : Math.max(4, window.innerHeight - mh - 4); // flip above, else pin inside the viewport
+  embedMenu.style.top = `${Math.round(top)}px`;
+  embedMenu.style.left = `${Math.round(Math.max(4, Math.min(r.left, window.innerWidth - w - 4)))}px`;
+  embedBtn.setAttribute('aria-expanded', 'true');
+  menuItems[0].focus();
+}
+embedBtn.addEventListener('click', () => (embedMenu.hidden ? openMenu() : closeMenu(true)));
+embedBtn.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowDown' && embedMenu.hidden) {
+    e.preventDefault();
+    openMenu();
+  }
+});
+embedMenu.addEventListener('keydown', (e) => {
+  e.stopPropagation();
+  const i = menuItems.indexOf(document.activeElement as HTMLButtonElement);
+  const go = (j: number) => {
+    e.preventDefault();
+    menuItems[(j + menuItems.length) % menuItems.length].focus();
+  };
+  if (e.key === 'ArrowDown') go(i + 1);
+  else if (e.key === 'ArrowUp') go(i < 0 ? -1 : i - 1);
+  else if (e.key === 'Home') go(0);
+  else if (e.key === 'End') go(menuItems.length - 1);
+  else if (e.key === 'Escape') {
+    e.preventDefault();
+    closeMenu(true);
+  } else if (e.key === 'Tab') closeMenu(false);
+});
+embedMenu.addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>('[data-embed]');
+  if (!b) return;
+  closeMenu(false);
+  openEmbedDialog(b.dataset.embed as EmbedKind);
+});
+document.addEventListener('pointerdown', (e) => {
+  if (!embedMenu.hidden && !embedMenu.contains(e.target as Node) && !embedBtn.contains(e.target as Node)) closeMenu(false);
+});
+window.addEventListener('resize', () => closeMenu(false));
+
+type EmbedField = 'title' | 'desc' | 'author' | 'site';
+const EMBED_UI: Record<EmbedKind, { h: string; link: string; ph: string; hint: string; fields: EmbedField[] }> = {
+  youtube: { h: 'Embed a YouTube video', link: 'YouTube link', ph: 'https://www.youtube.com/watch?v=...', hint: 'Any YouTube link works: watch, youtu.be, Shorts or live. It loads only after the reader clicks.', fields: [] },
+  video: { h: 'Embed a video', link: 'Vimeo link', ph: 'https://vimeo.com/123456789', hint: 'Paste a Vimeo link, or upload an MP4 or WebM file below.', fields: [] },
+  x: { h: 'Embed an X post', link: 'X post link', ph: 'https://x.com/user/status/123...', hint: 'The post text is fetched when you save and stored as plain text with a link back to X.', fields: [] },
+  gist: { h: 'Embed a GitHub Gist', link: 'Gist link', ph: 'https://gist.github.com/user/id', hint: 'The code is fetched when you save and stored in the post.', fields: [] },
+  card: { h: 'Add a blog link card', link: 'Page link', ph: 'https://example.com/post', hint: 'A card with title, description and site name that links out. Title and description are optional.', fields: ['title', 'desc'] },
+  quote: { h: 'Quote from another blog', link: 'Source link', ph: 'https://other.blog/post', hint: 'Selected text in the editor becomes the quote; otherwise a placeholder is inserted. All fields below are optional.', fields: ['title', 'author', 'site'] },
+};
+const FIELD_LABEL: Record<EmbedField, string> = { title: 'Headline', desc: 'Description', author: 'Written by', site: 'Website' };
+const embedDlg = h('dialog', { id: 'embedDlg', class: 'dlg' });
+embedDlg.setAttribute('aria-labelledby', 'embedH');
+const eH = h('h2', { id: 'embedH' }, 'Embed');
+const eHint = h('p', { class: 'hint', id: 'embedHint' });
+const eLink = h('input', { type: 'text', id: 'embedLink', autocomplete: 'off', spellcheck: false });
+eLink.setAttribute('aria-describedby', 'embedHint embedErr');
+const eLinkLabel = h('label', {}, h('span', { id: 'embedLinkLbl' }, 'Link'), eLink);
+const eFields = (['title', 'desc', 'author', 'site'] as EmbedField[]).map((f) => {
+  const i = h('input', { type: 'text', maxLength: 300, id: `embed-${f}` });
+  const l = h('label', {}, FIELD_LABEL[f], i);
+  l.dataset.field = f;
+  return { f, i, l };
+});
+const eUp = h('div', { id: 'embedUp', class: 'embed-up' });
+const eFile = h('input', { type: 'file', id: 'embedFile', accept: 'video/mp4,video/webm' });
+const eAlt = h('input', { type: 'text', maxLength: 300, id: 'embedAlt' });
+eUp.append(
+  h('p', { class: 'hint' }, 'Or upload a video file: MP4 or WebM, at most 50 MB. Longer clips are better hosted on YouTube or Vimeo.'),
+  h('label', {}, 'Video file', eFile),
+  h('label', {}, 'Label for the video (required for uploads; also its accessible name)', eAlt),
+);
+const eErr = h('p', { id: 'embedErr', class: 'dmsg' });
+eErr.setAttribute('role', 'alert');
+const eMsg = h('p', { id: 'embedMsg', class: 'dmsg' });
+eMsg.setAttribute('role', 'status');
+const eOk = h('button', { type: 'submit', id: 'embedOk', class: 'btn primary' }, 'Insert');
+const eCancel = h('button', { type: 'button', id: 'embedCancel', class: 'btn' }, 'Cancel');
+const eForm = h('form', { id: 'embedForm' }, eH, eHint, eLinkLabel, ...eFields.map((x) => x.l), eUp, eErr, eMsg, h('div', { class: 'row' }, eOk, eCancel));
+eForm.noValidate = true;
+embedDlg.append(eForm);
+document.body.append(embedDlg);
+let embedKind: EmbedKind = 'youtube';
+let embedSel = { start: 0, end: 0 };
+function embedOpen() {
+  return embedDlg.open;
+}
+function openEmbedDialog(kind: EmbedKind) {
+  const u = EMBED_UI[kind];
+  embedKind = kind;
+  embedSel = { start: el.md.selectionStart ?? el.md.value.length, end: el.md.selectionEnd ?? el.md.value.length };
+  eH.textContent = u.h;
+  eHint.textContent = u.hint;
+  document.getElementById('embedLinkLbl')!.textContent = u.link;
+  eLink.value = '';
+  eLink.placeholder = u.ph;
+  eLink.removeAttribute('aria-invalid');
+  for (const x of eFields) {
+    x.i.value = '';
+    x.l.hidden = !u.fields.includes(x.f);
+  }
+  eUp.hidden = kind !== 'video';
+  eFile.value = '';
+  eAlt.value = '';
+  eErr.textContent = eMsg.textContent = '';
+  eOk.textContent = 'Insert';
+  eOk.disabled = eCancel.disabled = false;
+  embedDlg.showModal();
+  eLink.focus();
+}
+eCancel.addEventListener('click', () => embedDlg.close());
+embedDlg.addEventListener('cancel', (e) => {
+  if (eOk.disabled) e.preventDefault(); // uploading: wait
+});
+eFile.addEventListener('change', () => {
+  const f = eFile.files?.[0];
+  eErr.textContent = '';
+  if (f && f.size > MAX_VIDEO_BYTES) eErr.textContent = `That file is ${(f.size / 1048576).toFixed(1)} MB. The limit is 50 MB. Host it on YouTube or Vimeo instead.`;
+  else if (f && eAlt.value === '') eAlt.value = f.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ');
+});
+function insertEmbedNow(link: string, extra: EmbedOpts = {}) {
+  const o: EmbedOpts = { ...extra };
+  for (const x of eFields) if (!x.l.hidden) o[x.f] = x.i.value;
+  const text = el.md.value;
+  const start = Math.min(embedSel.start, text.length);
+  replaceText(insertEmbed({ text, start, end: Math.min(Math.max(embedSel.end, start), text.length) }, embedKind, link, o));
+  embedDlg.close();
+  markDirty(true);
+  syncUi();
+}
+async function uploadVideoEmbed(file: File) {
+  const fail = (m: string) => {
+    eErr.textContent = m;
+    eMsg.textContent = '';
+    say(m, 'err');
+  };
+  if (!state.r2) return fail(describe(new ApiError(503, 'r2_unavailable')));
+  if (file.size > MAX_VIDEO_BYTES) return fail(`That file is ${(file.size / 1048576).toFixed(1)} MB. The limit is 50 MB. Host it on YouTube or Vimeo instead.`);
+  if (!/^video\/(mp4|webm)$/.test(file.type) && !/\.(mp4|webm)$/i.test(file.name)) return fail('Choose an MP4 or WebM video file.');
+  const alt = eAlt.value.trim();
+  if (!alt) return fail('Give the video a label. It is used as its accessible name.');
+  const slug = el.slug.value.trim() || slugify(el.title.value);
+  if (!slug) return fail('Give the post a title or slug first, uploads are stored under it.');
+  eOk.disabled = eCancel.disabled = true;
+  eErr.textContent = '';
+  try {
+    eMsg.textContent = 'Reading the video...';
+    const pr = await probeVideo(file);
+    if (pr.width > 4096 || pr.height > 4096) throw new Error('That video is larger than 4096 px on one side. Re-export it smaller.');
+    const poster = await posterFromVideo(file);
+    const fd = new FormData();
+    fd.set('file', file, file.name || 'video');
+    fd.set('slug', slug);
+    fd.set('alt', alt);
+    fd.set('width', String(pr.width));
+    fd.set('height', String(pr.height));
+    eMsg.textContent = 'Uploading video... 0%';
+    const r = await uploadWithProgress(fd, (a, b) => (eMsg.textContent = `Uploading video... ${Math.min(100, Math.round((a / b) * 100))}%`));
+    rememberAsset(r.id, r.url, r.width, r.height, alt);
+    let posterUrl: string | undefined;
+    if (poster) {
+      try {
+        eMsg.textContent = 'Uploading poster image...';
+        const pf = new FormData();
+        pf.set('file', poster.blob, 'poster.webp');
+        pf.set('slug', slug);
+        pf.set('alt', `Poster of ${alt}`.slice(0, 300));
+        pf.set('width', String(poster.width));
+        pf.set('height', String(poster.height));
+        const pu = await upload(pf);
+        rememberAsset(pu.id, pu.url, pu.width, pu.height, `Poster of ${alt}`);
+        posterUrl = pu.url;
+      } catch {
+        posterUrl = undefined; // video still inserts, just without a poster
+      }
+    }
+    insertEmbedNow(r.url, { poster: posterUrl });
+    say(`Uploaded ${r.width} x ${r.height} video${posterUrl ? ' with a poster' : ''} and inserted it. Save the post to keep the link.`, 'ok');
+  } catch (e) {
+    fail(e instanceof ApiError ? describe(e) : (e as Error).message || describe(e));
+  } finally {
+    eOk.disabled = eCancel.disabled = false;
+  }
+}
+eForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  eErr.textContent = '';
+  const file = embedKind === 'video' ? eFile.files?.[0] : undefined;
+  if (file) {
+    eLink.removeAttribute('aria-invalid');
+    void uploadVideoEmbed(file);
+    return;
+  }
+  const c = checkEmbedLink(embedKind, eLink.value);
+  if (!c.ok) {
+    eLink.setAttribute('aria-invalid', 'true');
+    eErr.textContent = c.error;
+    eLink.focus();
+    return;
+  }
+  eLink.removeAttribute('aria-invalid');
+  insertEmbedNow(c.link);
+});
+
 el.md.addEventListener('keydown', (e) => {
   const a = shortcut(e);
   if (!a || a === 'save') return; // save is handled at document level
@@ -686,10 +928,10 @@ el.md.addEventListener('keydown', (e) => {
   else runAction(a);
 });
 document.addEventListener('keydown', (e) => {
-  if (shortcut(e) === 'save' && !el.viewPosts.hidden && !el.imgDlg.open && !el.askDlg.open) {
+  if (shortcut(e) === 'save' && !el.viewPosts.hidden && !el.imgDlg.open && !el.askDlg.open && !embedOpen()) {
     e.preventDefault();
     void guard(save);
-  } else if (e.key === 'Escape' && el.editor.classList.contains('fs') && !el.imgDlg.open && !el.askDlg.open) {
+  } else if (e.key === 'Escape' && el.editor.classList.contains('fs') && !el.imgDlg.open && !el.askDlg.open && !embedOpen()) {
     setFullscreen(false);
   }
 });

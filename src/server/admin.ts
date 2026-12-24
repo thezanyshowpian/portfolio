@@ -10,6 +10,7 @@ import { PREVIEW_TTL_MS, signPreviewToken } from './preview.ts';
 import type { D1Like, Env, PostRow } from './types.ts';
 import { LIMITS, isWebp, validatePostInput } from './validate.ts';
 import { isValidSlug } from './slug.ts';
+import { MAX_VIDEO, VIDEO_SLACK, sniffVideo } from './sniff.ts';
 
 const MAX_BODY = 4_000_000;
 const MAX_UPLOAD = 1_500_000;
@@ -287,7 +288,7 @@ async function uploadAsset(req: Request, env: Env, db: D1Like, actor: string, no
   const bucket = env.ASSETS_BUCKET;
   if (!bucket) return err(503, 'r2_unavailable');
   const len = Number(req.headers.get('content-length') ?? 0);
-  if (len > MAX_UPLOAD + 200_000) return err(413, 'too_large', 'upload is over 1.5 MB');
+  if (len > MAX_VIDEO + VIDEO_SLACK) return err(413, 'too_large', 'upload is over 50 MB');
   let form: FormData;
   try {
     form = await req.formData();
@@ -296,7 +297,10 @@ async function uploadAsset(req: Request, env: Env, db: D1Like, actor: string, no
   }
   const file = form.get('file');
   if (!file || typeof file === 'string') return err(422, 'invalid', 'file is required');
-  if (file.size > MAX_UPLOAD) return err(413, 'too_large', 'upload is over 1.5 MB');
+  if (file.size > MAX_VIDEO) return err(413, 'too_large', 'upload is over 50 MB');
+  // Type by magic bytes of the first 16 bytes only; a video is never read into memory as a whole.
+  const video = sniffVideo(new Uint8Array(await file.slice(0, 16).arrayBuffer()));
+  if (!video && file.size > MAX_UPLOAD) return err(413, 'too_large', 'upload is over 1.5 MB');
   const slug = String(form.get('slug') ?? '');
   if (!isValidSlug(slug)) return err(422, 'invalid', 'slug is not valid');
   const alt = String(form.get('alt') ?? '').trim();
@@ -304,20 +308,33 @@ async function uploadAsset(req: Request, env: Env, db: D1Like, actor: string, no
   const width = Number(form.get('width'));
   const height = Number(form.get('height'));
   if (![width, height].every((n) => Number.isInteger(n) && n >= 1 && n <= 4096)) return err(422, 'invalid', 'width and height must be 1-4096');
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  if (bytes.length > MAX_UPLOAD) return err(413, 'too_large', 'upload is over 1.5 MB');
-  if (!isWebp(bytes)) return err(422, 'invalid', 'file is not a WebP image');
+  let body: ArrayBuffer | File;
+  let mime: string;
+  let ext: string;
+  if (video) {
+    body = file; // R2 accepts a Blob; no arrayBuffer() of the whole file
+    mime = video.mime;
+    ext = video.ext;
+  } else {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (bytes.length > MAX_UPLOAD) return err(413, 'too_large', 'upload is over 1.5 MB');
+    if (!isWebp(bytes)) return err(422, 'invalid', 'file is not a WebP image or an MP4/WebM video');
+    body = bytes.buffer as ArrayBuffer;
+    mime = 'image/webp';
+    ext = 'webp';
+  }
+  const size = file.size;
 
   const tmp = `pending/${crypto.randomUUID()}`;
   const post = await db.prepare('SELECT id FROM posts WHERE slug=?').bind(slug).first<{ id: number }>();
   const ins = await db
     .prepare(`INSERT INTO assets (r2_key,mime,bytes,width,height,alt,post_id,created_at) VALUES (?,?,?,?,?,?,?,?)`)
-    .bind(tmp, 'image/webp', bytes.length, width, height, alt, post?.id ?? null, now)
+    .bind(tmp, mime, size, width, height, alt, post?.id ?? null, now)
     .run();
   const id = ins.meta?.last_row_id as number;
-  const key = `posts/${slug}/${id}.webp`;
+  const key = `posts/${slug}/${id}.${ext}`;
   try {
-    await bucket.put(key, bytes.buffer as ArrayBuffer, { httpMetadata: { contentType: 'image/webp' } });
+    await bucket.put(key, body as ArrayBuffer, { httpMetadata: { contentType: mime } });
   } catch {
     await db.prepare('DELETE FROM assets WHERE id=?').bind(id).run().catch(() => {});
     return err(503, 'r2_unavailable');
@@ -325,7 +342,7 @@ async function uploadAsset(req: Request, env: Env, db: D1Like, actor: string, no
   try {
     await db.batch([
       db.prepare('UPDATE assets SET r2_key=? WHERE id=?').bind(key, id),
-      db.prepare(`INSERT INTO revisions (entity,entity_id,version,action,snapshot,created_at) VALUES ('asset',?,1,'create',json_object('id',?,'r2_key',?,'bytes',?,'width',?,'height',?,'alt',?),?)`).bind(id, id, key, bytes.length, width, height, alt, now),
+      db.prepare(`INSERT INTO revisions (entity,entity_id,version,action,snapshot,created_at) VALUES ('asset',?,1,'create',json_object('id',?,'r2_key',?,'bytes',?,'width',?,'height',?,'alt',?),?)`).bind(id, id, key, size, width, height, alt, now),
       db.prepare(`INSERT INTO audit (action,entity,entity_id,summary,actor,at) VALUES ('upload','asset',?,?,?,?)`).bind(id, `upload ${key}`, actor, now),
       db.prepare(`UPDATE site_meta SET value=CAST(value AS INTEGER)+1 WHERE key='content_version'`),
     ]);
@@ -334,7 +351,7 @@ async function uploadAsset(req: Request, env: Env, db: D1Like, actor: string, no
     await db.prepare('DELETE FROM assets WHERE id=?').bind(id).run().catch(() => {});
     return err(500, 'server_error');
   }
-  return json(201, { id, r2_key: key, url: `/media/${key}`, width, height });
+  return json(201, { id, r2_key: key, url: `/media/${key}`, width, height, mime });
 }
 
 export { LIMITS };

@@ -251,6 +251,27 @@ Dashboard menu names below come from memory of the Cloudflare dashboard and may 
 
 `ADMIN_DEV` is a local-only switch that skips Access and works only for `localhost` and `127.0.0.1`. It must never be added to `wrangler.toml`; the local test servers pass it with `--binding ADMIN_DEV=1`.
 
+### Embeds in a post
+
+Put each embed on its own line. The toolbar has an **Embed** menu (YouTube, Video, X post, GitHub Gist, Blog link card, Blog excerpt); it asks for the link in a small dialog, checks it, and writes the line below at the cursor. You can also type them by hand:
+
+* YouTube: `::youtube[link]`. Any YouTube link form works (watch, `youtu.be`, Shorts, live). It is stored as a plain link and becomes a privacy-friendly (`youtube-nocookie`) player only when the reader clicks it.
+* Vimeo: `::video[https://vimeo.com/ID]` (also `vimeo.com/ID/HASH` or `player.vimeo.com/video/ID`). Loads only after a click.
+* Your own video: `::video[/media/posts/<slug>/<id>.mp4]{poster="/media/posts/<slug>/<id>.webp"}`. Use Embed, Video, then choose an MP4 or WebM file (at most 50 MB; anything larger belongs on YouTube or Vimeo). The editor reads the size from the file, uploads it with a progress percentage, grabs the first frame as the poster (WebP) and writes the line for you. If the browser cannot make a poster the video is inserted without one. Uploads need R2 and the post needs a title or slug (files are stored under it). The type is decided by the file's first bytes, not its name. Served with HTTP range support so seeking works. Apply `migrations/0004_video_assets.sql` to the database first (`npx wrangler d1 migrations apply portfolio-db --remote`): it widens the allowed file types of the `assets` table and keeps every existing cover, social image and avatar link.
+* X post: `::x[https://x.com/<user>/status/<id>]` (`twitter.com` links work too). The text is fetched through the admin server when you preview or save and stored as plain text with a link back to X; if X cannot be reached it falls back to a link card with a warning.
+* GitHub Gist: `::gist[link]` (`https://gist.github.com/<user>/<id>`). The code is fetched when you save and stored as a normal code block with a "View gist" link.
+* Link card to another blog or page: `::card[link]` or `::card[link]{title="T" desc="D"}`. Shows a preview card (title, description, site name) that links out.
+* Quoting an extract from another blog: a container with an end marker, so the quote can span several lines:
+
+```
+:::quote[https://other.blog/post]{title="Post title" author="Author" site="Blog name"}
+The quoted text, paragraphs and inline formatting only.
+:::
+```
+  `title`, `author` and `site` are optional. Select the text in the editor before choosing Embed, Blog excerpt and it becomes the quote body. A normal `> quote` or a callout also works for ordinary quoting.
+
+A one-line `::quote[...]` is not accepted (no end marker), Anything the editor does not recognise stays as plain text with a warning in the preview.
+
 ### Blog data (phase 2.2): migrations, reindex, endpoints
 
 Two additive migrations ship with the blog rework: `migrations/0002_blog.sql` (post columns for derived text, table of contents, series, OG image and soft delete, plus the `authors` and `post_authors` tables) and `migrations/0003_search.sql` (the `posts_fts` full-text index and its sync triggers). Both are purely additive, so the previously deployed code keeps working against a migrated database. Order: apply them to the live database with `npx wrangler d1 migrations apply portfolio-db --remote`, then deploy the matching code, then run the reindex below (the endpoint only exists once the new code is live). Posts edited by the old code in between keep an empty search text until the reindex runs.

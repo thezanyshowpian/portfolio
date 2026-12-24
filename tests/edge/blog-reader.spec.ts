@@ -118,12 +118,13 @@ for (const theme of ['dark', 'light'] as const) {
     await page.addInitScript((t) => localStorage.setItem('theme', t), theme);
     for (const path of [`/blog/${slug}`, `/blog?tag=${tag}`, `/blog?q=axe`]) {
       await page.setViewportSize({ width: 1280, height: 800 });
-      await page.goto(`${base(P)}${path}`);
+      await page.goto(`${base(P)}${path}`, { waitUntil: 'load' });
+      await page.evaluate(() => document.fonts.ready);
       const res = await new AxeBuilder({ page }).analyze();
       const bad = res.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
       expect(bad.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`), `${path} ${theme}`).toEqual([]);
       await page.setViewportSize({ width: 320, height: 700 });
-      await page.reload();
+      await page.reload({ waitUntil: 'load' });
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${path} 320`).toBe(true);
     }
   });

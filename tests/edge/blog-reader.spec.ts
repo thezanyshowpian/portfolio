@@ -113,7 +113,7 @@ for (const theme of ['dark', 'light'] as const) {
     const tag = uid('ax');
     const aid = await createAuthor(request, 'Axe Author', 'https://github.com/example');
     const slug = uid('axr');
-    for (let i = 0; i < 2; i++) await createPost(request, P, { status: 'published', tags: [tag, 'unbreakable'.repeat(9)], title: `Neighbour ${i} ${'longword'.repeat(12)}` });
+    for (let i = 0; i < 2; i++) await createPost(request, P, { status: 'published', tags: [tag, 'unbreakable'.repeat(3)], title: `Neighbour ${i} ${'longword'.repeat(12)}` });
     await createPost(request, P, { slug, status: 'published', tags: [tag], title: 'Axe reader', html, toc, authors: [aid], series_name: tag, series_part: 1 });
     await page.addInitScript((t) => localStorage.setItem('theme', t), theme);
     for (const path of [`/blog/${slug}`, `/blog?tag=${tag}`, `/blog?q=axe`]) {

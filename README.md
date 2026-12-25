@@ -70,7 +70,7 @@ This calls Workers AI on your real account even locally and uses (bills) neurons
 | --- | --- |
 | `PREDICT_ENABLED` | Kill switch. `"1"` is on; anything else returns 503 and the hero falls back to scripted. |
 | `DAILY_CAP` | Model calls per UTC day (1100). |
-| `UPSTREAM_TIMEOUT_MS` | Timeout for the model call (4000). |
+| `UPSTREAM_TIMEOUT_MS` | Timeout for the model call (7000). |
 | `ALLOWED_ORIGINS` | Extra allowed origins. Same-origin is always allowed. |
 | `ACCESS_TEAM_DOMAIN` | Cloudflare Access team name (the part before `.cloudflareaccess.com`). Empty makes the admin API answer 403. |
 | `ACCESS_AUD` | Application Audience tag of the Access application covering `/admin*` and `/api/admin*`. |

@@ -15,7 +15,7 @@ PREDICT_ENABLED = "1"
 # Maximum model calls per UTC day (per data centre, approximate).
 DAILY_CAP = "1100"
 # Timeout for the Workers AI call, in milliseconds.
-UPSTREAM_TIMEOUT_MS = "4000"
+UPSTREAM_TIMEOUT_MS = "7000"
 # Extra allowed origins, comma separated. Same-origin requests are always allowed.
 ALLOWED_ORIGINS = ""
 # Cloudflare Access team domain, e.g. "myteam" (the part before .cloudflareaccess.com). Empty = admin API answers 403 admin_disabled.

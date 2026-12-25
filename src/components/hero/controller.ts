@@ -39,12 +39,13 @@ async function main(): Promise<void> {
 
   let G: Handle = dg.adopt(svg, []);
   let head = 0, runId = 0, hovered = -1, lastTouch = 0;
-  let base: string[] = [], toks: string[] = [], bt: string[] = [];
+  let base: string[] = [], toks: string[] = [], bt: string[] = [], typed = '';
+  const ROWS = 8; // the diagram shows the last 8 tokens; the sentence below it can be longer
 
   // sentence (D3: DOM nodes only)
   const renderSent = () => {
     const gen = toks.slice(base.length);
-    const nodes: (Node | string)[] = [base.join(' ')];
+    const nodes: (Node | string)[] = [typed];
     if (gen.length) {
       const g = document.createElement('span');
       g.className = 'gen';
@@ -56,6 +57,8 @@ async function main(): Promise<void> {
     nodes.push(caret);
     sent.replaceChildren(...nodes);
   };
+
+  const said = () => [typed, ...toks.slice(base.length)].join(' ');
 
   // freeze (6.4)
   const focus = (i: number) => {
@@ -154,10 +157,11 @@ async function main(): Promise<void> {
     try { dB = getPredictor().tokenize(inp.defaultValue).map(t => t.token).slice(-8); } catch { /* none */ }
     try { base = getPredictor().tokenize(text).map(t => t.token).slice(-8); } catch { base = []; }
     if (!base.length) base = [...DEFAULT_TOKENS];
+    typed = text.trim().replace(/\s+/g, ' ') || base.join(' ');
     toks = [...base];
     renderSent();
-    N = gen && dB.length === base.length && dB.every((t, i) => t === base[i]) ? runMax(base, gen) : maxN(base);
-    svg.setAttribute('viewBox', C ? C.VB : `0 0 1240 ${svgHeight(N)}`);
+    N = cp.armed() ? Infinity : gen && dB.length === base.length && dB.every((t, i) => t === base[i]) ? runMax(base, gen) : maxN(base);
+    svg.setAttribute('viewBox', C ? C.VB : `0 0 1240 ${svgHeight(Math.min(N, ROWS))}`);
   };
 
   // reduced motion (6.9, D1): one completed frame, no loop
@@ -168,7 +172,7 @@ async function main(): Promise<void> {
     svg.classList.remove('assemble');
     G = dg.build(svg, base, lay);
     bt = [...base];
-    const { c: c0 } = await predictWithFallback(bt);
+    const { c: c0 } = await predictWithFallback(bt, cp.armed() ? 9000 : 1500);
     if (id !== runId) return;
     const c = C ? C.fitC(G, c0) : c0;
     dg.setAria(svg, bt, c);
@@ -177,9 +181,9 @@ async function main(): Promise<void> {
     dg.showLogits(G, c);
     dg.growBars(G, c);
     dg.pickTop(G);
-    toks = [...base, c[0][0]];
+    toks = [...base, ...(cp.armed() ? cp.planned(base) : [c[0][0]])];
     renderSent();
-    if (user) hlive.textContent = 'Model continues: ' + toks.join(' ');
+    if (user) hlive.textContent = 'Model continues: ' + said();
   };
 
   const buildIn = async () => {
@@ -204,27 +208,28 @@ async function main(): Promise<void> {
     let announced = false;
     while (alive()) {
       if (toks.length >= N) {
-        if (!await W(1200)) return;
+        if (!await W(cp.armed() ? 3000 : 1200)) return;
         toks = [...base];
         renderSent();
       }
+      const win = toks.slice(-ROWS);
       const bi = fp && !ssr;
       if (fp && ssr) {
-        G = dg.adopt(svg, toks);
+        G = dg.adopt(svg, win);
       } else if (bi) {
         dg.glow(G, []);
         svg.style.opacity = '0';
         if (!await W(450)) return;
-        G = dg.build(svg, toks, lay);
+        G = dg.build(svg, win, lay);
         svg.classList.add('assemble');
       } else {
         dg.glow(G, []);
         if (!await W(600)) return;
-        G = dg.build(svg, toks, lay);
+        G = dg.build(svg, win, lay);
       }
-      bt = [...toks];
+      bt = win;
       const passBt = bt;
-      const h = startPrediction(passBt);
+      const h = startPrediction([...toks]);
       dg.setAria(svg, passBt, candidates(passBt)); // interim label; hook answer overrides
       void h.early.then(({ c }) => { if (alive()) dg.setAria(svg, passBt, c); });
       setHead(head, false);
@@ -270,13 +275,12 @@ async function main(): Promise<void> {
       if (!await W(1700)) return;
       dg.pickTop(G);
       if (!await W(1100)) return;
-      toks = [...toks, c[0][0]];
-      if (user && toks.length - base.length >= 2 && cp.endsAfter(toks)) N = toks.length; // natural sentence end
-      if (toks.length > 8) toks = toks.slice(-8);
+      toks = [...toks, (cp.armed() && cp.planned(toks)[0]) || c[0][0]];
+      if (cp.armed() && !cp.planned(toks).length) N = toks.length; // the sentence is complete
       renderSent();
       if (user && !announced && toks.length >= N) {
         announced = true;
-        hlive.textContent = 'Model continues: ' + toks.join(' ');
+        hlive.textContent = 'Model continues: ' + said();
       }
       fp = false;
       ssr = false;
@@ -312,6 +316,7 @@ async function main(): Promise<void> {
   const start = () => {
     if (runId > 0) return;
     install();
+    cp.arm(inp.value); // a restored custom tagline gets a full sentence too
     go(false, true);
   };
   const idle = () => (typeof requestIdleCallback === 'function' ? requestIdleCallback(start) : setTimeout(start, 200));

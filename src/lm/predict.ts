@@ -19,7 +19,7 @@ const WORD_RE = /^[A-Za-z0-9]{1,9}$/;
 const TAIL = ['and', 'with', 'for', 'to', 'in', 'of', 'the', 'on', 'by', 'at'];
 const T = [0.15, 0.10, 0.08, 0.06, 0.05, 0.04, 0.03, 0.02, 0.01];
 const DAY = 86400000;
-export const PREDICT_CACHE_VERSION = 'v4';
+export const PREDICT_CACHE_VERSION = 'v5';
 const NAME_TOKENS = new Set<string>(words(NAME));
 
 export type HandlerCtx = PredictCtx & {
@@ -34,49 +34,53 @@ let iso = { day: '', n: 0 };
 export function __resetForTests(): void { latchUntil = 0; iso = { day: '', n: 0 }; }
 
 // ---- prompt ----
-const SYSTEM =
-  `You predict the next word of a one-line portfolio tagline written by ${NAME}. ` +
-  'Reply only with JSON {"words":[...],"end":true|false} holding exactly 10 different LOWERCASE single words, most likely first. ' +
-  'Each word must grammatically continue the tagline right after its last word, so that the tagline plus the word reads as natural English. ' +
-  'Prefer words that fit the notes; common English words are fine. ' +
-  'No punctuation, phrases, names, dates, numbers, places, emails or acronyms. ' +
-  'Taglines are short: aim to finish within about 2 to 4 added words. ' +
-  'Set "end" to true only if the tagline plus your FIRST word is already a complete, natural-sounding sentence that could end there; ' +
-  'once several words have been added, prefer a first word that completes it and set "end" true.';
+// First step: the model plans a whole short ending, so the sentence always finishes. Later steps only need alternatives.
+const RULES = 'Everything is lowercase, plain common English that fits the notes, every word at most 9 letters. No punctuation, names, dates, numbers, places, emails or acronyms.';
+const WORDS_RULE = '"words" holds exactly 10 different single words that could come right after the tagline so far, most likely first; each must grammatically continue it. ';
+const SYSTEM_PLAN =
+  `You finish one-line portfolio taglines written by ${NAME}. Reply only with JSON {"endings":[a,b,c],"words":[...]}. ` +
+  '"endings" holds 3 different endings, best first. An ending is the 2 to 5 words that come right after the tagline so far, so that the tagline plus the ending is ONE short, complete, natural sentence that could be followed by a full stop. ' +
+  'Do not repeat the tagline in the ending. Never stop on a word that needs more after it (and, that, with, to, for, the). ' +
+  WORDS_RULE + RULES;
+const SYSTEM_WORDS =
+  `You predict the next word of a one-line portfolio tagline written by ${NAME}. Reply only with JSON {"words":[...]}. ` + WORDS_RULE + RULES;
 
-export const FEWSHOT: readonly { role: 'user' | 'assistant'; content: string }[] = [
-  { role: 'user', content: 'Tagline so far: A coder who' },
-  { role: 'assistant', content: '{"words":["builds","trains","designs","ships","solves","learns","writes","predicts","tests","makes"],"end":false}' },
-  { role: 'user', content: 'Tagline so far: Weekends spent' },
-  { role: 'assistant', content: '{"words":["building","coding","reading","debugging","learning","testing","writing","tinkering","exploring","sketching"],"end":true}' },
-  { role: 'user', content: 'Tagline so far: A coder who builds' },
-  { role: 'assistant', content: '{"words":["software","systems","tools","models","products","engines","apps","games","compilers","robots"],"end":true}' },
-  { role: 'user', content: 'Tagline so far: I turn data into' },
-  { role: 'assistant', content: '{"words":["insights","models","decisions","products","signals","stories","systems","tools","answers","code"],"end":true}' },
+type Msg = { role: 'user' | 'assistant'; content: string };
+const SHOTS: readonly [string, string[], string[]][] = [
+  ['A coder who', ['builds tools people love', 'turns ideas into software', 'learns by making things'],
+    ['builds', 'trains', 'designs', 'ships', 'solves', 'learns', 'writes', 'predicts', 'tests', 'makes']],
+  ['I enjoy maths', ['and the models behind it', 'because it explains everything', 'more than most people'],
+    ['and', 'because', 'more', 'with', 'for', 'that', 'as', 'when', 'daily', 'in']],
+  ['Weekends spent', ['building small models', 'reading papers and coding', 'fixing things i broke'],
+    ['building', 'coding', 'reading', 'debugging', 'learning', 'testing', 'writing', 'fixing', 'exploring', 'sketching']],
 ];
+export const fewshot = (plan: boolean): Msg[] => SHOTS.flatMap(([u, endings, ws]): Msg[] => [
+  { role: 'user', content: 'Tagline so far: ' + u },
+  { role: 'assistant', content: JSON.stringify(plan ? { endings, words: ws } : { words: ws }) },
+]);
 
 export function buildPrompt(sanitised: string, picked: string[], chunks: Chunk[]): { system: string; user: string } {
   const notes = chunks.map((c) => '- ' + c.text.replace(/\s+/g, ' ').trim()).join('\n');
   const so = picked.length ? sanitised + ' ' + picked.join(' ') : sanitised;
-  const nudge = picked.length >= 1 ? '\n(The tagline is getting long: if your first word can finish it, set "end" true.)' : '';
-  return { system: SYSTEM, user: `Notes:\n${notes}\n\nTagline so far: ${so}${nudge}` };
+  return { system: picked.length ? SYSTEM_WORDS : SYSTEM_PLAN, user: `Notes:\n${notes}\n\nTagline so far: ${so}` };
 }
 
-function aiInput(system: string, user: string): Record<string, unknown> {
+function aiInput(system: string, user: string, plan: boolean): Record<string, unknown> {
+  const list = (n: number) => ({ type: 'array', minItems: n, maxItems: n, items: { type: 'string' } });
   return {
-    messages: [{ role: 'system', content: system }, ...FEWSHOT, { role: 'user', content: user }],
+    messages: [{ role: 'system', content: system }, ...fewshot(plan), { role: 'user', content: user }],
     response_format: {
       type: 'json_schema',
       json_schema: {
         name: 'next_words', strict: true,
         schema: {
-          type: 'object', additionalProperties: false, required: ['words', 'end'],
-          properties: { words: { type: 'array', minItems: 10, maxItems: 10, items: { type: 'string' } }, end: { type: 'boolean' } },
+          type: 'object', additionalProperties: false, required: plan ? ['endings', 'words'] : ['words'],
+          properties: plan ? { endings: list(3), words: list(10) } : { words: list(10) },
         },
       },
     },
     chat_template_kwargs: { enable_thinking: false },
-    max_completion_tokens: 96,
+    max_completion_tokens: plan ? 180 : 96,
     temperature: 0,
   };
 }
@@ -109,22 +113,28 @@ function fromString(s: string): string[] | null {
 
 function salvage(s: string): string[] {
   const out: string[] = [];
-  for (const m of s.matchAll(/"((?:[^"\\]|\\.)*)"/g)) if (m[1] !== 'words') out.push(m[1]);
+  for (const m of s.matchAll(/"((?:[^"\\]|\\.)*)"/g)) if (m[1] !== 'words' && m[1] !== 'endings') out.push(m[1]);
   return out;
 }
 
 export type ParseMode = 'ok' | 'salvage' | 'fail';
 
-/** Reads the model's "end" flag; never throws, false when missing. */
-export function parseEnd(result: unknown): boolean {
+/** Reads the model's proposed endings; never throws, [] when missing. */
+export function parseEndings(result: unknown): string[] {
   try {
     const r = result as { choices?: { message?: { content?: unknown } }[]; response?: unknown } | null;
     for (const c of [r?.choices?.[0]?.message?.content, r?.response, result]) {
-      if (c && typeof c === 'object' && typeof (c as { end?: unknown }).end === 'boolean') return (c as { end: boolean }).end;
-      if (typeof c === 'string') { const m = /"end"\s*:\s*(true|false)/.exec(c); if (m) return m[1] === 'true'; }
+      let o: unknown = c;
+      if (typeof c === 'string') {
+        const m = /"endings"\s*:\s*(\[[^\]]*\])/.exec(c);
+        if (!m) continue;
+        o = { endings: JSON.parse(m[1]) };
+      }
+      const e = (o as { endings?: unknown } | null)?.endings;
+      if (Array.isArray(e)) return e.filter((x): x is string => typeof x === 'string');
     }
   } catch { /* none */ }
-  return false;
+  return [];
 }
 
 /** Never throws. */
@@ -186,6 +196,22 @@ export function filterWords(raw: string[], ctx: WordCtx, rejected?: string[]): s
     if (out.length === PREDICT_N) break;
   }
   return out;
+}
+
+/** Words a sentence cannot stop on. */
+const DANGLING = new Set(('a an and are am as at because but by for from i if in into is its my of on or our than that the their to via ' +
+  'was were when which while who whose with your every each very').split(' '));
+export const PLAN_MAX = 6;
+
+/** First ending whose every word passes the word guard and that does not stop mid-phrase; null when none does. */
+export function pickEnding(endings: string[], ctx: WordCtx): string[] | null {
+  for (const e of endings) {
+    const ws = e.trim().replace(/[.!?]+$/, '').toLowerCase().split(/\s+/).filter(Boolean);
+    if (!ws.length || ws.length > PLAN_MAX || DANGLING.has(ws[ws.length - 1])) continue;
+    const picked = [...ctx.picked];
+    if (ws.every((w) => { const ok = WORD_RE.test(w) && filterWords([w], { ...ctx, picked })[0] === w; picked.push(w); return ok; })) return ws;
+  }
+  return null;
 }
 
 const SUBJ = new Set(['i', 'we', 'you', 'they', 'to', 'can', 'will', 'could', 'would', 'should', 'must', 'may', 'might', 'and']);
@@ -381,11 +407,11 @@ export async function handlePredict(req: Request, env: PredictEnv, ctx?: Handler
   // 8. model call
   const { system, user } = buildPrompt(s.text, picked, chunks);
   const tmN = Number(env.UPSTREAM_TIMEOUT_MS);
-  const timeoutMs = Number.isFinite(tmN) && env.UPSTREAM_TIMEOUT_MS ? tmN : 4000;
+  const timeoutMs = Number.isFinite(tmN) && env.UPSTREAM_TIMEOUT_MS ? tmN : 7000;
   let result: unknown;
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const run = Promise.resolve().then(() => (env.AI as NonNullable<PredictEnv['AI']>).run(PREDICT_MODEL, aiInput(system, user)));
+    const run = Promise.resolve().then(() => (env.AI as NonNullable<PredictEnv['AI']>).run(PREDICT_MODEL, aiInput(system, user, picked.length === 0)));
     run.catch(() => {}); // a late rejection after the race is settled must not be unhandled
     const timeout = new Promise<never>((_, rej) => { timer = setTimeout(() => rej(new Error('__timeout__')), timeoutMs); });
     result = await Promise.race([run, timeout]);
@@ -411,10 +437,10 @@ export async function handlePredict(req: Request, env: PredictEnv, ctx?: Handler
 
   // 9. parse, filter, refill, distribute
   const parsed = parseWordsInfo(result);
-  const endFlag = parseEnd(result);
+  const plan = picked.length ? null : pickEnding(parseEndings(result), wctx);
   const rejected: string[] = [];
-  const model = filterWords(parsed.words, wctx, rejected);
-  note = `parse=${parsed.mode} raw=${parsed.words.length} kept=${model.length}`;
+  const model = filterWords(plan ? [plan[0], ...parsed.words] : parsed.words, wctx, rejected);
+  note = `parse=${parsed.mode} raw=${parsed.words.length} kept=${model.length}${picked.length ? '' : ` plan=${plan?.length ?? 0}`}`;
   if ((env as { PREDICT_DEBUG?: string }).PREDICT_DEBUG === '1') {
     log(`predict debug raw=[${parsed.words.slice(0, 20).join(',')}] kept=[${model.join(',')}] rejected=[${rejected.join(',')}]`);
   }
@@ -424,9 +450,7 @@ export async function handlePredict(req: Request, env: PredictEnv, ctx?: Handler
   const ps = distribution(toks.length, hash(s.text + '\u0000' + picked.join(' ')));
   const candidates: PredictCand[] = toks.map((token, i) => ({ token, id: hash(token) % 50257, p: ps[i] }));
   const other = r4(1 - ps.reduce((a, c) => a + c, 0));
-  // end only trusts the model when its own first word survived as the top candidate
-  const end = endFlag && parsed.words.length > 0 && toks[0] === parsed.words[0].trim().toLowerCase();
-  const ok: PredictOk = { v: 1, ok: true, candidates, other, source, model: PREDICT_MODEL, ...(end ? { end: true } : {}) };
+  const ok: PredictOk = { v: 1, ok: true, candidates, other, source, model: PREDICT_MODEL, ...(plan ? { plan } : {}) };
   const json = JSON.stringify(ok);
   if (cache) {
     defer(cache.put(respKey, new Response(json, { headers: { 'Cache-Control': 'max-age=86400', 'Content-Type': 'application/json' } })));

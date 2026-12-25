@@ -1,6 +1,6 @@
 // node src/lm/predict.check.ts : mocked AI binding + mocked cache. Exit 0 on pass.
 import { readFileSync } from 'node:fs';
-import { __resetForTests, buildPrompt, distribution, fallbackWords, filterWords, handlePredict, parseWords, FEWSHOT, PREDICT_CACHE_VERSION } from './predict.ts';
+import { __resetForTests, buildPrompt, distribution, fallbackWords, filterWords, handlePredict, parseEndings, parseWords, pickEnding, fewshot, PREDICT_CACHE_VERSION } from './predict.ts';
 import { CONT, FALLBACK_EXCLUDE, LINKERS, NOUNS_PL, NOUNS_ROLE, VERBS_BASE, VERBS_S } from './vocab.ts';
 import { retrieve } from './bm25.ts';
 import { config, words } from './text.ts';
@@ -73,12 +73,12 @@ const TAG = 'I build things that';
   eq(inp.response_format.type, 'json_schema', 'rf type');
   eq(inp.response_format.json_schema.name, 'next_words', 'schema name');
   eq(inp.response_format.json_schema.strict, true, 'strict');
-  eq(inp.response_format.json_schema.schema.required, ['words', 'end'], 'schema required');
+  eq(inp.response_format.json_schema.schema.required, ['endings', 'words'], 'schema required');
   eq(inp.response_format.json_schema.schema.properties.words.minItems, 10, 'minItems');
   eq(inp.chat_template_kwargs, { enable_thinking: false }, 'thinking off');
-  eq(inp.max_completion_tokens, 96, 'max tokens');
+  eq(inp.max_completion_tokens, 180, 'max tokens');
   eq(inp.temperature, 0, 'temp');
-  eq(inp.messages.map((m: J) => m.role), ['system', 'user', 'assistant', 'user', 'assistant', 'user', 'assistant', 'user', 'assistant', 'user'], 'roles (system + 4 few-shot pairs + real turn)');
+  eq(inp.messages.map((m: J) => m.role), ['system', 'user', 'assistant', 'user', 'assistant', 'user', 'assistant', 'user'], 'roles (system + 3 few-shot pairs + real turn)');
   const lastMsg = inp.messages[inp.messages.length - 1];
   ok(lastMsg.content.startsWith('Notes:\n- ') && lastMsg.content.endsWith('Tagline so far: ' + TAG), 'user prompt shape');
   ok(!('max_tokens' in inp), 'no max_tokens');
@@ -110,6 +110,8 @@ const TAG = 'I build things that';
   const r2 = await call(req({ v: 1, tagline: TAG, picked: [pick] }), mkEnv(ai2));
   eq(r2.st, 200, 'picked ok');
   ok(ai2.calls[0].input.messages.at(-1).content.includes(`Tagline so far: ${TAG} ${pick}`), 'picked in prompt');
+  eq(ai2.calls[0].input.response_format.json_schema.schema.required, ['words'], 'later steps ask for words only');
+  ok(!('plan' in r2.j), 'no plan on later steps');
   ok(!r2.j.candidates.some((c: J) => c.token.toLowerCase() === pick.toLowerCase()), 'picked word not repeated');
 }
 
@@ -349,7 +351,7 @@ const TAG = 'I build things that';
   for (const t of tags) {
     const ch = chunksFor(t);
     const { system, user } = buildPrompt(t, t === worst.q ? picks : [], ch);
-    const n = system.length + user.length + FEWSHOT.reduce((a, m) => a + m.content.length, 0);
+    const n = system.length + user.length + fewshot(true).reduce((a, m) => a + m.content.length, 0);
     console.log(`prompt-size tagline=${JSON.stringify(t.slice(0, 20))} retrieval=${ch.reduce((a, c) => a + c.text.length, 0)} chars=${n} est_tokens=${Math.ceil(n / 3.5)}${t === worst.q ? ' (worst-case retrieval, 7 picks)' : ''}`);
   }
 }
@@ -365,10 +367,10 @@ const TAG = 'I build things that';
   let r = await call(req({ v: 1, tagline: TAG, picked: [cont[0]] }), env); eq(r.st, 200, 'CONT pick -> 200');
   r = await call(req({ v: 1, tagline: TAG, picked: ['zzzzungrounded'] }), env); eq(r.st, 400, 'ungrounded pick still 400');
 
-  eq(PREDICT_CACHE_VERSION, 'v4', 'cache version');
+  eq(PREDICT_CACHE_VERSION, 'v5', 'cache version');
   const cache = mkCache();
   await call(req({ v: 1, tagline: TAG, picked: [] }), mkEnv(mkAi(chat('{"words":[]}'))), { cache });
-  ok([...cache.store.keys()].some((k) => k.includes('/__predict/r/v4/')), 'cache key has /v4/');
+  ok([...cache.store.keys()].some((k) => k.includes('/__predict/r/v5/')), 'cache key has /v5/');
 
   // debug on vs off: identical bodies; debug line only when PREDICT_DEBUG=1
   const run = async (dbg: boolean) => {
@@ -435,14 +437,27 @@ const TAG = 'I build things that';
   eq(parseWords(chat('{"words":["alpha"')), ['alpha'], 'salvage one');
 }
 
+// ---- planned endings ----
+{
+  const T2 = 'I like course';
+  const cx = { W: Wfor(T2), tagline: T2, picked: [] as string[] };
+  eq(parseEndings({ response: { endings: ['a b', 5, 'c'] } }), ['a b', 'c'], 'endings object');
+  eq(parseEndings(chat('{"endings":["a b","c d"],"words":["x')), ['a b', 'c d'], 'endings survive a truncated reply');
+  eq(parseEndings(chat('nope')), [], 'endings missing');
+  eq(pickEnding(['work that builds theory'], cx), ['work', 'that', 'builds', 'theory'], 'good ending');
+  eq(pickEnding(['Work that builds theory.'], cx), ['work', 'that', 'builds', 'theory'], 'case and full stop');
+  eq(pickEnding(['work and', 'work that builds'], cx), ['work', 'that', 'builds'], 'never stops on a joining word');
+  eq(pickEnding(['zzzzungro things', 'course work', `work ${BAD}`, '', 'a b c d e f g h'], cx), null, 'ungrounded, repeated, banned, empty, too long');
+  const ai = mkAi(chat(JSON.stringify({ endings: ['zzzzungro stuff', 'work that builds theory', 'and code'], words: goodWords(T2, 10) })));
+  const { j } = await call(req({ v: 1, tagline: T2, picked: [] }), mkEnv(ai));
+  eq(j.plan, ['work', 'that', 'builds', 'theory'], 'plan in the response');
+  eq([j.candidates[0].token, j.candidates.length], ['work', 10], 'plan leads the candidates');
+  const picked: string[] = [];
+  for (const w of j.plan) { // every planned word is accepted back as a pick
+    picked.push(w);
+    eq((await call(req({ v: 1, tagline: T2, picked }), mkEnv(mkAi(chat('{"words":[]}'))))).st, 200, 'planned pick ' + w);
+  }
+}
+
 if (fails.length) { console.error('predict.check FAIL\n' + fails.join('\n')); process.exit(1); }
 console.log('predict.check OK');
-
-// ---- end-of-sentence flag ----
-{
-  const { parseEnd } = await import('./predict.ts');
-  ok(parseEnd({ response: { words: ['a'], end: true } }) === true, 'end obj true');
-  ok(parseEnd({ response: '{"words":["a"],"end":false}' }) === false, 'end str false');
-  ok(parseEnd({ response: '{"words":["a"]}' }) === false, 'end missing');
-  console.log('end-flag check ok');
-}

@@ -11,8 +11,8 @@ export type PredictErrorCode =
 
 export type PredictOk = {
   v: 1; ok: true; candidates: PredictCand[]; other: number; source: 'model' | 'mixed' | 'fallback'; model: string;
-  /** true when the tagline + the top candidate reads as a finished sentence (the hero stops there). */
-  end?: boolean;
+  /** First step only: the words that finish the tagline as one short sentence; plan[0] is the top candidate. */
+  plan?: string[];
 };
 export type PredictRefused = { v: 1; ok: false; refused: RefusalReason; candidates: [] };
 export type PredictError = { v: 1; ok: false; error: PredictErrorCode };

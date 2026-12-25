@@ -45,6 +45,16 @@ const MISC = w(`ai ml everything something nothing anything everyone someone peo
   engineering mathematics statistics computing coffee music chess football cricket books papers puzzles
   ideas fun curiosity learning growth progress details basics scratch production practice theory reality`);
 
+// plain words that short endings lean on
+const ENDING = w(`complex complexity level happens knowledge master night choice nature escape relax understand architect
+  deepens beautiful beauty heart mind smarter profit value power impact matters matter counts sense joy magic art
+  chaos order truth clarity future tomorrow today morning evening weekend time life hands scratch core edge edges
+  behind because until beyond under change changes moves move keep keeps still useful worth big next idea explain
+  answers people person friends users own thing kind dream dreams goal speed depth detail trust luck coffee tea
+  music sleep break breaks broken broke enjoy enjoys enjoying solving asking thinking tinkering training
+  handle handles power powers drive drives driving think thinks connect connects adapt adapts perform performs
+  curious hungry excited happy proud ready obsessed algorithm tasks task work works done right`);
+
 const LINK = w(`and with for who that in from by to at`);
 const PL_PICK = w(`models systems tools data code markets signals problems software compilers engines insights ideas products
   projects agents networks algorithms pipelines results skills tests`);
@@ -60,7 +70,7 @@ const uniq = (xs: string[]): string[] => [...new Set(xs.filter(okWord))];
 
 export const CONT: ReadonlySet<string> = new Set<string>([
   ...VERB_BASE, ...VERB_S, ...VERB_ING, ...VERB_ED, ...NOUN_SG, ...NOUN_PL, ...ADJ, ...ADV, ...MISC, ...LINK,
-  ...PL_PICK, ...ROLE_PICK, ...VB_PICK, ...VS_PICK,
+  ...PL_PICK, ...ROLE_PICK, ...VB_PICK, ...VS_PICK, ...ENDING,
 ].filter(okWord));
 
 const inCont = (xs: string[]): readonly string[] => uniq(xs).filter((x) => CONT.has(x));

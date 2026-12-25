@@ -11,7 +11,7 @@ function okBody() {
   const ps = [0.3, 0.14, 0.1, 0.08, 0.06, 0.05, 0.04, 0.03, 0.02, 0.01]; // strictly decreasing, sum 0.83
   const candidates = TOKENS.map((token, i) => ({ token, id: 1000 + i, p: ps[i] }));
   const other = Math.round((1 - ps.reduce((a, b) => a + b, 0)) * 1e4) / 1e4;
-  return { v: 1, ok: true, candidates, other, source: 'model', model: '@cf/google/gemma-4-26b-a4b-it' };
+  return { v: 1, ok: true, candidates, other, source: 'model', model: '@cf/google/gemma-4-26b-a4b-it', plan: [TOKENS[0], TOKENS[1]] };
 }
 
 type Seen = { method: string; body: any; raw: string | null };

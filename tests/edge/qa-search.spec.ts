@@ -35,7 +35,7 @@ test.describe('qa: search', () => {
   });
 
   test('ranking: title match outranks body match; last-term prefix works', async ({ request }) => {
-    const k = word();
+    const k = word() + 'zqx'; // no English suffix: the porter stemmer must not shorten the word below the prefix searched
     const body = await createPost(request, P, { status: 'published', title: 'Plain body hit', html: `<p>${k} ${k} ${k} appears only in the body</p>` });
     const title = await createPost(request, P, { status: 'published', title: `${k} in the title`, html: '<p>nothing here</p>' });
     const t = await textOf(request, `/blog?q=${k}`);

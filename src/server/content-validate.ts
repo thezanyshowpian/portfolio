@@ -24,23 +24,11 @@ function count(list: unknown[], name: string, min: number, max: number): void {
   if (list.length < min || list.length > max) bad(`${name}: ${min} to ${max} allowed, got ${list.length}`);
 }
 
-async function schemaFor(kind: Kind) {
-  // Loaded on the first write only, so that zod costs the other requests no start-up work.
-  const { profileSchema, projectSchema, skillsSchema } = await import('../lib/schemas.ts');
-  const z = await import('astro/zod');
-  switch (kind) {
-    case 'subtitle': return profileSchema.pick({ subtitle: true });
-    case 'about': return z.object({ about: profileSchema.shape.about, photo: profileSchema.shape.photo.omit({ src: true }) });
-    case 'handles': return profileSchema.pick({ handles: true });
-    case 'skills': return skillsSchema;
-    case 'order': return z.object({ slugs: z.array(z.string()) });
-    case 'project': return projectSchema.omit({ order: true });
-  }
-}
-
 /** Throws HttpError 422/413. Returns only known fields. */
 export async function checkContent(kind: Kind, body: { data?: unknown; markdown?: unknown; html?: unknown }): Promise<Checked> {
-  const r = (await schemaFor(kind)).safeParse(body.data);
+  // Loaded on the first write only, so that building the zod schemas costs no other request (every Function shares one bundle).
+  const { editableSchemas } = await import('../lib/schemas.ts');
+  const r = editableSchemas[kind].safeParse(body.data);
   if (!r.success) {
     const i = r.error.issues[0];
     return bad(`${i.path.join('.') || 'data'}: ${i.message}`);

@@ -7,7 +7,7 @@ import { HttpError } from './http.ts';
 import { normaliseText, splitPassages, type Passage } from './docs-passages.ts';
 import type { D1Like, D1Stmt } from './types.ts';
 
-/** Sized from scripts/lm/cpu-docs.ts so that a cold request stays inside the 10 ms CPU limit. */
+/** At these caps a cold reload added about 2 ms to a request in local Node (scripts/lm/cpu-docs.ts; not Cloudflare-metered). */
 export const DOC_LIMITS = {
   title: 120,
   /** Characters in one document. */
@@ -58,10 +58,11 @@ export async function enabledTotals(db: D1Like, except = 0): Promise<{ words: nu
   return r ?? { words: 0, chars: 0, passages: 0, docs: 0 };
 }
 
+type Size = { words: number; chars: number; count: number };
+
 /** Refuses (413) to enable more text than one request can afford to index. */
-async function assertFits(db: D1Like, id: number, passages: Passage[]): Promise<void> {
+async function assertFits(db: D1Like, id: number, add: Size): Promise<void> {
   const have = await enabledTotals(db, id);
-  const add = sum(passages);
   if (have.words + add.words > DOC_LIMITS.enabledWords || have.chars + add.chars > DOC_LIMITS.enabledChars || have.passages + add.count > DOC_LIMITS.enabledPassages) {
     throw new HttpError(413, 'corpus_full', `switched-on documents can hold ${DOC_LIMITS.enabledWords} words, ${DOC_LIMITS.enabledChars} characters and ${DOC_LIMITS.enabledPassages} passages together; with this one it would be ${have.words + add.words} words, ${have.chars + add.chars} characters, ${have.passages + add.count} passages`);
   }
@@ -120,7 +121,7 @@ export async function createDoc(db: D1Like, input: { title: unknown; text: unkno
   const enabled = input.enabled === false ? 0 : 1;
   const count = await db.prepare('SELECT COUNT(*) AS n FROM docs').first<{ n: number }>();
   if ((count?.n ?? 0) >= DOC_LIMITS.docs) throw new HttpError(413, 'corpus_full', `there can be at most ${DOC_LIMITS.docs} documents`);
-  if (enabled) await assertFits(db, 0, passages);
+  if (enabled) await assertFits(db, 0, sum(passages));
   const out = await db.batch([
     db.prepare('INSERT INTO docs (title,source,text,enabled,words,passages,version,created_at,updated_at) VALUES (?,?,?,?,?,?,1,?,?)').bind(title, source, text, enabled, sum(passages).words, passages.length, now, now),
     insertPassages(db, passages, NEWEST_D),
@@ -144,13 +145,17 @@ export async function updateDoc(db: D1Like, id: number, expected: number, patch:
   const text = textChanged ? fresh.text : cur.text;
   if (patch.enabled !== undefined && typeof patch.enabled !== 'boolean') throw new HttpError(422, 'invalid', 'enabled must be true or false');
   const enabled = patch.enabled === undefined ? cur.enabled : patch.enabled ? 1 : 0;
-  const passages = textChanged ? fresh.passages : splitPassages(cur.text);
-  if (enabled && (textChanged || !cur.enabled)) await assertFits(db, id, passages);
+  // unchanged text is not split again
+  const size = textChanged ? sum(fresh.passages) : { words: cur.words, count: cur.passages, chars: 0 };
+  if (enabled && (textChanged || !cur.enabled)) {
+    if (!textChanged) size.chars = (await db.prepare('SELECT COALESCE(SUM(length(text)),0) AS n FROM doc_passages WHERE doc_id=?').bind(id).first<{ n: number }>())?.n ?? 0;
+    await assertFits(db, id, size);
+  }
   const next = expected + 1;
   const stmts: D1Stmt[] = [
-    db.prepare('UPDATE docs SET title=?,text=?,enabled=?,words=?,passages=?,version=?,updated_at=? WHERE id=? AND version=?').bind(title, text, enabled, sum(passages).words, passages.length, next, now, id, expected),
+    db.prepare('UPDATE docs SET title=?,text=?,enabled=?,words=?,passages=?,version=?,updated_at=? WHERE id=? AND version=?').bind(title, text, enabled, size.words, size.count, next, now, id, expected),
     ...(textChanged
-      ? [db.prepare(`DELETE FROM doc_passages WHERE doc_id=? AND ${GUARD}`).bind(id, id, next), insertPassages(db, passages, 'd.id=? AND d.version=?', id, next)]
+      ? [db.prepare(`DELETE FROM doc_passages WHERE doc_id=? AND ${GUARD}`).bind(id, id, next), insertPassages(db, fresh.passages, 'd.id=? AND d.version=?', id, next)]
       : []),
     revision(db, action, now, 'id=? AND version=?', id, next),
     audit(db, action, title, actor, now, 'id=? AND version=?', id, next),

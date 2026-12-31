@@ -24,17 +24,24 @@ function split(block: string, level = 0): string[] {
   const parts = block.split(BREAKS[level]); // [unit, separator, unit, ...]
   const out: string[] = [];
   let cur = '';
+  let curWords = 0;
   for (let i = 0; i < parts.length; i += 2) {
     const unit = parts[i];
-    const next = cur ? cur + parts[i - 1] + unit : unit;
-    if (fits(next)) {
-      cur = next;
+    // every separator is white space, so word counts simply add up: each unit is tokenised once, not the growing passage
+    const n = words(unit).length;
+    const length = cur ? cur.length + parts[i - 1].length + unit.length : unit.length;
+    if (length <= MAX_PASSAGE_CHARS && curWords + n <= MAX_PASSAGE_WORDS) {
+      cur = cur ? cur + parts[i - 1] + unit : unit;
+      curWords += n;
       continue;
     }
     if (cur) out.push(cur);
     cur = '';
-    if (fits(unit)) cur = unit;
-    else out.push(...split(unit, level + 1));
+    curWords = 0;
+    if (unit.length <= MAX_PASSAGE_CHARS && n <= MAX_PASSAGE_WORDS) {
+      cur = unit;
+      curWords = n;
+    } else out.push(...split(unit, level + 1));
   }
   if (cur) out.push(cur);
   return out;

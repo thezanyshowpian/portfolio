@@ -104,10 +104,20 @@ export function mount(container: HTMLElement, ctx: TabContext): TabHandle {
   }
   const mayLeave = async () => !dirty() || ctx.confirm('The text in the editor is not saved. Discard it?', 'Discard', 'Unsaved document');
 
+  /** Snapshot of the editor, to tell after a request whether it is still safe to replace its contents. */
+  const editorStamp = () => {
+    const before = [picking, title.value, text.value] as const;
+    return () => picking === before[0] && title.value === before[1] && text.value === before[2];
+  };
+
   async function openDoc(id: number) {
     if (!(await mayLeave())) return;
+    const wanted = ++picking;
+    const unchanged = editorStamp();
     try {
-      edit(await ctx.api<Doc>('GET', `/docs/${id}`));
+      const doc = await ctx.api<Doc>('GET', `/docs/${id}`);
+      if (wanted !== picking || !unchanged()) return; // typed, or picked something else, meanwhile: keep that
+      edit(doc);
       heading.focus();
       ctx.say('');
     } catch (e) {
@@ -192,9 +202,10 @@ export function mount(container: HTMLElement, ctx: TabContext): TabHandle {
 
   async function restore(revisionId: number, docId: number) {
     const wasClean = !dirty();
+    const unchanged = editorStamp();
     try {
       const row = await ctx.api<Doc>('POST', `/docs/revisions/${revisionId}/restore`);
-      if (open?.id === docId && wasClean) edit(row);
+      if (open?.id === docId && wasClean && unchanged()) edit(row);
       history.replaceChildren();
       ctx.say(row.enabled ? `Restored "${row.title}".` : `Restored "${row.title}". It is switched off: tick "In predictions" to use it.`, 'ok');
     } catch (e) {

@@ -52,7 +52,8 @@ async function read(db: D1Like): Promise<Loaded> {
       const where = new Map(rows.map((r) => [`${r.doc_id}#${r.pos}`, { docId: r.doc_id, title: r.title, pos: r.pos }]));
       corpus = { version, index: buildSearchIndex(chunks), where };
     }
-    if (memo?.corpus) previous = memo.corpus;
+    // two requests may reload after one edit: the second must not push the older corpus out
+    if (memo?.corpus && memo.version !== version) previous = memo.corpus;
     memo = { version, corpus };
   }
   return memo.corpus ? { corpus: memo.corpus, source: 'documents' } : { corpus: null, source: 'empty' };

@@ -17,6 +17,7 @@
 #view-content .cnt-msg:empty { display: none; }
 #view-content .cnt-msg[data-kind='ok'] { color: var(--trace); }
 #view-content .cnt-msg[data-kind='err'] { color: var(--accent); }
+#view-content .cnt-msg[data-kind='warn'] { color: var(--text); border-left: 3px solid var(--accent); padding-left: .5rem; }
 #view-content .cnt-list { margin: 0 0 .6rem; padding: 0; }
 #view-content .cnt-list > div { padding: .5rem 0; border-bottom: 1px solid var(--line); }
 #view-content .cnt-rowh { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }

@@ -77,7 +77,14 @@ export async function mount(container: HTMLElement, ctx: TabContext): Promise<Ta
   // ---------- one section ----------
   function build(s: State): NonNullable<State['view']> {
     const { sec } = s;
-    const changed = () => { drawNav(s); bar.dataset.dirty = String(isDirty(s)); };
+    const UNSAVED = 'Not saved yet. The site still shows the last saved version.';
+    const changed = () => {
+      drawNav(s);
+      const dirty = isDirty(s);
+      bar.dataset.dirty = String(dirty);
+      if (dirty && !view.busy) (msg.textContent = UNSAVED, msg.dataset.kind = 'warn');
+      else if (!dirty && msg.textContent === UNSAVED) (msg.textContent = '', msg.dataset.kind = '');
+    };
     const form = formFor(sec, saved(s), changed, ctx);
     const el = h('section', { class: 'cnt-section', 'aria-labelledby': `content-h-${sec.id}` });
     const msg = h('p', { class: 'cnt-msg', 'aria-hidden': 'true' }); // the status line of the page announces it; this copy is next to the buttons
@@ -239,7 +246,7 @@ function formFor(sec: Section, v: Value, changed: () => void, ctx: TabContext): 
     }
     case 'handles': {
       const ls = list({
-        legend: 'Links', name: 'link', values: (v.data as HandlesData).handles, max: 5, blank: () => ({ label: '', display: '', href: '' }), changed,
+        legend: 'Links', name: 'link', values: (v.data as HandlesData).handles, max: 8, blank: () => ({ label: '', display: '', href: '' }), changed,
         item: (x) => {
           const label = text('Name', x.label, { max: 14 });
           const display = text('Text shown', x.display, { max: 80 });
@@ -247,7 +254,7 @@ function formFor(sec: Section, v: Value, changed: () => void, ctx: TabContext): 
           return { el: group(label, display, href), get: () => ({ label: label.get(), display: display.get(), href: href.get() }) };
         },
       });
-      return only(h('div', {}, ls.el, h('p', { class: 'hint' }, 'The page draws these links as a small network. The preview lists them as text.')), () => ({ handles: ls.get() }));
+      return only(h('div', {}, ls.el, h('p', { class: 'hint' }, 'Up to 8 links. The page draws them as a small network that adjusts to the number of links. The preview lists them as text.')), () => ({ handles: ls.get() }));
     }
     case 'skills': {
       const gs = list({

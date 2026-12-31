@@ -151,7 +151,7 @@ test.describe('edited', () => {
     expect(await a.getAttribute('target')).toBeNull();
   });
 
-  for (const n of [1, 5]) test(`the contact drawing shows ${n} edited link${n > 1 ? 's' : ''} without overlap or clipping`, async ({ page, request }) => {
+  for (const n of [1, 5, 8]) test(`the contact drawing shows ${n} edited link${n > 1 ? 's' : ''} without overlap or clipping`, async ({ page, request }) => {
     const handles = Array.from({ length: n }, (_, i) => ({ label: `Longest name ${i}`, display: `someone-with-a-long-name-${i}.example`, href: `https://a.example/${i}` }));
     expect((await put(request, 3, { data: { handles } })).status()).toBe(200);
     for (const width of [390, 1280]) {
@@ -169,6 +169,22 @@ test.describe('edited', () => {
         expect(x.r, `link ${i} at ${width}`).toBeLessThanOrEqual(width);
         boxes.slice(i + 1).forEach((y) => expect(x.r <= y.l || y.r <= x.l || x.b <= y.t + 1 || y.b <= x.t + 1, `link ${i} overlaps at ${width}`).toBe(true));
       });
+    }
+  });
+
+  for (const n of [3, 8]) test(`the contact animation replays and answers a click with ${n} links`, async ({ page, request }) => {
+    const handles = Array.from({ length: n }, (_, i) => ({ label: `Name ${i}`, display: `site-${i}.example`, href: `https://a.example/${i}` }));
+    expect((await put(request, 3, { data: { handles } })).status()).toBe(200);
+    await page.goto(`${base(P)}/`);
+    const b = page.locator('#cmlp [role=button]');
+    for (let round = 0; round < 2; round++) {
+      await page.locator('#cmlp').scrollIntoViewIfNeeded();
+      await expect(b).toHaveCount(n, { timeout: 15_000 });
+      await b.nth(n - 1).click();
+      await expect(page.locator('#outLink')).toHaveAttribute('href', `https://a.example/${n - 1}`, { timeout: 10_000 });
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await expect(b).toHaveCount(0);
+      await expect(page.locator('#cmlp circle')).toHaveCount(38);
     }
   });
 

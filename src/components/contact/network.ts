@@ -27,14 +27,19 @@ export function initNetwork(HANDLES: ContactHandle[]): void {
   }
 
   const N = HANDLES.length;
+  // Up to 5 links fit the standard drawing. More make it taller, so labels never touch and stay easy to tap.
+  const gap = N > 5 ? 44 : 52;
+  const H = Math.max(280, (N - 1) * gap + 72);
+  const MID = H / 2;
+  c.setAttribute('viewBox', `0 0 620 ${H}`);
   const FL = [N, 6, 6, 1];
   const FX = [130, 290, 430, 560];
   const fpos: Pos[][] = FL.map((n, l) =>
-    Array.from({ length: n }, (_, i): Pos => [FX[l], 140 + (i - (n - 1) / 2) * (l === 0 ? 52 : 40)]));
+    Array.from({ length: n }, (_, i): Pos => [FX[l], MID + (i - (n - 1) / 2) * (l === 0 ? gap : 40)]));
   const SL = [1, 12, 12, 12, 1];
   const SX = [70, 200, 330, 460, 580];
   const spos: Pos[][] = SL.map((n, l) =>
-    Array.from({ length: n }, (_, i): Pos => [SX[l], 140 + (i - (n - 1) / 2) * 19]));
+    Array.from({ length: n }, (_, i): Pos => [SX[l], MID + (i - (n - 1) / 2) * 19]));
 
   const edgeG = el('g', { 'aria-hidden': 'true' }, c);
   const nodeG = el('g', {}, c);
@@ -156,7 +161,7 @@ export function initNetwork(HANDLES: ContactHandle[]): void {
           if (k === 'Enter' || k === ' ') { ev.preventDefault(); fire(i); }
         });
       });
-      groups.push(el('text', { x: 560, y: 178, 'text-anchor': 'middle', class: 'cap', 'aria-hidden': 'true' }, c!, 'output'));
+      groups.push(el('text', { x: 560, y: MID + 38, 'text-anchor': 'middle', class: 'cap', 'aria-hidden': 'true' }, c!, 'output'));
       nodes = fin;
       ready = true;
       state = 'done';

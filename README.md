@@ -235,7 +235,7 @@ The Documents tab holds the text the hero's predictions draw on: upload .txt, .m
 
 ### Site content
 
-Edit the subtitle, About text, contact links, skills, project order and projects of the home page. The files in `src/content` stay the original; what you save goes on top of them and is live on the next page load. "Preview" shows a draft without saving. Every save is kept under History and can be restored. "Reset to original" goes back to the file. While a section is edited, later changes to its file do not show until you reset it. Not editable here: name, default tagline, resume, and adding or removing projects. If the database is unavailable, visitors get the original page. A new file under `functions/` must also be listed in `public/_routes.json`.
+Edit the subtitle, About text, contact links, skills, project order and projects of the home page. The files in `src/content` stay the original; what you save goes on top of them and is live on the next page load. "Preview" shows a draft without saving. Every save is kept under History and can be restored. "Reset to original" goes back to the file. While a section is edited, later changes to its file do not show until you reset it. Not editable here: name, default tagline, resume, and adding or removing projects. Up to 8 contact links; the contact drawing adjusts to their number. If the database is unavailable, visitors get the last edited page or, if that is not at hand, the original. A new file under `functions/` must also be listed in `public/_routes.json`.
 
 ### Dashboard
 

@@ -37,6 +37,7 @@ test('unsaved edits survive other sections and tabs, make leaving ask, and are g
   await openTab(page, P, 'subtitle');
   await sec(page).getByLabel('Subtitle').fill('Unsaved one');
   await expect(page.locator('#content-nav-subtitle')).toContainText('not saved');
+  await expect(sec(page).locator('.cnt-msg')).toContainText('Not saved yet');
   await openSection(page, 'about');
   await sec(page).getByRole('button', { name: 'Move paragraph 1 down' }).click();
   await expect(sec(page).getByRole('button', { name: 'Move paragraph 2 down' })).toBeFocused();

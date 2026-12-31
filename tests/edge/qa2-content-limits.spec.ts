@@ -64,7 +64,7 @@ test('every content size and count limit: one over is refused and stores nothing
     ['subtitle 201', 1, { data: { subtitle: 's'.repeat(201) } }, 422, 'invalid'],
     ['13 paragraphs', 2, { data: { ...about, about: many(13, 'p') } }, 422, 'invalid'],
     ['paragraph 3001', 2, { data: { ...about, about: ['p'.repeat(3001)] } }, 422, 'invalid'],
-    ['6 handles', 3, { data: { handles: many(6, handle) } }, 422, 'invalid'],
+    ['9 handles', 3, { data: { handles: many(9, handle) } }, 422, 'invalid'],
     ['13 skill groups', 4, { data: groups(13) }, 422, 'invalid'],
     ['31 skills', 4, { data: groups(1, 31) }, 422, 'invalid'],
     ['13 tags', PID, proj({ tags: many(13, 't') }), 422, 'invalid'],

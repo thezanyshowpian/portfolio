@@ -45,7 +45,7 @@ export async function checkContent(kind: Kind, body: { data?: unknown; markdown?
       line(o.data.photo.caption, 'photo caption', 120);
       break;
     case 'handles':
-      count(o.data.handles, 'contact links', 1, 5); // more do not fit the network drawing
+      count(o.data.handles, 'contact links', 1, 8); // the network drawing is made for at most 8
       o.data.handles.forEach((h, i) => {
         line(h.label, `label of link ${i + 1}`, 14);
         line(h.display, `text of link ${i + 1}`, 80);

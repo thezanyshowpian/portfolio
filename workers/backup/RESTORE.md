@@ -43,3 +43,5 @@ Notes:
 - Uploaded images and videos live in R2, not in D1: this backup holds their records, not the files.
 - The D1 free plan allows 100,000 row writes a day; a restore of N rows costs a few times N (indexes, search).
 - Visitor counters and their salts are deliberately not in backups.
+- The list of backup runs is not in backups either: after a restore, older `backups/` objects in R2 are neither
+  listed on the dashboard nor removed automatically. Delete them by hand once you no longer need them.

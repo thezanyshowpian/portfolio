@@ -1,7 +1,7 @@
 // Numbers for the admin Dashboard tab. Every section is read on its own, so that a missing table (another feature not
 // migrated yet) or a failed query blanks one card and not the page.
 import { LIVE } from './public.ts';
-import { OUTCOMES, VISITOR_DAILY_LIMIT, dayOf } from './usage.ts';
+import { OUTCOMES, RECORD_CEILING, VISITOR_DAILY_LIMIT, dayOf } from './usage.ts';
 import type { D1Like, Env } from './types.ts';
 
 export const AI_DAYS = 14;
@@ -17,7 +17,8 @@ export type Overview = {
   /** null = the documents feature has no table yet. */
   documents: { total: number; enabled: number } | null;
   storage: { media_bytes: number | null; media_files: number | null; db_bytes: number | null; backup_bytes: number | null };
-  ai: { today: number; cap: number; enabled: boolean; visitor_limit: number; days: { day: string; calls: number; answered: number }[] } | null;
+  /** count_ceiling: the daily counters stop there. */
+  ai: { today: number; count_ceiling: number; cap: number; enabled: boolean; visitor_limit: number; days: { day: string; calls: number; answered: number }[] } | null;
   audit: { id: number; action: string; entity: string; summary: string; actor: string; at: number }[] | null;
   backup: { r2: boolean; ready: boolean; last: RunSummary | null; last_ok: RunSummary | null; stale: boolean; runs: RunSummary[] };
 };
@@ -67,7 +68,7 @@ export async function overview(db: D1Like, env: Env, now: number): Promise<Overv
       return { day: new Date(day * 86_400_000).toISOString().slice(0, 10), calls: r?.calls ?? 0, answered: r?.answered ?? 0 };
     });
     const cap = Number(env.DAILY_CAP);
-    return { today: days[AI_DAYS - 1].calls, cap: env.DAILY_CAP && Number.isFinite(cap) ? cap : DEFAULT_CAP, enabled: env.PREDICT_ENABLED === '1', visitor_limit: VISITOR_DAILY_LIMIT, days };
+    return { today: days[AI_DAYS - 1].calls, count_ceiling: RECORD_CEILING, cap: env.DAILY_CAP && Number.isFinite(cap) ? cap : DEFAULT_CAP, enabled: env.PREDICT_ENABLED === '1', visitor_limit: VISITOR_DAILY_LIMIT, days };
   });
   const audit = attempt(async () => (await db.prepare('SELECT id,action,entity,summary,actor,at FROM audit ORDER BY id DESC LIMIT 10').all<NonNullable<Overview['audit']>[number]>()).results);
   const runs = attempt(async () => (await db.prepare(`SELECT ${RUN_COLS} FROM backup_runs WHERE status<>'pruned' ORDER BY id DESC LIMIT 20`).all<RunSummary>()).results);

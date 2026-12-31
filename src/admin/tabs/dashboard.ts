@@ -63,7 +63,7 @@ function aiCard(d: Overview) {
   return card(
     'ai',
     'AI calls',
-    note(`Today: ${a.today} of ${a.cap} (DAILY_CAP).${a.enabled ? '' : ' Predictions are switched off (PREDICT_ENABLED).'}`, 'dbig'),
+    note(`Today: ${a.today >= a.count_ceiling ? `${a.count_ceiling} or more (counting stops there)` : a.today} of ${a.cap} (DAILY_CAP).${a.enabled ? '' : ' Predictions are switched off (PREDICT_ENABLED).'}`, 'dbig'),
     note(`The daily cap is enforced per Cloudflare data centre; this count is for all of them. One visitor may cause ${a.visitor_limit} calls a day. Days are UTC.`),
     el('table', { class: 'dchart' }, el('caption', { class: 'dsr' }, 'AI calls in the last 14 days'), el('thead', {}, head), el('tbody', {}, ...rows)),
   );

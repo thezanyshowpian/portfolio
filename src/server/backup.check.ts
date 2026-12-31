@@ -53,6 +53,7 @@ function seed(db: ReturnType<typeof openTestDb>) {
 }
 
 export const DUMP_TABLES = ['assets', 'posts', 'revisions', 'audit', 'site_meta', 'authors', 'post_authors', 'docs', 'pairs', 'usage_daily', 'sqlite_sequence'];
+const hang = { bind: () => hang, first: () => new Promise(() => {}), all: () => new Promise(() => {}), run: () => new Promise(() => {}) };
 const dump = (db: ReturnType<typeof openTestDb>, t: string) =>
   db.raw.prepare(`SELECT * FROM ${t}${t === 'sqlite_sequence' ? " WHERE name<>'backup_runs'" : ''}`).all().map((r) => JSON.stringify(r)).sort();
 
@@ -122,6 +123,16 @@ console.log(`round trip: ${restored.rows} rows, ${run.parts} parts (largest ${bi
   assert.equal(restoreSql(text).rows, restored.rows + 1);
 }
 
+// ---- a large row copied again as a small one: the later copy wins ----
+{
+  const table = { name: 'posts', cols: ['id', 'title', 'html'], key: ['rowid'], pk: ['id'], notNull: [], fks: [] };
+  const body = [{ t: 'posts', big: [7], v: [7, 'old', null] }, { c: 2, s: 'long' }, { t: 'posts', v: [7, 'new', 'short'] }].map((l) => JSON.stringify(l) + '\n').join('');
+  const manifest = { v: 1, run: 'x', consistent: false, parts: 1, rows: 2, bytes: Buffer.byteLength(body), migrations: [], fts: [], sequences: [], tables: [table] };
+  const made = restoreSql(JSON.stringify(manifest) + '\n' + body);
+  assert.equal(made.rows, 1);
+  assert.equal(made.statements.filter((s) => s.startsWith('INSERT INTO "posts"')).length, 1);
+}
+
 // ---- lease, failure, retention, cron ----
 {
   const db = openTestDb();
@@ -157,5 +168,22 @@ console.log(`round trip: ${restored.rows} rows, ${run.parts} parts (largest ${bi
   assert.equal((await getRun(db, b.id))!.status, 'failed');
   assert.deepEqual(kept(), before);
   assert.equal(await prune(db, m.bucket, now), 0);
+
+  // A platform kill: the step is claimed and never finishes, not even in its catch.
+  const k = await startRun(db, 'manual', now + 100_000);
+  const dead: D1Like = { prepare: (sql) => (/^SELECT/.test(sql) && !sql.includes('FROM backup_runs') ? (hang as never) : db.prepare(sql)), batch: db.batch };
+  console.error = () => {};
+  let last;
+  for (let i = 1; i <= 6; i++) {
+    const at = now + 100_000 + i * 60_000;
+    const step = backupStep(dead, m.bucket, k.id, at);
+    if (i <= 5) await Promise.race([step, new Promise((ok) => setTimeout(ok, 10))]);
+    else last = await step;
+  }
+  console.error = error;
+  assert.equal(last?.done, true);
+  assert.equal(last?.run.status, 'failed');
+  assert.match(last!.run.error!, /platform limits/);
+  assert.deepEqual(kept(), before);
 }
 console.log('backup.check: ok');

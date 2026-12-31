@@ -41,8 +41,10 @@ export function parseBackup(text: string): { manifest: Manifest; rows: Map<strin
     flush();
     const rows = byKey.get(o.t!);
     if (!rows) throw new Error(`row for unknown table ${o.t}`);
-    // A large row that changed during the backup appears twice: the later copy wins.
-    rows.set(o.big ? JSON.stringify(o.big) : `#${n++}`, o.v!);
+    // A large row that changed during the backup appears twice (the second time maybe as a small one): by primary
+    // key, the later copy wins.
+    const t = manifest.tables.find((x) => x.name === o.t)!;
+    rows.set(t.pk.length ? JSON.stringify(t.pk.map((k) => o.v![t.cols.indexOf(k)])) : o.big ? JSON.stringify(o.big) : `#${n++}`, o.v!);
     if (o.big) big = o.v!;
   }
   flush();

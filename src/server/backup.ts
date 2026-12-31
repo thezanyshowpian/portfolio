@@ -26,6 +26,8 @@ const PAGE_ROWS = 200;
 const MAX_QUERIES = 30;
 const LEASE_MS = 30_000;
 const MAX_FAILURES = 5;
+/** Smallest step tried after repeated failures. */
+const MIN_STEP_BYTES = 32 * 1024;
 const MAX_RESTARTS = 2;
 /** A running backup older than this is given up and started again. */
 const STALE_MS = 48 * 3600_000;
@@ -241,17 +243,27 @@ export type StepResult = { run: Run; done: boolean; busy: boolean };
 
 /** Does one bounded piece of work on a running backup. `busy` = another caller holds it right now. */
 export async function backupStep(db: D1Like, bucket: R2Like, id: number, now: number, budget = STEP_BYTES): Promise<StepResult> {
-  const claim = await db.prepare("UPDATE backup_runs SET lease_until=? WHERE id=? AND status='running' AND lease_until<=?").bind(now + LEASE_MS, id, now).run();
+  // The attempt is counted when it is claimed and cleared when it succeeds: a step that the platform kills (CPU or
+  // subrequest limit) never reaches the catch below.
+  const claim = await db.prepare("UPDATE backup_runs SET lease_until=?, failures=failures+1 WHERE id=? AND status='running' AND lease_until<=?").bind(now + LEASE_MS, id, now).run();
   const run = await getRun(db, id);
   if (!run) throw new Error('no such backup run');
   if (!claim.meta?.changes) return { run, done: run.status !== 'running', busy: run.status === 'running' };
+  const giveUp = async (message: string) => {
+    await db.prepare("UPDATE backup_runs SET status='failed', error=?, lease_until=0, updated_at=? WHERE id=?").bind(message, now, id).run();
+    await deleteRun(bucket, run.name, run.parts + 1).catch(() => {});
+    console.error('backup failed', message);
+    return { run: (await getRun(db, id)) as Run, done: true, busy: false };
+  };
+  if (run.failures > MAX_FAILURES) return giveUp(run.error ?? 'every attempt was stopped by the platform limits');
   try {
     const s = JSON.parse(run.state) as State;
     let { parts, rows, bytes } = run;
     let status: Run['status'] = 'running';
     let consistent = 1;
     const out: Chunk = { lines: [], size: 0, rows: 0, queries: 0 };
-    await collect(db, s, out, budget);
+    // Smaller and smaller steps after failed attempts, in case the step itself was too big.
+    await collect(db, s, out, Math.max(Math.min(budget, MIN_STEP_BYTES), budget >> (run.failures - 1)));
     if (out.lines.length) {
       const body = new TextEncoder().encode(out.lines.join(''));
       await bucket.put(partKey(run.name, parts + 1), body.buffer as ArrayBuffer, { httpMetadata: { contentType: 'application/x-ndjson' } });
@@ -282,14 +294,10 @@ export async function backupStep(db: D1Like, bucket: R2Like, id: number, now: nu
     return { run: (await getRun(db, id)) as Run, done: status === 'ok', busy: false };
   } catch (e) {
     const message = (e instanceof Error ? e.message : String(e)).slice(0, 300);
-    const failed = run.failures + 1 >= MAX_FAILURES;
-    await db
-      .prepare('UPDATE backup_runs SET status=?, failures=failures+1, error=?, lease_until=0, updated_at=? WHERE id=?')
-      .bind(failed ? 'failed' : 'running', message, now, id)
-      .run();
-    if (failed) await deleteRun(bucket, run.name, run.parts + 1).catch(() => {});
+    if (run.failures >= MAX_FAILURES) return giveUp(message);
+    await db.prepare('UPDATE backup_runs SET error=?, lease_until=0, updated_at=? WHERE id=?').bind(message, now, id).run();
     console.error('backup step failed', message);
-    return { run: (await getRun(db, id)) as Run, done: failed, busy: false };
+    return { run: (await getRun(db, id)) as Run, done: false, busy: false };
   }
 }
 
@@ -311,7 +319,8 @@ export async function cronTick(db: D1Like, bucket: R2Like, now: number): Promise
       .bind(today)
       .first<{ ok: number | null; failed: number | null }>();
     if (r?.ok || (r?.failed ?? 0) >= 3) return null;
-    run = await startRun(db, 'cron', now);
+    // Finding the tables uses a good part of one invocation's budget: the first part is the next tick's work.
+    return { run: await startRun(db, 'cron', now), done: false, busy: false };
   }
   return backupStep(db, bucket, run.id, now);
 }

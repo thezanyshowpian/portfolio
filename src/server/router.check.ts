@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { handleAdmin } from './admin.ts';
 import { openTestDb } from './testdb.ts';
 
-const DB = openTestDb();
+const DB = openTestDb(5);
 const env = { DB, ADMIN_DEV: '1' };
 const O = 'http://localhost';
 const call = (method: string, p: string) =>

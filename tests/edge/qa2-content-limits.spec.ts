@@ -102,7 +102,6 @@ test('the case study refuses hostile HTML, on save and on preview', async ({ req
 });
 
 test('a case-study link cannot reach another site by spelling its slash as a character reference', async ({ request }) => {
-  test.fail(true, 'BUG (site content, low): panelHtmlProblem checks href/src before decoding entities other than &amp;, so "/&#47;host" passes and the browser reads it as //host');
   const stored: string[] = [];
   for (const u of ['/&#47;evil.example', '/&#x2F;evil.example', '/&#92;evil.example', '/&sol;evil.example']) {
     const r = await send(request, 'POST', '/content/preview', { id: PID, slug: SLUG, data: project, markdown: 'x', html: `<p><a href="${u}">x</a></p>` });

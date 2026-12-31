@@ -140,6 +140,14 @@ test('problems are told in plain words', async ({ page }) => {
   await expect(status(page)).toContainText('Could not reach the server');
 });
 
+test('the addresses the editor writes (query strings, accented and spaced paths) still save', async ({ page }) => {
+  await openTab(page, P, 'cvm-plus-plus');
+  await sec(page).getByLabel('Case study (Markdown)').fill('[q](https://a.example/x?a=1&b=2&c=%20) [e](/projects/caf\u00e9.pdf) [s](</projects/my report.pdf>) [r](https://a.example/r\u00e9sum\u00e9?q=a+b#s)');
+  await save(page);
+  const html = (await rows(page.request, P)).find((r) => r.id === projectId('cvm-plus-plus'))!.html!;
+  expect([...html.matchAll(/href="([^"]*)"/g)].map((m) => m[1])).toEqual(['https://a.example/x?a=1&amp;b=2&amp;c=%20', '/projects/caf%C3%A9.pdf', '/projects/my%20report.pdf', 'https://a.example/r%C3%A9sum%C3%A9?q=a+b#s']);
+});
+
 test('an uploaded image gets its size, goes into the case study and opens in the lightbox', async ({ page }) => {
   await openTab(page, P, 'cvm-plus-plus');
   await sec(page).getByRole('button', { name: 'Add image' }).click();

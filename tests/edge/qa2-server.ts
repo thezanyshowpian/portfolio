@@ -6,6 +6,7 @@ import net from 'node:net';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { SITE, makeProject } from '../../scripts/dev/make-wrangler-test.mjs';
+import { PORT_BASE, inspectorPort } from '../../scripts/dev/ports.mjs';
 
 const wrangler = path.join(SITE, 'node_modules', '.bin', 'wrangler');
 
@@ -15,11 +16,17 @@ const free = (port: number) =>
     s.once('error', () => ok(false));
     s.listen(port, '127.0.0.1', () => s.close(() => ok(true)));
   });
+/**
+ * Private servers listen on PORT_BASE+20000 .. +20009 (inspectors 5000 above), five ports per Playwright worker. Bases 10
+ * apart give ranges that do not overlap, nor any fixed port or inspector port of a base less than 5000 away.
+ */
+const FIRST = PORT_BASE + 20_000;
 async function freePort(): Promise<number> {
-  for (;;) {
-    const p = 21_000 + Math.floor(Math.random() * 8_000);
-    if ((await free(p)) && (await free(p + 5000))) return p;
+  const slice = FIRST + (Number(process.env.TEST_PARALLEL_INDEX ?? 0) % 2) * 5;
+  for (let p = slice; p < slice + 5; p++) {
+    if (inspectorPort(p) <= 65_535 && (await free(p)) && (await free(inspectorPort(p)))) return p;
   }
+  throw new Error(`no free private port in ${slice}..${slice + 4} (PORT_BASE ${PORT_BASE})`);
 }
 
 export type Server = { port: number; sql: (q: string) => void; stop: () => Promise<void> };
@@ -44,7 +51,7 @@ export async function startServer(o: { upTo?: number; noDb?: boolean } = {}): Pr
     if (m.status !== 0) throw new Error(`migrations failed\n${m.stdout}\n${m.stderr}`);
   }
   let log = '';
-  const args = ['pages', 'dev', '--port', String(port), '--ip', '127.0.0.1', '--inspector-port', String(port + 5000), '--persist-to', proj.persist, ...proj.bindings.flatMap((b: string) => ['--binding', b])];
+  const args = ['pages', 'dev', '--port', String(port), '--ip', '127.0.0.1', '--inspector-port', String(inspectorPort(port)), '--persist-to', proj.persist, ...proj.bindings.flatMap((b: string) => ['--binding', b])];
   const child: ChildProcess = spawn(wrangler, args, { cwd: proj.dir, env: proj.env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
   child.stdout?.on('data', (c) => (log += c));
   child.stderr?.on('data', (c) => (log += c));

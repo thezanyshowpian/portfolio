@@ -57,6 +57,11 @@ assert.deepEqual((await checkContent('project', { data: { ...P, extra: 1 } })).d
 
 const GOOD = '<h2>A</h2>\n<p>x &lt;b&gt; <strong>y</strong> <a href="https://a.example/?a=1&amp;b=2" rel="noopener">l</a></p><figure><button type="button" class="fzoom" aria-label="Enlarge image: a > b"><img src="/a.webp" alt="a > b" width="1" height="2" loading="lazy" decoding="async"></button><figcaption>c</figcaption></figure>';
 assert.equal(panelHtmlProblem(GOOD), null);
+for (const u of ['/&#47;evil.example', '/&#x2F;evil.example', '/&#x2f;evil.example', '/&#92;evil.example', '/&sol;evil.example', '/&bsol;evil.example', '/&Tab;/evil.example', 'http://a.example', '//evil.example']) {
+  assert.notEqual(panelHtmlProblem(`<a href="${u}">x</a>`), null, `href ${u}`);
+  assert.notEqual(panelHtmlProblem(`<img src="${u}" alt="a">`), null, `src ${u}`);
+}
+for (const u of ['https://a.example/?a=1&amp;b=2', '/caf%C3%A9/a%20b.pdf', '/café.pdf']) assert.equal(panelHtmlProblem(`<a href="${u}">x</a>`), null, u);
 for (const h of ['<script>1</script>', '<img src="x" onerror="alert(1)">', '<img src=/a.webp>', '</template><script>', '</template>', '<template>', '<p title="', '<p', '<', '<!-- ', '<!--/c:projects-->', '<style>*{}</style>', '<svg></svg>', '<p style="x">', '<p id="about">', '<p class="modal">', '<a href="javascript:alert(1)">', '<a href="#projects">', '<a href="//evil.example">', '<img src="data:image/png;base64,x">', '<iframe>', '<textarea>', '<plaintext>', '<title>', '<P onclick="x">'])
   assert.notEqual(panelHtmlProblem(`<p>a</p>${h}`), null, h);
 const t0 = performance.now();

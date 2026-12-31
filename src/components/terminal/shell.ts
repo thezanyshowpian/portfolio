@@ -1,4 +1,4 @@
-import { run, pushHistory, SUGGESTIONS, type SkillFolder, type Line } from './commands';
+import { run, pushHistory, suggestions, type SkillFolder, type Line } from './commands';
 
 export function initTerminal(): void {
   const root = document.getElementById('term');
@@ -59,7 +59,7 @@ export function initTerminal(): void {
 
   const sleep = (ms: number) => new Promise<void>((res) => setTimeout(res, ms));
 
-  SUGGESTIONS.forEach((q) => {
+  suggestions(skills).forEach((q) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'chip';

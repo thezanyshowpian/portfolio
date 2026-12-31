@@ -1,4 +1,5 @@
 // Wire types for POST /api/predict (Pages Function + Workers AI). Type-only; shared by the handler and the hero client.
+import type { D1Like } from '../server/types.ts';
 
 export type PredictRequest = { v: 1; tagline: string; picked: string[] };
 
@@ -27,6 +28,9 @@ export type PredictEnv = {
   DAILY_CAP?: string;
   UPSTREAM_TIMEOUT_MS?: string;
   ALLOWED_ORIGINS?: string;
+  /** D1 with the owner's documents. Absent, empty or failing: the bundled index. */
+  DB?: D1Like;
+  DOCS_TIMEOUT_MS?: string;
 };
 
 /** Subset of the Pages/Workers execution context. */

@@ -1,6 +1,6 @@
 // Cross-track: auth, Origin and Content-Type on every route added by documents, site content and dashboard.
 import { expect, test, type APIRequestContext } from '@playwright/test';
-import { PORTS, base, call, jwtHeader, peek, uid } from './helpers.ts';
+import { PORTS, base, call, jwtHeader, mintJwt, peek, uid } from './helpers.ts';
 
 const PROD = PORTS.prod;
 const OFF = PORTS.prodOff;
@@ -69,7 +69,7 @@ test('prod-like: no session or a bad token is refused with nothing but the error
     ['expired', jwtHeader({ exp: Math.floor(Date.now() / 1000) - 3600 })],
     ['wrong audience', jwtHeader({ aud: 'other' })],
     ['wrong issuer', jwtHeader({ iss: 'https://evil.cloudflareaccess.com' })],
-    ['cookie only', { Cookie: 'CF_Authorization=x.y.z' }],
+    ['a good token, but only as a cookie', { Cookie: `CF_Authorization=${mintJwt()}` }],
   ];
   for (const [who, headers] of bad) {
     for (const [m, p, body] of routes()) {

@@ -58,6 +58,14 @@ test('switched-on totals: create, enable, edit and revision restore cannot excee
   await refused(request, 'POST', '/docs', doc(Array(DOC_LIMITS.enabledPassages).fill('one two').join('\n\n')), 'corpus_full');
 });
 
+test('switched-on totals: the character cap on its own', async ({ request }) => {
+  const long = 'k'.repeat(15_000);
+  const a = await api(request, 'POST', '/docs', doc(long));
+  expect(a.status).toBe(201);
+  expect(a.body.words, 'far under the word cap').toBeLessThan(100);
+  await refused(request, 'POST', '/docs', doc(long), 'corpus_full');
+});
+
 async function fillTo(request: APIRequestContext, n: number) {
   const ids: number[] = [];
   for (let i = 0; i < n; i++) ids.push((await api(request, 'POST', '/docs', doc(`doc ${i}`, { enabled: false }))).body.id);

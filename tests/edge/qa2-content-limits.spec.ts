@@ -51,6 +51,37 @@ test('every URL field refuses every hostile address, on save and on preview, and
   expect(peek(s.port, 'SELECT * FROM site_content')).toEqual(before);
 });
 
+test('every content size and count limit: one over is refused and stores nothing', async ({ request }) => {
+  // at the limit is accepted, so the refusals below are about the one extra
+  await put(request, 1, { data: { subtitle: 's'.repeat(200) } });
+  const many = <T>(n: number, x: T) => Array.from({ length: n }, () => x);
+  const about = { about: ['a'], photo: { alt: 'a', caption: 'c' } };
+  const handle = { label: 'l', display: 'd', href: 'https://a.example' };
+  const groups = (n: number, items = 1) => ({ groups: Array.from({ length: n }, (_, i) => ({ folder: `f${i}`, items: many(items, 'x') })) });
+  const proj = (over: Record<string, unknown>, more = {}) => ({ slug: SLUG, data: { ...project, ...over }, ...more });
+  const image = { src: '/about.webp', alt: 'a', width: 1, height: 1 };
+  const over: [name: string, id: number, body: Record<string, unknown>, status: number, error: string][] = [
+    ['subtitle 201', 1, { data: { subtitle: 's'.repeat(201) } }, 422, 'invalid'],
+    ['13 paragraphs', 2, { data: { ...about, about: many(13, 'p') } }, 422, 'invalid'],
+    ['paragraph 3001', 2, { data: { ...about, about: ['p'.repeat(3001)] } }, 422, 'invalid'],
+    ['6 handles', 3, { data: { handles: many(6, handle) } }, 422, 'invalid'],
+    ['13 skill groups', 4, { data: groups(13) }, 422, 'invalid'],
+    ['31 skills', 4, { data: groups(1, 31) }, 422, 'invalid'],
+    ['13 tags', PID, proj({ tags: many(13, 't') }), 422, 'invalid'],
+    ['16 highlights', PID, proj({ highlights: many(16, 'h') }), 422, 'invalid'],
+    ['25 images', PID, proj({ gallery: many(25, image) }), 422, 'invalid'],
+    ['markdown 100001', PID, proj({}, { markdown: 'm'.repeat(100_001), html: '<p>x</p>' }), 413, 'too_large'],
+    ['html 300001', PID, proj({}, { markdown: 'm', html: `<p>${'h'.repeat(299_994)}</p>` }), 413, 'too_large'],
+  ];
+  const stored = () => ['site_content', 'revisions', 'audit', 'site_meta'].map((t) => peek(s.port, `SELECT * FROM ${t}`));
+  const before = stored();
+  for (const [name, id, body, status, error] of over) {
+    const r = await send(request, 'PUT', `/content/${id}`, { expected_version: await version(request, id), ...body });
+    expect([r.status(), (await r.json()).error], name).toEqual([status, error]);
+  }
+  expect(stored()).toEqual(before);
+});
+
 const BAD_HTML = [
   '<script>alert(1)</script>', '<img src="/a.webp" onerror="alert(1)">', '<img/onerror=alert(1) src=x>', '<svg><script>alert(1)</script></svg>', '<math><mi><a href="https://a.example">x</a></mi></math>',
   '<a href="javascript:alert(1)">x</a>', '<a href="JAVASCRIPT:alert(1)">x</a>', '<a href="&#106;avascript:alert(1)">x</a>', '<a href="java&#9;script:alert(1)">x</a>', '<a href="data:text/html,x">x</a>', '<a href="//evil.example">x</a>',
@@ -103,10 +134,12 @@ test('marker-shaped and pattern-shaped text is shown as text, survives a second 
     await expect(page.locator('.abx-p')).toHaveText(X);
     await expect(page.locator('.pcard[data-slug="cvm-plus-plus"] h3')).toHaveText(X.slice(0, 120));
     await expect(page.locator('.contact-list a')).toHaveCount(1);
+    await expect(page.locator(`.pcard[data-slug="${SLUG}"] .plinks a`), 'the odd links are on the page').toHaveCount(5);
     for (const id of ['about', 'projects', 'contact']) await expect(page.locator(`#${id}`)).toHaveCount(1);
     await page.locator('#cmlp').scrollIntoViewIfNeeded();
     await expect(page.locator('#cmlp [role=button]')).toHaveCount(1, { timeout: 15_000 });
-    const urls = await page.evaluate(() => [...document.querySelectorAll('[href], [src]')].map((e) => new URL(e.getAttribute('href') ?? e.getAttribute('src')!, location.href).href));
+    // templates too: a case study only enters the document when it is opened
+    const urls = await page.evaluate(() => [document, ...[...document.querySelectorAll('template')].map((t) => t.content)].flatMap((d) => [...d.querySelectorAll('[href], [src]')]).map((e) => new URL(e.getAttribute('href') ?? e.getAttribute('src')!, location.href).href));
     const off = urls.filter((u) => !/^(https:|mailto:|about:blank$)/.test(u) && new URL(u).origin !== base(s.port));
     expect(off).toEqual([]);
     expect(await page.locator('[onerror], [onclick], [onmouseover]').count()).toBe(0);

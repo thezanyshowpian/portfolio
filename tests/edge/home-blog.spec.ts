@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { PORTS, base, createPost, uid } from './helpers.ts';
+import { PREVIEW_PORT } from '../../scripts/dev/ports.mjs';
 
 const P = PORTS.devR2;
 const cardOuter = (page: Page) => page.evaluate(() => document.querySelector('#blog a.bcard:not(.dyn)')!.outerHTML);
@@ -128,7 +129,7 @@ test.describe('home blog list', () => {
   }
 
   test('static preview server answers the list URL with an empty 200 (no console error on the static home)', async ({ request }) => {
-    const r = await request.get(`http://localhost:${process.env.PW_PORT ?? 4399}/api/blog/posts`);
+    const r = await request.get(`http://localhost:${PREVIEW_PORT}/api/blog/posts`);
     expect(r.status()).toBe(200);
     expect(await r.json()).toEqual([]);
   });

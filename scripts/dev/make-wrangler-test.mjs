@@ -15,15 +15,17 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { EDGE_PORTS, FAKE_JWKS_PORT } from './ports.mjs';
+
+export { FAKE_JWKS_PORT };
 
 export const SITE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 export const DB_ID = 'b3c7422c-286d-434f-93e5-8ef64c962ffb';
-export const FAKE_JWKS_PORT = 4390;
 export const PREVIEW_SECRET = 'edge-test-preview-secret';
 
 /** variant: dev-r2 | dev-nor2 | prod | prod-off */
 export function variantFor(port) {
-  return { 4398: 'dev-r2', 4397: 'dev-nor2', 4396: 'prod', 4395: 'prod-off' }[port];
+  return { [EDGE_PORTS.devR2]: 'dev-r2', [EDGE_PORTS.devNoR2]: 'dev-nor2', [EDGE_PORTS.prod]: 'prod', [EDGE_PORTS.prodOff]: 'prod-off' }[port];
 }
 
 export function makeProject(port, variant = variantFor(port)) {
@@ -60,7 +62,7 @@ export function makeProject(port, variant = variantFor(port)) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const port = Number(process.argv[2] ?? 4398);
+  const port = Number(process.argv[2] ?? EDGE_PORTS.devR2);
   const p = makeProject(port);
   console.log(JSON.stringify({ dir: p.dir, persist: p.persist, bindings: p.bindings.map((b) => b.split('=')[0]) }, null, 2));
 }

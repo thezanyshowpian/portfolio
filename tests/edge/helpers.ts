@@ -5,8 +5,9 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { EDGE_PORTS } from '../../scripts/dev/ports.mjs';
 
-export const PORTS = { devR2: 4398, devNoR2: 4397, prod: 4396, prodOff: 4395 } as const;
+export const PORTS = EDGE_PORTS;
 export const base = (port: number) => `http://localhost:${port}`;
 const SITE = path.resolve(import.meta.dirname, '../..');
 

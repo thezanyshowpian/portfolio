@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { PREVIEW_PORT } from '../scripts/dev/ports.mjs';
 
 for (const theme of ['dark', 'light'] as const) {
   test(`axe: 0 serious/critical (${theme})`, async ({ page }) => {
@@ -30,7 +31,7 @@ for (const w of [375, 768, 1280, 1512, 1920]) {
 test('prefers-reduced-motion: no running looping animations', async ({ browser }) => {
   const ctx = await browser.newContext({ reducedMotion: 'reduce' });
   const page = await ctx.newPage();
-  await page.goto(`http://localhost:${process.env.PW_PORT ?? 4399}/`);
+  await page.goto(`http://localhost:${PREVIEW_PORT}/`);
   await page.waitForTimeout(1500);
   const max = await page.evaluate(() => document.documentElement.scrollHeight);
   await page.evaluate((y) => window.scrollTo(0, y), max); // trigger contact intro too

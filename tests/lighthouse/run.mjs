@@ -4,10 +4,15 @@ import { spawn, execSync } from 'node:child_process';
 import { launch } from 'chrome-launcher';
 import lighthouse from 'lighthouse';
 import { chromium } from '@playwright/test';
+import { PREVIEW_PORT as PORT } from '../../scripts/dev/ports.mjs';
 
-const PORT = Number(process.env.LH_PORT ?? 4398);
 const URL = `http://localhost:${PORT}/`;
 execSync('npm run build', { stdio: 'inherit' });
+// Never measure a server somebody else started (another checkout, or a running test suite).
+if (await fetch(URL).then(() => true, () => false)) {
+  console.error(`port ${PORT} is already in use; set PORT_BASE to a free base`);
+  process.exit(1);
+}
 const srv = spawn('npm', ['run', 'preview', '--', '--port', String(PORT), '--host', 'localhost', '--ignore-lock'], { stdio: 'ignore' });
 for (let i = 0; i < 60; i++) { try { if ((await fetch(URL)).ok) break; } catch {} await new Promise((r) => setTimeout(r, 500)); }
 const chrome = await launch({ chromePath: chromium.executablePath(), chromeFlags: ['--headless=new', '--no-sandbox'] });

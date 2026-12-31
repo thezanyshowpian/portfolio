@@ -1,5 +1,6 @@
 ---
 import { getSkills, getShell } from '../../lib/content';
+import { region, renderSkills } from '../../server/content-render.ts';
 const skills = getSkills();
 const { user, host } = getShell();
 const ps = `${user}@${host}:~$`;
@@ -10,7 +11,7 @@ const title = `${user}@${host}: ~`;
   <div class="tbody" id="tout" role="log" aria-live="polite" aria-relevant="additions" aria-label="Terminal output" tabindex="0"></div>
   <div class="chips" id="chips" role="group" aria-label="Suggested commands"></div>
   <div class="tline"><span class="ps" aria-hidden="true">{ps}</span><input id="tin" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="try: ls skills" aria-label="Terminal input. Type a command and press Enter. Type help for commands."></div>
-  <script type="application/json" id="skills-data" set:html={JSON.stringify(skills)} />
+  <Fragment set:html={region('skills', renderSkills({ groups: skills }))} />
 </div>
 
 <script>

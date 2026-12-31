@@ -1,6 +1,7 @@
 ---
 import './hero.css';
 import { getProfile } from '../../lib/content';
+import { region, renderSubtitle } from '../../server/content-render.ts';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DEFAULT_TOKENS, candidates, runMax, tokenize } from './model.ts';
@@ -46,7 +47,7 @@ const ticks = [0, 1, 2, 3].map((k) => {
 ---
 <header id="hero" data-hero>
   <h1>{profile.name}</h1>
-  <p class="sub">{profile.subtitle}</p>
+  <p class="sub" set:html={region('subtitle', renderSubtitle(profile))} />
   <div class="model">
     <div class="tagrow">
       <span class="cmt" aria-hidden="true">&gt;&gt;&gt;</span>

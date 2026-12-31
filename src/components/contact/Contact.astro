@@ -1,16 +1,10 @@
 ---
 import { getHandles } from '../../lib/content';
-const handles = getHandles();
-const data = JSON.stringify(handles.map((h) => ({ label: h.label, display: h.display, href: h.href })));
+import { region, renderHandles } from '../../server/content-render.ts';
 ---
 <svg id="cmlp" viewBox="0 0 620 280" role="group" aria-label="Contact network: choose a channel"></svg>
 <a id="outLink" target="_blank" rel="noopener" aria-live="polite" hidden></a>
-<ul class="contact-list">
-  {handles.map((h) => (
-    <li><a href={h.href} rel="noopener" target={h.href.startsWith('mailto:') ? undefined : '_blank'}>{h.label}: {h.display}</a></li>
-  ))}
-</ul>
-<script type="application/json" id="contact-data" set:html={data}></script>
+<Fragment set:html={region('handles', renderHandles({ handles: getHandles() }))} />
 
 <style is:global>
   #cmlp { width: 100%; height: auto; display: block; margin-top: 6px; overflow: visible; }

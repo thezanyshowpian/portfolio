@@ -1,23 +1,10 @@
 ---
 import { getProfile } from '../../lib/content';
+import { region, renderAbout } from '../../server/content-render.ts'; // shared with the home Function
 const { about, photo } = await getProfile();
 ---
 <section class="s" id="about">
-  <div class="abx" id="abx" data-open="false">
-    <figure class="abx-ph">
-      <img src={photo.src} alt={photo.alt} width="340" height="425" loading="lazy" decoding="async" />
-      <figcaption>{photo.caption}</figcaption>
-    </figure>
-    <div class="abx-t">
-      <div class="abx-ti">
-        <h2 id="abx-h" tabindex="-1">About</h2>
-        <div class="abx-body" id="abx-body">
-          {about.map((p) => <p class="abx-p">{p}</p>)}
-        </div>
-        <button class="abx-btn" id="abx-btn" type="button" aria-expanded="false" aria-controls="abx-body">read more</button>
-      </div>
-    </div>
-  </div>
+  <Fragment set:html={region('about', renderAbout({ about, photo }, photo.src))} />
   <noscript>
     <style is:inline>
       .abx-ti { position: static !important; }

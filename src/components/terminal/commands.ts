@@ -7,7 +7,18 @@ export type Result = { clear: true } | { clear?: false; lines: Line[] };
 
 const seg = (t: string, k: SegKind = 'plain'): Seg => ({ t, k });
 
-export const SUGGESTIONS = ['ls skills', 'ls skills/ml-data', 'cat skills/maths', 'ls skills/quant', 'help'];
+const SUGGESTIONS = ['ls skills', 'ls skills/ml-data', 'cat skills/maths', 'ls skills/quant', 'help'];
+/** The chips. A folder that no longer exists (skills are editable) gives its place to one that is not suggested yet. */
+export function suggestions(skills: SkillFolder[]): string[] {
+  const have = new Set(skills.map((s) => s.folder));
+  const free = skills.map((s) => s.folder).filter((f) => !SUGGESTIONS.some((q) => q.endsWith(`/${f}`)));
+  return SUGGESTIONS.flatMap((q) => {
+    const f = q.split('/')[1];
+    if (!f || have.has(f)) return q;
+    const other = free.shift();
+    return other ? q.replace(f, other) : [];
+  });
+}
 export const HISTORY_MAX = 50;
 
 export function run(raw: string, skills: SkillFolder[]): Result {

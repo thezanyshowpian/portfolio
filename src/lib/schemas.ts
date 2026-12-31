@@ -29,3 +29,13 @@ export const blogSchema = z.object({
   title: z.string(), url: z.string().url(), tag: z.string(), date: z.string(), readTime: z.string(),
   summary: z.string(), parts: z.array(z.string()), byline: z.string(), image: z.string().url().optional(),
 });
+
+/** What the admin may edit, by section (src/server/content-validate.ts adds limits and the URL allow-list). */
+export const editableSchemas = {
+  subtitle: profileSchema.pick({ subtitle: true }),
+  about: z.object({ about: profileSchema.shape.about, photo: profileSchema.shape.photo.omit({ src: true }) }),
+  handles: profileSchema.pick({ handles: true }),
+  skills: skillsSchema,
+  order: z.object({ slugs: z.array(z.string()) }),
+  project: projectSchema.omit({ order: true }),
+};

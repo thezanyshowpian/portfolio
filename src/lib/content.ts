@@ -1,6 +1,6 @@
 import { getCollection } from 'astro:content';
 import type { BlogPost, Handle, Profile, Project, SkillGroup } from './types';
-import { profileSchema, skillsSchema } from '../content.config';
+import { profileSchema, skillsSchema } from './schemas.ts';
 import { figurize } from './figures';
 import profileRaw from '../content/profile/profile.json';
 import skillsRaw from '../content/skills/skills.json';

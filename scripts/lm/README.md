@@ -8,6 +8,11 @@ Offline tooling for the hero LM (spec `project/specs/hero-lm.md`). No model weig
 - `precompute.py` runs Qwen2.5-0.5B (base, fp32, CPU, strict mode) and writes `public/lm/default-tagline.json`.
 - `eval.py` runs an eval set in strict and lenient mode and writes `eval-report.json` / `eval-report.md`. The set and the reports are kept outside this repo.
 
+## Documents in D1
+The admin Documents tab stores text in D1; `/api/predict` ranks the switched-on documents with the same BM25 as the build-time index (`src/lm/predict-docs.ts`) and falls back to the bundled index when D1 is missing, empty, failing or slow.
+- `node scripts/lm/compare-docs.ts` compares the seeded documents with the bundled index over fixed taglines.
+- `node scripts/lm/cpu-docs.ts` measures cold and warm retrieval CPU by corpus size (basis for `DOC_LIMITS` in `src/server/docs.ts`).
+
 ## Hashed banlist
 The banned-word list is never stored in readable form in this repo. `src/lm/config.json` `banlist` holds only salted hashes
 (`scheme fnv1a32x2`: two FNV-1a 32-bit lanes over `salt + word`, 16 hex chars; `src/lm/hash.ts` and `ban_hash()` in `lmcore.py` match

@@ -1,18 +1,17 @@
 // /api/predict handler (spec hero-lm-cloud v3). Web APIs only: runs in Node 26 and workerd. Never imported by the hero bundle.
-import indexJson from './data/index.ts';
 import profile from './data/profile.ts';
 import { hash, rng } from '../components/hero/model.ts';
 import { retrieve } from './bm25.ts';
+import { BUNDLED, __resetDocsForTests, loadDocs, previousCorpora } from './predict-docs.ts';
 import { groundingVocab, isBanned, sanitise } from './guard.ts';
 import { config, words } from './text.ts';
 import { CONT, FALLBACK_EXCLUDE, LINKERS, NOUNS_PL, NOUNS_ROLE, VERBS_BASE, VERBS_S } from './vocab.ts';
-import type { Chunk, Index } from './types.ts';
+import type { Chunk } from './types.ts';
 import { PREDICT_MAX_BODY, PREDICT_MODEL, PREDICT_N } from './predict-types.ts';
 import type {
   CacheLike, PredictCand, PredictCtx, PredictEnv, PredictErrorCode, PredictOk, PredictRefused,
 } from './predict-types.ts';
 
-const INDEX = indexJson as unknown as Index;
 const NAME: string = (profile as { name: string }).name;
 const STOP = new Set<string>(config.bm25.stopwords);
 const WORD_RE = /^[A-Za-z0-9]{1,9}$/;
@@ -31,7 +30,7 @@ export type HandlerCtx = PredictCtx & {
 // ---- module state (per isolate) ----
 let latchUntil = 0;
 let iso = { day: '', n: 0 };
-export function __resetForTests(): void { latchUntil = 0; iso = { day: '', n: 0 }; }
+export function __resetForTests(): void { latchUntil = 0; iso = { day: '', n: 0 }; __resetDocsForTests(); }
 
 // ---- prompt ----
 // First step: the model plans a whole short ending, so the sentence always finishes. Later steps only need alternatives.
@@ -59,8 +58,11 @@ export const fewshot = (plan: boolean): Msg[] => SHOTS.flatMap(([u, endings, ws]
   { role: 'assistant', content: JSON.stringify(plan ? { endings, words: ws } : { words: ws }) },
 ]);
 
+/** Chat-template control markers. Passages are untrusted text: each stays one "- " line under Notes, without these. */
+const TEMPLATE_TOKENS = /<\|[^<>]{0,40}>|<[^<>]{0,40}\|>|<\/?(?:start_of_turn|end_of_turn|bos|eos)>/gi;
+
 export function buildPrompt(sanitised: string, picked: string[], chunks: Chunk[]): { system: string; user: string } {
-  const notes = chunks.map((c) => '- ' + c.text.replace(/\s+/g, ' ').trim()).join('\n');
+  const notes = chunks.map((c) => '- ' + c.text.replace(TEMPLATE_TOKENS, ' ').replace(/\s+/g, ' ').trim()).join('\n');
   const so = picked.length ? sanitised + ' ' + picked.join(' ') : sanitised;
   return { system: picked.length ? SYSTEM_WORDS : SYSTEM_PLAN, user: `Notes:\n${notes}\n\nTagline so far: ${so}` };
 }
@@ -365,16 +367,23 @@ export async function handlePredict(req: Request, env: PredictEnv, ctx?: Handler
     const refused: PredictRefused = { v: 1, ok: false, refused: s.reason, candidates: [] };
     return done(new Response(JSON.stringify(refused), { status: 200, headers: baseHeaders(cors) }), 'refused');
   }
-  const chunks = retrieve(INDEX, s.text);
+  const dn = Number(env.DOCS_TIMEOUT_MS);
+  const docs = await loadDocs(env.DB, { now, ...(env.DOCS_TIMEOUT_MS && Number.isFinite(dn) ? { timeoutMs: dn } : {}) });
+  const chunks = retrieve(docs.corpus?.index ?? BUNDLED, s.text);
   const W = groundingVocab(chunks.map((c) => c.text));
+  // A pick is valid if it is grounded in what serves now, or in what may have served the previous step (an edit, or D1
+  // failing in between, must not turn a good request into a 400). With no D1 this is exactly the bundled check.
+  const others = picked.length ? [...previousCorpora(docs.corpus).map((c) => c.index), ...(docs.corpus ? [BUNDLED] : [])] : [];
+  const earlier = others.map((ix) => groundingVocab(retrieve(ix, s.text).map((c) => c.text)));
   for (const p of picked) {
     const k = p.toLowerCase();
-    if (!allowed(k, W)) return err('bad_request');
+    if (!allowed(k, W) && !earlier.some((V) => allowed(k, V))) return err('bad_request');
   }
   const wctx: WordCtx = { W, tagline: s.text, picked };
 
   // 7. response cache
-  const respKey = `${own}/__predict/r/${PREDICT_CACHE_VERSION}/${await sha256Hex(JSON.stringify([s.text, picked]))}`;
+  // Bundled answers keep their old key; answers from documents are keyed by docs_version, so an edit retires them.
+  const respKey = `${own}/__predict/r/${PREDICT_CACHE_VERSION}/${docs.corpus ? `d${docs.corpus.version}/` : ''}${await sha256Hex(JSON.stringify([s.text, picked]))}`;
   if (cache) {
     try {
       const hit = await cache.match(respKey);
@@ -405,6 +414,7 @@ export async function handlePredict(req: Request, env: PredictEnv, ctx?: Handler
   if (count >= cap) return err('daily_cap', retryCap);
 
   // 8. model call
+  // Seam (usage ticket, after track C): the per-visitor check goes here, after the response cache and the global cap.
   const { system, user } = buildPrompt(s.text, picked, chunks);
   const tmN = Number(env.UPSTREAM_TIMEOUT_MS);
   const timeoutMs = Number.isFinite(tmN) && env.UPSTREAM_TIMEOUT_MS ? tmN : 7000;
@@ -427,6 +437,7 @@ export async function handlePredict(req: Request, env: PredictEnv, ctx?: Handler
   } finally {
     if (timer !== undefined) clearTimeout(timer);
   }
+  // Seam (usage ticket): record the outcome of the model call here (and in the catch above).
   iso.n = Math.max(iso.n, count) + 1; // colo counter may be ahead of this isolate
   const wu = ctx?.waitUntil ? (p: Promise<unknown>) => ctx.waitUntil?.(p) : null;
   const defer = (p: Promise<unknown>) => { const q = p.catch(() => {}); if (wu) wu(q); return q; };

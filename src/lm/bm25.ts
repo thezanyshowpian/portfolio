@@ -71,11 +71,57 @@ export function search(index: Index, query: string, k: number): Hit[] {
   return hits.slice(0, k).map((h) => ({ id: h.id, score: h.score }));
 }
 
-export function retrieve(index: Index, query: string): Chunk[] {
+/** Same result as buildIndex for ranking, but each passage is tokenised once (used at request time; vocab is left empty). */
+export function buildSearchIndex(chunks: { id: string; text: string }[]): Index {
+  const out: Chunk[] = [];
+  const maps: Map<string, number>[] = [];
+  const df: Record<string, number> = Object.create(null);
+  let total = 0;
+  for (const c of chunks) {
+    const ts = terms(c.text);
+    const m = new Map<string, number>();
+    for (const t of ts) m.set(t, (m.get(t) ?? 0) + 1);
+    for (const t of m.keys()) df[t] = (df[t] ?? 0) + 1;
+    out.push({ id: c.id, text: c.text, len: ts.length });
+    maps.push(m);
+    total += ts.length;
+  }
+  const index: Index = {
+    version: 1, k1: config.bm25.k1, b: config.bm25.b,
+    chunks: out, df, avgdl: out.length ? total / out.length : 0, N: out.length, vocab: [],
+  };
+  tfCache.set(index, maps);
+  return index;
+}
+
+export type Scored = { chunk: Chunk; score: number; matched: string[] };
+
+/**
+ * The one retrieval function (live endpoint and admin tester). `fallback` is true when the query matched nothing and the
+ * passages come from the configured fallback query (or, failing that, the first passages).
+ */
+export function retrieveScored(index: Index, query: string): { hits: Scored[]; fallback: boolean } {
   const k = config.retrieval.k;
-  let hits = search(index, query, k);
-  if (!hits.length) hits = search(index, config.retrieval.fallbackQuery, k);
-  if (!hits.length) return index.chunks.slice(0, k);
-  const byId = new Map(index.chunks.map((c) => [c.id, c]));
-  return hits.map((h) => byId.get(h.id) as Chunk);
+  let used = query;
+  let hits = search(index, used, k);
+  const fallback = !hits.length;
+  if (fallback) {
+    used = config.retrieval.fallbackQuery;
+    hits = search(index, used, k);
+  }
+  if (!hits.length) return { hits: index.chunks.slice(0, k).map((chunk) => ({ chunk, score: 0, matched: [] })), fallback };
+  const at = new Map(index.chunks.map((c, i) => [c.id, i]));
+  const tf = tfs(index);
+  const q = fallback ? [] : [...new Set(terms(used))];
+  return {
+    hits: hits.map((h) => {
+      const i = at.get(h.id) as number;
+      return { chunk: index.chunks[i], score: h.score, matched: q.filter((t) => tf[i].has(t)) };
+    }),
+    fallback,
+  };
+}
+
+export function retrieve(index: Index, query: string): Chunk[] {
+  return retrieveScored(index, query).hits.map((h) => h.chunk);
 }

@@ -74,7 +74,7 @@ test('"Back up now" holds posts, documents and content edits, restores, and /med
 
 test('unsaved edits in Posts, Documents and Site content survive all five tabs, and leaving asks', async ({ page }) => {
   await openAll(page);
-  await expect(page.getByRole('navigation', { name: 'Admin sections' }).getByRole('button')).toHaveText(['Posts', 'Documents', 'Site content', 'Dashboard', 'Audit']);
+  await expect(page.getByRole('navigation', { name: 'Admin sections' }).getByRole('button')).toHaveText(['Posts', 'Documents', 'Site content', /^Comments( \(\d+\))?$/, 'Dashboard', 'Audit']);
   expect(await wouldAsk(page)).toBe(false);
   await page.locator('#fTitle').fill('Unsaved post');
   await md(page).fill('unsaved post body');

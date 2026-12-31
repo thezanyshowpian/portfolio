@@ -13,7 +13,7 @@ const SHOTS = process.env.SHOTS_DIR;
 test.describe.configure({ mode: 'serial' });
 // Every test starts with a fresh visitor: the server may or may not keep a client-sent address.
 test.beforeEach(() => {
-  withDb(P, (db) => db.exec('DELETE FROM usage_visitors'));
+  withDb(P, (db) => db.exec("DELETE FROM usage_visitors WHERE visitor LIKE 'c:%'"));
 });
 
 const post = async (request: APIRequestContext, over: Record<string, unknown> = {}, port = P) => {
@@ -32,21 +32,24 @@ const approveAll = async (request: APIRequestContext, postId: number) => {
 };
 const view = async (request: APIRequestContext, slug: string, port = P) => {
   const r = await request.get(`${base(port)}/blog/${slug}`);
-  return { status: r.status(), cache: r.headers()['x-cache'], html: await r.text() };
+  // Whether a view is a cache hit also depends on what other specs write meanwhile, so tests read the comment part of
+  // the key: enabled.closed.version.
+  const cm = /&cm=([^&]+)/.exec(r.headers()['x-cache-key'] ?? '')?.[1];
+  return { status: r.status(), cm, html: await r.text() };
 };
 
 test('submit, approve, and the page shows it at once', async ({ request }) => {
   const { id, slug } = await post(request);
   const first = await view(request, slug);
   expect(first.html).toContain('No comments yet.');
-  expect((await view(request, slug)).cache).toBe('HIT');
 
   const r = await submit(request, comment(slug, { name: 'Ann', body: 'A <b>bold</b> $& claim\nsecond line' }));
   expect([r.status(), await r.json()]).toEqual([202, { ok: true, message: 'Thanks. Comments appear after Adnan approves them.' }]);
-  expect((await view(request, slug)).cache, 'held comments change nothing').toBe('HIT');
+  const held = await view(request, slug);
+  expect([held.cm ?? '1.0.0', held.html.includes('Comments (0)')], 'held comments change nothing').toEqual(['1.0.0', true]);
   await approveAll(request, id);
   const after = await view(request, slug);
-  expect(after.cache).toBe('MISS');
+  expect(after.cm).toBe('1.0.1');
   expect(after.html).toContain('Comments (1)');
   expect(after.html).toContain('A &lt;b&gt;bold&lt;/b&gt; $&amp; claim\nsecond line');
 
@@ -242,11 +245,13 @@ test('admin tab: badge, approve, reply, edit, bulk, delete and the switches, by 
   await page.getByLabel(`Close comments on Comments ${slug}`).check();
   await expect.poll(async () => (await view(request, slug)).html.includes('Comments are closed.')).toBe(true);
   await page.getByLabel(`Close comments on Comments ${slug}`).uncheck();
+  // The site-wide switch would close comments for every spec sharing this server, so its request is intercepted here
+  // (its effect is covered by src/server/comments.check.ts).
+  const sent: unknown[] = [];
+  await page.route('**/api/admin/comments/settings', (r) => (r.request().method() === 'PUT' ? (sent.push(r.request().postDataJSON()), r.fulfill({ json: { ok: true } })) : r.continue()));
   await page.getByLabel('Accept new comments on the whole site').uncheck();
-  await expect.poll(async () => (await view(request, slug)).html.includes('Comments are closed.')).toBe(true);
-  expect((await submit(request, comment(slug))).status()).toBe(403);
   await page.getByLabel('Accept new comments on the whole site').check();
-  await expect.poll(async () => (await view(request, slug)).html.includes('<form class="cm-form"')).toBe(true);
+  await expect.poll(() => sent).toEqual([{ enabled: false }, { enabled: true }]);
   expect(dialogs).toBe(0);
 
   await page.getByRole('button', { name: /^Pending \(1\)/ }).click();

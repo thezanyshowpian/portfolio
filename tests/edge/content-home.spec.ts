@@ -62,13 +62,17 @@ test.describe('edited', () => {
 
   test('an edit shows on the next request; old ETags and dates never hide it; reset brings the static bytes back', async ({ request }) => {
     const url = `${base(P)}/`;
-    const old = (await request.get(url)).headers().etag;
+    const first = (await request.get(url)).headers();
+    const old = first.etag;
     const blogVersion = contentVersion(P);
     expect((await put(request, 1, { data: { subtitle: 'New "subtitle" & more' } })).status()).toBe(200);
     const r = await request.get(url, { headers: { 'If-None-Match': old, 'If-Modified-Since': new Date(Date.now() + 60_000).toUTCString() } });
     expect([r.status(), r.headers()['x-cache'], r.headers()['last-modified']]).toEqual([200, 'MISS', undefined]);
     expect(r.headers()['content-type']).toContain('text/html');
     expect(r.headers()['cache-control']).toContain('max-age=0');
+    // nothing else changes: whatever public/_headers or the platform adds to the static page is still there
+    const rest = (h: Record<string, string>) => Object.fromEntries(Object.entries(h).filter(([k]) => !['etag', 'last-modified', 'content-length', 'content-encoding', 'transfer-encoding', 'date', 'x-cache', 'x-render-ms'].includes(k)));
+    expect(rest(r.headers())).toEqual(rest(first));
     const html = await r.text();
     expect(html).toBe(spliceHome(file(), [{ kind: 'subtitle', data: { subtitle: 'New "subtitle" & more' } }]));
     expect(html.split('New &quot;subtitle&quot; &amp; more').length - 1).toBe(4); // h1 line, description, og, twitter
@@ -145,6 +149,27 @@ test.describe('edited', () => {
     await expect(a).toHaveCount(1);
     await expect(a).toHaveAttribute('href', 'mailto:me@a.example');
     expect(await a.getAttribute('target')).toBeNull();
+  });
+
+  for (const n of [1, 5]) test(`the contact drawing shows ${n} edited link${n > 1 ? 's' : ''} without overlap or clipping`, async ({ page, request }) => {
+    const handles = Array.from({ length: n }, (_, i) => ({ label: `Longest name ${i}`, display: `someone-with-a-long-name-${i}.example`, href: `https://a.example/${i}` }));
+    expect((await put(request, 3, { data: { handles } })).status()).toBe(200);
+    for (const width of [390, 1280]) {
+      await page.goto('about:blank'); // the home page reloads itself when the width crosses its phone breakpoint
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto(`${base(P)}/`);
+      await page.locator('#cmlp').scrollIntoViewIfNeeded();
+      const b = page.locator('#cmlp [role=button]');
+      await expect(b).toHaveCount(n, { timeout: 15_000 });
+      expect(await b.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))).toEqual(handles.map((x) => `contact via ${x.label}`));
+      if (process.env.CONTENT_SHOTS) await page.locator('#contact').screenshot({ path: path.join(process.env.CONTENT_SHOTS, `drawing-${n}-${width}.png`) });
+      const boxes = await b.evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; }));
+      boxes.forEach((x, i) => {
+        expect(x.l, `link ${i} at ${width}`).toBeGreaterThanOrEqual(0);
+        expect(x.r, `link ${i} at ${width}`).toBeLessThanOrEqual(width);
+        boxes.slice(i + 1).forEach((y) => expect(x.r <= y.l || y.r <= x.l || x.b <= y.t + 1 || y.b <= x.t + 1, `link ${i} overlaps at ${width}`).toBe(true));
+      });
+    }
   });
 
   const cls = (page: Page) => page.evaluate(() => new Promise<number>((ok) => {

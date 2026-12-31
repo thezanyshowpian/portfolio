@@ -55,6 +55,8 @@ test('unsaved edits survive other sections and tabs, make leaving ask, and are g
 
 test('preview shows the draft and saves nothing; it runs no scripts', async ({ page }) => {
   const before = await home(page);
+  const blocked: string[] = [];
+  page.on('console', (m) => m.type() === 'error' && blocked.push(m.text()));
   await openTab(page, P, 'about');
   await sec(page).getByRole('group', { name: 'paragraph 1', exact: true }).getByRole('textbox').fill('Draft <i>text</i>');
   await act(page, 'Preview').click();
@@ -75,6 +77,7 @@ test('preview shows the draft and saves nothing; it runs no scripts', async ({ p
   await expect(g.locator('#ppbody h2')).toHaveText('Draft heading');
   await expect(g.locator('#ppbody')).toContainText('It’s “quoted”.');
   await expect(g.locator('#ptitle')).toHaveText('Voice for How India Talks');
+  expect(blocked, 'fonts, styles and images load in the sandboxed frame').toEqual([]);
   expect(await home(page)).toBe(before);
 });
 
@@ -95,7 +98,9 @@ test('history: view, restore, reset, and the version keeps counting', async ({ p
   await answer(page, true);
   await expect(field()).toHaveValue('First text');
   expect(await home(page)).toContain('First text');
+  await field().fill('Not saved');
   await act(page, 'Reset to original').click();
+  await expect(page.locator('#askDlg')).toContainText('unsaved changes');
   await answer(page, true);
   await expect(field()).toHaveValue(original);
   await expect(act(page, 'Reset to original')).toBeHidden();

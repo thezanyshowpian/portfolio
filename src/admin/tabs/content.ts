@@ -135,7 +135,7 @@ export async function mount(container: HTMLElement, ctx: TabContext): Promise<Ta
       tell(`Saved. ${sec.label} is live on the home page.`, 'ok');
     }), '', 'btn primary');
     const reset = button('Reset to original', act(async () => {
-      if (!(await ctx.confirm(`"${sec.label}" goes back to the original text of the site. The edited versions stay in its history.`, 'Reset', 'Reset to original?'))) return;
+      if (!(await ctx.confirm(`"${sec.label}" goes back to the original text of the site. The edited versions stay in its history.${isDirty(s) ? ' Your unsaved changes to it will be lost.' : ''}`, 'Reset', 'Reset to original?'))) return;
       const row = await ctx.api<ContentRow>('POST', `/content/${sec.id}/reset`, { expected_version: s.row?.version ?? 0 });
       adopt(row);
       ctx.say(`${sec.label} shows the original text again.`, 'ok');
@@ -247,7 +247,7 @@ function formFor(sec: Section, v: Value, changed: () => void, ctx: TabContext): 
           return { el: group(label, display, href), get: () => ({ label: label.get(), display: display.get(), href: href.get() }) };
         },
       });
-      return only(ls.el, () => ({ handles: ls.get() }));
+      return only(h('div', {}, ls.el, h('p', { class: 'hint' }, 'The page draws these links as a small network. The preview lists them as text.')), () => ({ handles: ls.get() }));
     }
     case 'skills': {
       const gs = list({

@@ -1,4 +1,4 @@
-// Documents tab (track A): the text the hero's predictions draw on. Upload or type, check the passages, save; switch
+// Documents tab: the text the hero's predictions draw on. Upload or type, check the passages, save; switch
 // documents on and off, restore earlier versions, and try a tagline against the live retrieval.
 export { default as css } from './docs.css?inline'; // injected by registry.ts (Astro drops CSS of lazy chunks)
 import { splitPassages } from '../../server/docs-passages.ts';

@@ -1,6 +1,6 @@
-// Contract between the admin shell (main.ts, registry.ts) and the tab modules. No track owns this file.
+// Contract between the admin shell (main.ts, registry.ts) and the tab modules.
 
-/** `<name>.meta.ts`, owned by the tab's track. `ready: false` hides the tab (`/admin?tabs=all` or `?tabs=docs` reveals it). */
+/** `<name>.meta.ts`, one per tab. `ready: false` hides the tab (`/admin?tabs=all` or `?tabs=docs` reveals it). */
 export type TabMeta = { label: string; ready: boolean };
 
 export type TabContext = {

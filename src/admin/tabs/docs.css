@@ -1,4 +1,4 @@
-/* Track A owns this file. Scope rules under #view-docs. */
+/* Scope rules under #view-docs. */
 #view-docs h2 { margin-bottom: .6rem; }
 #view-docs form { margin-top: 1.4rem; border-top: 1px solid var(--line); padding-top: 1rem; }
 #view-docs li { overflow-wrap: anywhere; min-width: 0; }

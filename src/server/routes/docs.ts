@@ -1,4 +1,4 @@
-// /api/admin/docs* (track A owns this file). Auth, CSRF and the DB check already ran in admin.ts; see RouteCtx.
+// /api/admin/docs*. Auth, CSRF and the DB check already ran in admin.ts; see RouteCtx.
 //   GET /docs[?q=]            POST /docs              POST /docs/seed         POST /docs/test {tagline}
 //   GET|PUT|DELETE /docs/:id  GET /docs/:id/revisions GET /docs/revisions/:revId  POST .../:revId/restore
 import { sanitise } from '../../lm/guard.ts';

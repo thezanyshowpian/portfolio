@@ -1,4 +1,4 @@
-// Track A owns this file. PDF text extraction in the admin browser. Load it with import() so pdf.js is fetched only
+// PDF text extraction in the admin browser. Load it with import() so pdf.js is fetched only
 // when a PDF is picked; its worker is a file of this site (no CDN). The legacy build is used on purpose: the modern one
 // needs very new JavaScript APIs. No cMaps are shipped, so some CJK PDFs may extract badly.
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';

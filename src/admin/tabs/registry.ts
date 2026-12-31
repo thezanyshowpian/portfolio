@@ -1,5 +1,5 @@
-// The extra admin tabs (between Posts and Audit): buttons, containers, lazy mounting. No track owns this file; a track
-// switches its tab on in its own <name>.meta.ts.
+// The extra admin tabs (between Posts and Audit): buttons, containers, lazy mounting. Each tab
+// is switched on in its own <name>.meta.ts.
 import content from './content.meta.ts';
 import dashboard from './dashboard.meta.ts';
 import docs from './docs.meta.ts';

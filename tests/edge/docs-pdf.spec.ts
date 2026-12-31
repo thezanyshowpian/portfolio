@@ -1,4 +1,4 @@
-// Track A owns this file. PDF text extraction from the production build (self-hosted pdf.js worker).
+// PDF text extraction from the production build (self-hosted pdf.js worker).
 import { expect, test, type Page } from '@playwright/test';
 import { base } from './helpers.ts';
 import { P, adminUrl, openAdmin, status } from './editor-helpers.ts';

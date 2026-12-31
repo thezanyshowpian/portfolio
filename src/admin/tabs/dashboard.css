@@ -1,4 +1,4 @@
-/* Track C owns this file. Scope rules under #view-dashboard. */
+/* Scope rules under #view-dashboard. */
 #view-dashboard h2 { margin: 0; }
 #view-dashboard .row { justify-content: space-between; }
 #view-dashboard .dgrid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }

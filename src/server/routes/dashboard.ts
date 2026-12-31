@@ -1,4 +1,4 @@
-// /api/admin/dashboard* (track C owns this file). Auth, CSRF and the DB check already ran in admin.ts; see RouteCtx.
+// /api/admin/dashboard*. Auth, CSRF and the DB check already ran in admin.ts; see RouteCtx.
 //   GET  /dashboard                        overview numbers
 //   POST /dashboard/backup   {run?}        start a backup (no run) or do one step of it (run = id)
 //   GET  /dashboard/backups/:id/manifest   download, one object at a time (the browser joins them)

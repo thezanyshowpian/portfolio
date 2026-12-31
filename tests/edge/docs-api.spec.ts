@@ -1,4 +1,4 @@
-// Track A owns this file. /api/admin/docs on workerd with a real local D1 (the node check covers the behaviour in depth).
+// /api/admin/docs on workerd with a real local D1 (the node check covers the behaviour in depth).
 import { expect, test } from '@playwright/test';
 import { PORTS, call, jwtHeader, peek, uid } from './helpers.ts';
 

@@ -1,4 +1,4 @@
-// Track A owns this file. The Documents tab in the browser.
+// The Documents tab in the browser.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { uid } from './helpers.ts';

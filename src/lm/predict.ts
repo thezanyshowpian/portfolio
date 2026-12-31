@@ -3,6 +3,7 @@ import profile from './data/profile.ts';
 import { hash, rng } from '../components/hero/model.ts';
 import { retrieve } from './bm25.ts';
 import { BUNDLED, __resetDocsForTests, loadDocs, previousCorpora } from './predict-docs.ts';
+import { checkVisitor, recordPredict, type PredictOutcome } from '../server/usage.ts';
 import { groundingVocab, isBanned, sanitise } from './guard.ts';
 import { config, words } from './text.ts';
 import { CONT, FALLBACK_EXCLUDE, LINKERS, NOUNS_PL, NOUNS_ROLE, VERBS_BASE, VERBS_S } from './vocab.ts';
@@ -414,7 +415,15 @@ export async function handlePredict(req: Request, env: PredictEnv, ctx?: Handler
   if (count >= cap) return err('daily_cap', retryCap);
 
   // 8. model call
-  // Seam (usage ticket, after track C): the per-visitor check goes here, after the response cache and the global cap.
+  // The per-visitor limit comes after everything that costs nothing. Refusing one visitor must not touch the latch or
+  // the isolate counter, which would block everybody else.
+  const wu = ctx?.waitUntil ? (p: Promise<unknown>) => ctx.waitUntil?.(p) : null;
+  const defer = (p: Promise<unknown>) => { const q = p.catch(() => {}); if (wu) wu(q); return q; };
+  if (!(await checkVisitor(env.DB, req, now())).allowed) {
+    note = 'limit=visitor';
+    return err('daily_cap', { 'Retry-After': String(secsToMidnight(now())) });
+  }
+  const record = (outcome: PredictOutcome) => { if (env.DB) defer(recordPredict(env.DB, outcome, now())); };
   const { system, user } = buildPrompt(s.text, picked, chunks);
   const tmN = Number(env.UPSTREAM_TIMEOUT_MS);
   const timeoutMs = Number.isFinite(tmN) && env.UPSTREAM_TIMEOUT_MS ? tmN : 7000;
@@ -427,20 +436,19 @@ export async function handlePredict(req: Request, env: PredictEnv, ctx?: Handler
     result = await Promise.race([run, timeout]);
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
-    if (msg === '__timeout__') return err('upstream_timeout');
-    if (/\b3036\b|daily free allocation/i.test(msg)) {
+    const code = msg === '__timeout__' ? 'upstream_timeout'
+      : /\b3036\b|daily free allocation/i.test(msg) ? 'daily_cap'
+        : /\b3040\b|capacity temporarily exceeded/i.test(msg) ? 'busy' : 'upstream';
+    record(code);
+    if (code === 'daily_cap') {
       latchUntil = nextMidnight(now());
-      return err('daily_cap', { 'Retry-After': String(secsToMidnight(now())) });
+      return err(code, { 'Retry-After': String(secsToMidnight(now())) });
     }
-    if (/\b3040\b|capacity temporarily exceeded/i.test(msg)) return err('busy', { 'Retry-After': '30' });
-    return err('upstream');
+    return err(code, code === 'busy' ? { 'Retry-After': '30' } : undefined);
   } finally {
     if (timer !== undefined) clearTimeout(timer);
   }
-  // Seam (usage ticket): record the outcome of the model call here (and in the catch above).
   iso.n = Math.max(iso.n, count) + 1; // colo counter may be ahead of this isolate
-  const wu = ctx?.waitUntil ? (p: Promise<unknown>) => ctx.waitUntil?.(p) : null;
-  const defer = (p: Promise<unknown>) => { const q = p.catch(() => {}); if (wu) wu(q); return q; };
   if (cache) {
     const tt = now();
     defer(cache.put(capKey, new Response(String(iso.n), { headers: { 'Cache-Control': `max-age=${secsToMidnight(tt)}` } })));
@@ -458,6 +466,7 @@ export async function handlePredict(req: Request, env: PredictEnv, ctx?: Handler
   const fill = model.length < PREDICT_N ? fallbackWords(chunks, wctx, model) : [];
   const toks = [...model, ...fill].slice(0, PREDICT_N);
   const source: PredictOk['source'] = model.length >= PREDICT_N ? 'model' : model.length === 0 ? 'fallback' : 'mixed';
+  record(source);
   const ps = distribution(toks.length, hash(s.text + '\u0000' + picked.join(' ')));
   const candidates: PredictCand[] = toks.map((token, i) => ({ token, id: hash(token) % 50257, p: ps[i] }));
   const other = r4(1 - ps.reduce((a, c) => a + c, 0));

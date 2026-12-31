@@ -32,11 +32,11 @@ function open(persist: string) {
   return new DatabaseSync(sqlite(persist));
 }
 
-// Stand-in for the documents tables of another feature: found at run time, FTS rebuilt on restore.
-const DOCS = `
-CREATE TABLE docs (id INTEGER PRIMARY KEY, title TEXT NOT NULL, enabled INTEGER NOT NULL) STRICT;
-CREATE VIRTUAL TABLE docs_fts USING fts5(title, content='docs', content_rowid='id');
-CREATE TRIGGER docs_fts_ai AFTER INSERT ON docs BEGIN INSERT INTO docs_fts(rowid, title) VALUES (new.id, new.title); END;
+// Stand-in for tables backup.ts has never heard of: found at run time, FTS rebuilt on restore.
+const EXTRA = `
+CREATE TABLE gizmos (id INTEGER PRIMARY KEY, title TEXT NOT NULL, enabled INTEGER NOT NULL) STRICT;
+CREATE VIRTUAL TABLE gizmos_fts USING fts5(title, content='gizmos', content_rowid='id');
+CREATE TRIGGER gizmos_fts_ai AFTER INSERT ON gizmos BEGIN INSERT INTO gizmos_fts(rowid, title) VALUES (new.id, new.title); END;
 `;
 
 const nasty = (bytes: number) => {
@@ -44,7 +44,7 @@ const nasty = (bytes: number) => {
   return unit.repeat(Math.ceil(bytes / Buffer.byteLength(unit)));
 };
 
-const TABLES = ['assets', 'posts', 'revisions', 'audit', 'site_meta', 'authors', 'post_authors', 'docs', 'usage_daily', 'sqlite_sequence'];
+const TABLES = ['assets', 'posts', 'revisions', 'audit', 'site_meta', 'authors', 'post_authors', 'docs', 'doc_passages', 'site_content', 'gizmos', 'usage_daily', 'sqlite_sequence'];
 const dump = (persist: string, t: string) => {
   const db = open(persist);
   try {
@@ -57,7 +57,7 @@ const dump = (persist: string, t: string) => {
 function migrate(persist: string) {
   run(['d1', 'migrations', 'apply', 'DB', '--local', '--persist-to', path.join(dir, persist)]);
   const db = open(persist);
-  db.exec(DOCS);
+  db.exec(EXTRA);
   db.close();
 }
 
@@ -111,7 +111,17 @@ test('cron ticks back up a database with large posts, and the restore reproduces
   ins("INSERT INTO authors (name,avatar_asset_id,created_at) VALUES ('A',2,1)");
   ins('INSERT INTO post_authors (post_id,author_id,position) VALUES (2,1,0)');
   ins("INSERT INTO audit (action,entity,summary,actor,at) VALUES ('x','post','s','me',1)");
-  ins("INSERT INTO docs VALUES (1,'resume okapi',1)");
+  ins("INSERT INTO gizmos VALUES (1,'resume okapi',1)");
+  // The real documents and site content tables (migrations 0006 and 0007), their revisions and version counters.
+  const passage = 'I keep a quokka in the lab.';
+  ins("INSERT INTO docs (id,title,source,text,enabled,words,passages,created_at,updated_at) VALUES (1,'notes','typed',?,1,7,1,1,1)", passage);
+  ins('INSERT INTO doc_passages (doc_id,pos,text,words) VALUES (1,0,?,7)', passage);
+  ins("INSERT INTO site_content (id,kind,slug,data,version,updated_at) VALUES (2,'about',NULL,?,1,1)", JSON.stringify(['about me']));
+  ins("INSERT INTO site_content (id,kind,slug,data,markdown,html,version,updated_at) VALUES (1234,'project','big-one','{}',?,?,1,1)", nasty(60_000), nasty(120_000));
+  ins("INSERT INTO revisions (entity,entity_id,version,action,snapshot,created_at) VALUES ('doc',1,1,'create','{}',1),('content',2,1,'update','{}',1)");
+  ins("UPDATE site_meta SET value='7' WHERE key='docs_version'");
+  ins("UPDATE site_meta SET value='4' WHERE key='site_version'");
+  ins("INSERT INTO site_meta (key,value) VALUES ('docs_seeded','1')");
   ins("INSERT INTO usage_salt VALUES (1,'SECRET-SALT')");
   ins("INSERT INTO usage_visitors VALUES (1,'VISITOR-HASH',3)");
   ins('INSERT INTO usage_daily (day,checks) VALUES (99999,3)');
@@ -171,7 +181,8 @@ test('cron ticks back up a database with large posts, and the restore reproduces
   const hits = (fts: string, q: string) => d.prepare(`SELECT rowid FROM ${fts} WHERE ${fts} MATCH ?`).all(q).length;
   expect(hits('posts_fts', 'walrus')).toBe(1);
   expect(hits('posts_fts', 'zebra')).toBe(119);
-  expect(hits('docs_fts', 'okapi')).toBe(1);
+  expect(hits('gizmos_fts', 'okapi')).toBe(1);
+  expect(hits('doc_passages_fts', 'quokka')).toBe(1);
   expect(d.prepare("SELECT name FROM sqlite_master WHERE name='_restore_stage'").all()).toEqual([]);
   d.close();
   console.log(`worker: ${ticks} ticks, ${done.parts} parts, ${done.rows} rows, ${done.bytes} bytes; tick wall ms max ${Math.max(...took).toFixed(0)}; longest restore statement ${longest} bytes`);

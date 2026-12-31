@@ -1,5 +1,5 @@
-// Track C owns this file. Set ready: true when the tab is finished; until then it is hidden (see types.ts).
+// ready: false hides the tab (see types.ts).
 import type { TabMeta } from './types.ts';
 
-const meta: TabMeta = { label: 'Dashboard', ready: false };
+const meta: TabMeta = { label: 'Dashboard', ready: true };
 export default meta;

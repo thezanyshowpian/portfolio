@@ -6,54 +6,24 @@ import {
 } from './db.ts';
 import { reindexChunk } from './maintenance.ts';
 import { handleOembed } from './oembed.ts';
+import { HttpError, err, json, num, readJson, type RouteCtx } from './http.ts';
 import { PREVIEW_TTL_MS, signPreviewToken } from './preview.ts';
+import { handleContent } from './routes/content.ts';
+import { handleDashboard } from './routes/dashboard.ts';
+import { handleDocs } from './routes/docs.ts';
 import type { D1Like, Env, PostRow } from './types.ts';
 import { LIMITS, isWebp, validatePostInput } from './validate.ts';
 import { isValidSlug } from './slug.ts';
 import { MAX_VIDEO, VIDEO_SLACK, sniffVideo } from './sniff.ts';
 
-const MAX_BODY = 4_000_000;
 const MAX_UPLOAD = 1_500_000;
-
-function json(status: number, body: unknown): Response {
-  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
-}
-const err = (status: number, error: string, detail?: string) => json(status, detail ? { error, detail } : { error });
-
-class HttpError extends Error {
-  status: number;
-  code: string;
-  detail?: string;
-  constructor(status: number, code: string, detail?: string) {
-    super(code);
-    this.status = status;
-    this.code = code;
-    this.detail = detail;
-  }
-}
-
-async function readJson(req: Request): Promise<Record<string, unknown>> {
-  const len = Number(req.headers.get('content-length') ?? 0);
-  if (len > MAX_BODY) throw new HttpError(413, 'too_large', 'request body is too large');
-  const text = await req.text();
-  if (text.length > MAX_BODY) throw new HttpError(413, 'too_large', 'request body is too large');
-  try {
-    const v = JSON.parse(text);
-    if (!v || typeof v !== 'object' || Array.isArray(v)) throw 0;
-    return v as Record<string, unknown>;
-  } catch {
-    throw new HttpError(422, 'invalid', 'body must be a JSON object');
-  }
-}
-
-const num = (s: string | null | undefined): number | null => (s && /^\d{1,15}$/.test(s) ? Number(s) : null);
 
 /** Full post JSON (authors attached) as returned by every post-writing route. */
 async function postJson(db: D1Like, row: PostRow): Promise<ReturnType<typeof toApiPost>> {
   return toApiPost(row, await getPostAuthorIds(db, row.id));
 }
 
-export async function handleAdmin(req: Request, env: Env): Promise<Response> {
+export async function handleAdmin(req: Request, env: Env, exec?: { waitUntil?(p: Promise<unknown>): void }): Promise<Response> {
   const url = new URL(req.url);
   try {
     const auth = await authenticate(req, env, url);
@@ -79,6 +49,15 @@ export async function handleAdmin(req: Request, env: Env): Promise<Response> {
     const db = env.DB as D1Like | undefined;
     if (!db) return err(503, 'db_unavailable');
     const now = Date.now();
+
+    // ---- areas with their own module. `return await` so that their errors reach the catch below ----
+    if (seg[0] === 'docs' || seg[0] === 'content' || seg[0] === 'dashboard') {
+      const waitUntil = (p: Promise<unknown>) => (exec?.waitUntil ? exec.waitUntil(p) : void p.catch(() => {}));
+      const ctx: RouteCtx = { req, env, url, db, seg, method, actor, now, waitUntil };
+      if (seg[0] === 'docs') return await handleDocs(ctx);
+      if (seg[0] === 'content') return await handleContent(ctx);
+      return await handleDashboard(ctx);
+    }
 
     // ---- posts ----
     if (seg[0] === 'posts') {
@@ -198,7 +177,8 @@ export async function handleAdmin(req: Request, env: Env): Promise<Response> {
       const revId = num(seg[1]);
       if (revId === null) return err(404, 'not_found');
       const rev = await db.prepare('SELECT id,entity,entity_id,version,action,snapshot,created_at FROM revisions WHERE id=?').bind(revId).first<{ id: number; entity: string; entity_id: number; version: number; action: string; snapshot: string; created_at: number }>();
-      if (!rev) return err(404, 'not_found');
+      // Post routes stay post-only: docs and site content have their own revision routes.
+      if (!rev || rev.entity === 'doc' || rev.entity === 'content') return err(404, 'not_found');
       const snap = JSON.parse(rev.snapshot) as PostRow;
       if (seg.length === 2 && method === 'GET') return json(200, { ...rev, snapshot: toApiPost(snap) });
       if (seg.length === 3 && seg[2] === 'restore' && method === 'POST') {

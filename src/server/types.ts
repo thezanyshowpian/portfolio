@@ -10,9 +10,15 @@ export type D1Stmt = {
   run(): Promise<{ meta?: { changes?: number; last_row_id?: number } }>;
 };
 export type R2Like = {
-  put(key: string, value: ArrayBuffer | ReadableStream, opts?: unknown): Promise<unknown>;
-  get(key: string): Promise<{ body: ReadableStream; httpMetadata?: { contentType?: string }; size: number } | null>;
-  delete(key: string): Promise<void>;
+  put(key: string, value: ArrayBuffer | ReadableStream | string, opts?: { httpMetadata?: { contentType?: string }; customMetadata?: Record<string, string> }): Promise<unknown>;
+  get(key: string, opts?: unknown): Promise<{ body: ReadableStream; httpMetadata?: { contentType?: string }; size: number; arrayBuffer(): Promise<ArrayBuffer>; text(): Promise<string> } | null>;
+  delete(key: string | string[]): Promise<void>;
+  head(key: string): Promise<{ size: number; uploaded: Date; customMetadata?: Record<string, string> } | null>;
+  list(opts?: { prefix?: string; cursor?: string; limit?: number }): Promise<{
+    objects: { key: string; size: number; uploaded: Date; customMetadata?: Record<string, string> }[];
+    truncated: boolean;
+    cursor?: string;
+  }>;
 };
 
 /** Bindings and vars visible to the Pages Functions. Everything optional: missing = feature unavailable. */
@@ -28,6 +34,9 @@ export type Env = {
   ADMIN_DEV?: string;
   /** Secret for preview-link HMAC. */
   PREVIEW_SECRET?: string;
+  /** [vars] of /api/predict, also read by the dashboard: daily model-call cap and the on switch. */
+  DAILY_CAP?: string;
+  PREDICT_ENABLED?: string;
 };
 
 export type PostKind = 'post' | 'reference';

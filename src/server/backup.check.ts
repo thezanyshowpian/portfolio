@@ -203,7 +203,7 @@ console.log(`round trip: ${restored.rows} rows, ${run.parts} parts (largest ${bi
   assert.deepEqual(kept(), before);
   assert.equal(await prune(db, m.bucket, now), 0);
 
-  // A platform kill: the step is claimed and never finishes, not even in its catch.
+  // The platform stops a step: it is claimed and never finishes, not even in its catch.
   const k = await startRun(db, 'manual', now + 100_000);
   const dead: D1Like = { prepare: (sql) => (/^SELECT/.test(sql) && !sql.includes('FROM backup_runs') ? (hang as never) : db.prepare(sql)), batch: db.batch };
   console.error = () => {};

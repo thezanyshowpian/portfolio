@@ -22,7 +22,7 @@ function pdf(content: string): Buffer {
   out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${at.map((a) => `${a} 00000 n \n`).join('')}`;
   return Buffer.from(`${out}trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`, 'latin1');
 }
-const pick = (page: Page, name: string, buffer: Buffer) => page.getByLabel('PDF file').setInputFiles({ name, mimeType: 'application/pdf', buffer });
+const pick = (page: Page, name: string, buffer: Buffer) => page.getByLabel('File (.txt, .md or .pdf)').setInputFiles({ name, mimeType: 'application/pdf', buffer });
 
 test('text PDF gives its text, a PDF without text gives an empty result, a broken one is reported', async ({ page }) => {
   const errors: string[] = [];
@@ -34,13 +34,17 @@ test('text PDF gives its text, a PDF without text gives an empty result, a broke
   await page.getByRole('button', { name: 'Documents' }).click();
   expect(seen.filter((r) => /pdf/.test(r.url)), 'pdf.js is not fetched before a file is picked').toEqual([]);
 
-  const out = page.getByLabel('Extracted text');
+  const out = page.getByLabel('Document text');
   await pick(page, 'a.pdf', pdf('BT /F1 14 Tf 20 150 Td (Hello from a test PDF) Tj 0 -20 Td (second line) Tj ET'));
   await expect(out).toHaveValue('Hello from a test PDF\nsecond line');
+  await expect(page.getByLabel('Document name')).toHaveValue('a');
+  // a later pick would replace unsaved text: asked first
   await pick(page, 'scan.pdf', pdf('20 20 100 100 re f'));
+  await page.getByRole('button', { name: 'Replace' }).click();
   await expect(status(page)).toContainText('no text');
-  await expect(out).toHaveValue('');
+  await expect(out).toHaveValue('Hello from a test PDF\nsecond line');
   await pick(page, 'broken.pdf', Buffer.from('not a pdf'));
+  await page.getByRole('button', { name: 'Replace' }).click();
   await expect(status(page)).toContainText('Could not read');
 
   const worker = seen.find((r) => /\/_astro\/pdf\.worker\.min\.[\w-]+\.mjs$/.test(r.url));

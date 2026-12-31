@@ -23,9 +23,9 @@ export const SITE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 export const DB_ID = 'b3c7422c-286d-434f-93e5-8ef64c962ffb';
 export const PREVIEW_SECRET = 'edge-test-preview-secret';
 
-/** variant: dev-r2 | dev-nor2 | prod | prod-off */
+/** variant: dev-r2 | dev-nor2 | dev-home | dev-home-edit | prod | prod-off. The two home variants are dev-r2 with their own state. */
 export function variantFor(port) {
-  return { [EDGE_PORTS.devR2]: 'dev-r2', [EDGE_PORTS.devNoR2]: 'dev-nor2', [EDGE_PORTS.prod]: 'prod', [EDGE_PORTS.prodOff]: 'prod-off' }[port];
+  return { [EDGE_PORTS.devR2]: 'dev-r2', [EDGE_PORTS.devNoR2]: 'dev-nor2', [EDGE_PORTS.prod]: 'prod', [EDGE_PORTS.prodOff]: 'prod-off', [EDGE_PORTS.homePlain]: 'dev-home', [EDGE_PORTS.homeEdit]: 'dev-home-edit' }[port];
 }
 
 export function makeProject(port, variant = variantFor(port)) {
@@ -44,7 +44,7 @@ export function makeProject(port, variant = variantFor(port)) {
     'database_name = "portfolio-db"',
     `database_id = "${DB_ID}"`,
     `migrations_dir = ${JSON.stringify(path.join(SITE, 'migrations'))}`,
-    ...(variant === 'dev-r2' ? ['[[r2_buckets]]', 'binding = "ASSETS_BUCKET"', 'bucket_name = "portfolio-assets"'] : []),
+    ...(['dev-r2', 'dev-home', 'dev-home-edit'].includes(variant) ? ['[[r2_buckets]]', 'binding = "ASSETS_BUCKET"', 'bucket_name = "portfolio-assets"'] : []),
     '',
   ].join('\n');
   fs.writeFileSync(path.join(dir, 'wrangler.toml'), toml);

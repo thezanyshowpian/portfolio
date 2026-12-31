@@ -13,7 +13,7 @@ export function openTestDb(upTo = 99): D1Like & { raw: DatabaseSync } {
   for (const f of fs.readdirSync(MIGRATIONS).filter((n) => n.endsWith('.sql')).sort()) {
     if (Number(f.slice(0, 4)) <= upTo) raw.exec(fs.readFileSync(path.join(MIGRATIONS, f), 'utf8'));
   }
-  const isRead = (sql: string) => /^\s*(select|with)\b/i.test(sql);
+  const isRead = (sql: string) => /^\s*(select|with|pragma)\b/i.test(sql) || /\breturning\b/i.test(sql);
   const mk = (sql: string, params: unknown[] = []): D1Stmt & { exec(): { results: unknown[]; meta: { changes: number; last_row_id: number } } } => {
     const exec = () => {
       const st = raw.prepare(sql);

@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { FAKE_JWKS_PORT, SITE, makeProject } from './make-wrangler-test.mjs';
+import { PREVIEW_PORT, inspectorPort } from './ports.mjs';
 
 const port = Number(process.argv[2]);
 const proj = makeProject(port);
@@ -14,9 +15,8 @@ const wrangler = path.join(SITE, 'node_modules', '.bin', 'wrangler');
 const run = (args) => spawnSync(wrangler, args, { cwd: proj.dir, env: proj.env, encoding: 'utf8' });
 
 // dist/ is produced by the chromium webServer's build; wait for its preview to answer before starting.
-const previewPort = Number(process.env.PW_PORT ?? 4399);
 for (let i = 0; i < 240; i++) {
-  const ok = await fetch(`http://localhost:${previewPort}/`).then((r) => r.ok, () => false);
+  const ok = await fetch(`http://localhost:${PREVIEW_PORT}/`).then((r) => r.ok, () => false);
   if (ok) break;
   await new Promise((r) => setTimeout(r, 1000));
 }
@@ -41,10 +41,15 @@ if (proj.variant === 'prod') {
     res.setHeader('Content-Type', 'application/json');
     res.end(JSON.stringify({ keys: [pub], public_cert: {}, public_certs: [] }));
   });
-  jwks.listen(FAKE_JWKS_PORT, '127.0.0.1');
+  // A busy JWKS port must fail here, before wrangler is spawned: otherwise the server would check tokens against
+  // another checkout's keys, or be left orphaned.
+  await new Promise((resolve, reject) => {
+    jwks.once('error', reject);
+    jwks.listen(FAKE_JWKS_PORT, '127.0.0.1', resolve);
+  });
 }
 
-const args = ['pages', 'dev', '--port', String(port), '--ip', '127.0.0.1', '--persist-to', proj.persist, ...proj.bindings.flatMap((b) => ['--binding', b])];
+const args = ['pages', 'dev', '--port', String(port), '--ip', '127.0.0.1', '--inspector-port', String(inspectorPort(port)), '--persist-to', proj.persist, ...proj.bindings.flatMap((b) => ['--binding', b])];
 const child = spawn(wrangler, args, { cwd: proj.dir, env: proj.env, stdio: ['ignore', 'inherit', 'inherit'] });
 const stop = () => {
   child.kill('SIGTERM');

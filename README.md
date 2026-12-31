@@ -33,11 +33,13 @@ npm run test:lh                    # Lighthouse (performance, accessibility, bes
 node src/components/hero/model.check.ts       # transformer model against golden cases
 node src/components/hero/predictor.check.ts   # next-token predictor check
 npm run check:lm                   # all language-model checks (core, precomputed, predict, cloud, hero)
-npm run check:admin                # Node checks for the admin backend (Access JWT verifier, preview tokens, html safety, slugs, cache keys)
+npm run check:admin                # every src/server/**/*.check.ts and src/admin/**/*.check.ts (Access JWT, preview tokens, html safety, slugs, cache keys, migration upgrade, ...)
 npm run functions:build            # compile functions/ with wrangler to check they build
 ```
 
-`npm run test:e2e` runs two Playwright projects. `chromium` is the public site on `astro preview` (port 4399). `edge` tests the admin API, the admin page and the blog routes against `wrangler pages dev` servers that use a local D1 database and local R2 only (nothing remote, no Cloudflare login). `scripts/dev/serve-edge.mjs <port>` starts each one from a generated config without `[ai]`, because Workers AI is always remote, even locally: 4398 has the dev bypass, D1 and R2; 4397 has the dev bypass and D1 but no R2; 4396 is production-like (Access JWT checked against a fake JWKS server); 4395 is production-like with `ACCESS_*` unset. Each server wipes its own state under `.wrangler/test-<port>` and applies the migrations on start. Run only the edge project with `npx playwright test --project=edge`. `npm run edge:prep` just prints the generated config for a port.
+`npm run test:e2e` runs two Playwright projects. `chromium` is the public site on `astro preview` (port 4399). `edge` tests the admin API, the admin page and the blog routes against `wrangler pages dev` servers that use a local D1 database and local R2 only (nothing remote, no Cloudflare login). `scripts/dev/serve-edge.mjs <port>` starts each one from a generated config without `[ai]`, because Workers AI is always remote, even locally: 4398 has the dev bypass, D1 and R2; 4397 has the dev bypass and D1 but no R2; 4396 is production-like (Access JWT checked against a fake JWKS server); 4395 is production-like with `ACCESS_*` unset. Each server wipes its own state under `.wrangler/test-<port>` and applies the migrations on start.
+
+The port numbers above are the defaults. All of them derive from one variable, `PORT_BASE` (default 4390, see `scripts/dev/ports.mjs`): base+0 is the fake JWKS server, base+5 to base+8 are the edge servers (prod-off, prod, no R2, R2) and base+9 is `astro preview` (also used by `npm run test:lh`). To test two checkouts or git worktrees at the same time give each its own base, at least 10 apart, for example `PORT_BASE=4500 npm run test:e2e` and `PORT_BASE=4600 npm run test:e2e`. With a non-default base Playwright never reuses a server that is already listening; it stops with an "already used" error instead. Each edge server also uses inspector port port+5000. Run only the edge project with `npx playwright test --project=edge`. `npm run edge:prep` just prints the generated config for a port.
 
 `npm run test:e2e` accepts Playwright flags after `--`, for example `npx playwright test --grep @hero` to run only the hero tests.
 
@@ -101,7 +103,8 @@ Dashboard > AI > Workers AI analytics (neurons per day).
 
 ```
 public/                 static files served as-is (favicon.svg, about.webp, resume.pdf)
-src/content.config.ts   zod schemas for every collection
+src/content.config.ts   the content collections
+src/lib/schemas.ts      zod schemas for every collection (shared with Pages Functions)
 src/content/            all editable copy
   profile/profile.json
   skills/skills.json
@@ -300,6 +303,10 @@ New and changed endpoints (all need the same auth, JSON content type and `Origin
 | `DELETE /api/admin/posts/:id?expected_version=` | Unchanged: permanent purge (works on live or trashed posts, keeps a final revision). |
 | `POST /api/admin/posts/:id/duplicate` | 201, a draft copy titled "<title> (copy)" with slug `<slug>-copy`, `-copy-2`, ... |
 | `POST /api/admin/reindex` | Body `{after?, limit?}`; see above. |
+
+### Migration 0005 (documents and site content groundwork)
+
+`migrations/0005_entities.sql` rebuilds the `revisions` table so it can also hold document and site content revisions (all rows and ids are kept) and adds the `docs_version` and `site_version` counters. Apply it to the live database before deploying the matching code: `npx wrangler d1 migrations apply portfolio-db --remote`.
 
 ### Troubleshooting
 

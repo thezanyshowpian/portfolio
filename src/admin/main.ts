@@ -3,6 +3,7 @@
 import './embed.css';
 import { api, upload, uploadWithProgress, describe, ApiError } from './api.ts';
 import { resizeToWebp } from './image.ts';
+import { createTabs } from './tabs/registry.ts';
 import { apply, checkEmbedLink, EMBEDS, imageMarkdown, insertBlock, insertEmbed, shortcut, TOOLS, type Action, type EmbedKind, type EmbedOpts, type Sel } from './md-actions.ts';
 import { MAX_VIDEO_BYTES, posterFromVideo, probeVideo } from './video.ts';
 import { clearDraft, readDraft, writeDraft } from './autosave.ts';
@@ -144,15 +145,24 @@ el.themeBtn.addEventListener('click', () => {
 syncTheme();
 
 // ---------- tabs ----------
-function showTab(t: 'posts' | 'audit') {
+function showTab(t: string) {
   el.viewPosts.hidden = t !== 'posts';
   el.viewAudit.hidden = t !== 'audit';
   el.tabPosts.setAttribute('aria-pressed', String(t === 'posts'));
   el.tabAudit.setAttribute('aria-pressed', String(t === 'audit'));
+  extraTabs.show(t);
   if (t === 'audit') void loadAudit(true);
 }
 el.tabPosts.addEventListener('click', () => showTab('posts'));
 el.tabAudit.addEventListener('click', () => showTab('audit'));
+// Documents, Site content, Dashboard (hidden until ready).
+const extraTabs = createTabs({
+  nav: el.tabAudit.parentElement as HTMLElement,
+  beforeBtn: el.tabAudit,
+  main: el.viewAudit.parentElement as HTMLElement,
+  ctx: { api, upload, uploadWithProgress, say, confirm: ask, describe: (e, byCode) => (e instanceof ApiError && byCode?.[e.code]) || describe(e) },
+  onSelect: showTab,
+});
 
 // ---------- sign-in state ----------
 async function loadMe() {
@@ -421,7 +431,7 @@ el.when.addEventListener('input', () => { syncUi(); markDirty(false); });
 for (const n of [el.tags, el.refUrl, el.refSource, el.excerpt, el.series, el.part]) n.addEventListener('input', () => markDirty(false));
 el.md.addEventListener('input', () => markDirty(true));
 window.addEventListener('beforeunload', (e) => {
-  if (state.dirty) e.preventDefault();
+  if (state.dirty || extraTabs.isDirty()) e.preventDefault();
 });
 
 function readForm() {

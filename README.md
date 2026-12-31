@@ -103,7 +103,8 @@ Dashboard > AI > Workers AI analytics (neurons per day).
 
 ```
 public/                 static files served as-is (favicon.svg, about.webp, resume.pdf)
-src/content.config.ts   zod schemas for every collection
+src/content.config.ts   the content collections
+src/lib/schemas.ts      zod schemas for every collection (shared with Pages Functions)
 src/content/            all editable copy
   profile/profile.json
   skills/skills.json
@@ -302,6 +303,10 @@ New and changed endpoints (all need the same auth, JSON content type and `Origin
 | `DELETE /api/admin/posts/:id?expected_version=` | Unchanged: permanent purge (works on live or trashed posts, keeps a final revision). |
 | `POST /api/admin/posts/:id/duplicate` | 201, a draft copy titled "<title> (copy)" with slug `<slug>-copy`, `-copy-2`, ... |
 | `POST /api/admin/reindex` | Body `{after?, limit?}`; see above. |
+
+### Migration 0005 (documents and site content groundwork)
+
+`migrations/0005_entities.sql` rebuilds the `revisions` table so it can also hold document and site content revisions (all rows and ids are kept) and adds the `docs_version` and `site_version` counters. Apply it to the live database before deploying the matching code: `npx wrangler d1 migrations apply portfolio-db --remote`.
 
 ### Troubleshooting
 

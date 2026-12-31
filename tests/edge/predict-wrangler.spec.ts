@@ -126,7 +126,8 @@ test(`${LIMIT} calls by one visitor, then 429 with no model call, and the counts
   expect((await prompts()).length).toBe(calls + LIMIT + 1);
 
   // The outcome counters are written after the answer (waitUntil).
-  const total = base + LIMIT + 1;
-  await expect.poll(async () => (await usage()).daily.map((d) => [d.checks, d.model]), { message: log }).toEqual([[total, total]]);
+  // Two model calls came before (the first two tests). `checks` is taken from what D1 held: a first, cold check that
+  // ran past its time limit is allowed without being counted.
+  await expect.poll(async () => (await usage()).daily.map((d) => [d.checks, d.model]), { message: log }).toEqual([[base + LIMIT + 1, 2 + LIMIT + 1]]);
   expect((await usage()).visitors.map((v) => v.n).at(-1)).toBe(LIMIT);
 });

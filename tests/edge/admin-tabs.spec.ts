@@ -1,6 +1,7 @@
 // The admin tab registry: which tabs show, lazy mounting, and that switching never loses an unsaved edit.
 // Independent of what the real tab modules render: they are replaced by a fake chunk where one is needed.
 import { expect, test, type Page } from '@playwright/test';
+import comments from '../../src/admin/tabs/comments.meta.ts';
 import content from '../../src/admin/tabs/content.meta.ts';
 import dashboard from '../../src/admin/tabs/dashboard.meta.ts';
 import docs from '../../src/admin/tabs/docs.meta.ts';
@@ -29,7 +30,8 @@ async function openWithAllTabs(page: Page) {
 
 test('by default only finished tabs are listed, in order', async ({ page }) => {
   await openAdmin(page);
-  const ready = [docs, content, dashboard].filter((m) => m.ready).map((m) => m.label);
+  // The Comments button also carries the number waiting for review.
+  const ready = [docs, content, comments, dashboard].filter((m) => m.ready).map((m) => (m === comments ? /^Comments( \(\d+\))?$/ : m.label));
   await expect(nav(page).getByRole('button')).toHaveText(['Posts', ...ready, 'Audit']);
 });
 
@@ -50,9 +52,9 @@ test('unsaved post edits survive Posts <-> Audit', async ({ page }) => {
 test('?tabs=all: lazy tabs mount once, keep their edits and guard the page', async ({ page }) => {
   await page.route(CHUNK, (r) => r.fulfill({ contentType: 'text/javascript', body: FAKE }));
   const chunks: string[] = [];
-  page.on('request', (r) => /\/_astro\/(docs|content|dashboard)[.-]/.test(r.url()) && chunks.push(r.url()));
+  page.on('request', (r) => /\/_astro\/(docs|content|comments|dashboard)[.-]/.test(r.url()) && chunks.push(r.url()));
   await openWithAllTabs(page);
-  await expect(nav(page).getByRole('button')).toHaveText(['Posts', 'Documents', 'Site content', 'Dashboard', 'Audit']);
+  await expect(nav(page).getByRole('button')).toHaveText(['Posts', 'Documents', 'Site content', /^Comments( \(\d+\))?$/, 'Dashboard', 'Audit']);
   expect(chunks, 'tab code is not fetched before a tab is opened').toEqual([]);
 
   await page.getByLabel('Title').fill('Kept');

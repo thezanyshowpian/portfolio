@@ -22,6 +22,9 @@ export { FAKE_JWKS_PORT };
 export const SITE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 export const DB_ID = 'b3c7422c-286d-434f-93e5-8ef64c962ffb';
 export const PREVIEW_SECRET = 'edge-test-preview-secret';
+export const TURNSTILE_SITE_KEY = '1x00000000000000000000AA';
+/** The dev-r2 server takes comments; its siteverify is a local fake (serve-edge.mjs) on this port. */
+export const verifierPort = (port) => port + 10000;
 
 /** variant: dev-r2 | dev-nor2 | dev-home | dev-home-edit | prod | prod-off. The two home variants are dev-r2 with their own state. */
 export function variantFor(port) {
@@ -52,6 +55,7 @@ export function makeProject(port, variant = variantFor(port)) {
 
   const bindings = [];
   if (variant.startsWith('dev')) bindings.push('ADMIN_DEV=1', `PREVIEW_SECRET=${PREVIEW_SECRET}`);
+  if (variant === 'dev-r2') bindings.push(`TURNSTILE_SITE_KEY=${TURNSTILE_SITE_KEY}`, 'TURNSTILE_SECRET=edge-test-secret', `TURNSTILE_VERIFY_URL=http://127.0.0.1:${verifierPort(port)}/siteverify`);
   if (variant === 'prod') {
     bindings.push('ACCESS_TEAM_DOMAIN=testteam', 'ACCESS_AUD=test-aud-tag', `ACCESS_JWKS_URL=http://127.0.0.1:${FAKE_JWKS_PORT}/certs`, `PREVIEW_SECRET=${PREVIEW_SECRET}`);
   }

@@ -69,6 +69,12 @@ function aiCard(d: Overview) {
   );
 }
 
+function commentsCard(d: Overview) {
+  const c = d.comments;
+  if (!c) return card('comments', 'Comments', note('No comment data. Apply database migration 0009.'));
+  return card('comments', 'Comments', note(c.pending ? `${c.pending} waiting for your approval (see the Comments tab).` : 'Nothing waiting for approval.', 'dbig'), note(`${c.approved} published.`));
+}
+
 function auditCard(d: Overview) {
   if (!d.audit) return card('audit', 'Recent changes', note('The audit log could not be read.'));
   if (!d.audit.length) return card('audit', 'Recent changes', note('Nothing yet.'));
@@ -145,7 +151,7 @@ export function mount(container: HTMLElement, ctx: TabContext): TabHandle {
     try {
       const d = await ctx.api<Overview>('GET', '/dashboard');
       renderBackup(d);
-      cards.replaceChildren(backupCard, aiCard(d), postsCard(d), storageCard(d), auditCard(d));
+      cards.replaceChildren(backupCard, commentsCard(d), aiCard(d), postsCard(d), storageCard(d), auditCard(d));
     } catch (e) {
       cards.replaceChildren(note('The dashboard could not be loaded. Press Refresh to try again.'));
       fail(e);

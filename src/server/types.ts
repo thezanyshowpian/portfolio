@@ -37,6 +37,11 @@ export type Env = {
   /** [vars] of /api/predict, also read by the dashboard: daily model-call cap and the on switch. */
   DAILY_CAP?: string;
   PREDICT_ENABLED?: string;
+  /** Blog comments: Turnstile widget key ([vars]) and secret. Either one empty = the form is hidden and nothing is accepted. */
+  TURNSTILE_SITE_KEY?: string;
+  TURNSTILE_SECRET?: string;
+  /** Test-only replacement for the siteverify endpoint; honoured only when the request host is localhost / 127.0.0.1. */
+  TURNSTILE_VERIFY_URL?: string;
 };
 
 export type PostKind = 'post' | 'reference';

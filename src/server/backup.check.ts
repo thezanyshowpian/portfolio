@@ -50,6 +50,17 @@ async function seedFeatures(db: ReturnType<typeof openTestDb>) {
   await saveContent(db, project, 0, { data: { title: 'Big' }, markdown: nasty(60_000, 'k'), html: `<p>${nasty(120_000, 'c')}</p>` }, 'update', 'me', 11);
 }
 
+/** A comment with its reply (self foreign key), per-post state, the site switch off, and a deleted highest id. */
+function seedComments(db: ReturnType<typeof openTestDb>) {
+  const run = (sql: string) => db.raw.exec(sql);
+  run("INSERT INTO comments (post_id,author_kind,name,body,status,created_at) VALUES (2,'reader','Ann','it''s; --\nfine','approved',1)");
+  run("INSERT INTO comments (post_id,parent_id,author_kind,name,body,status,created_at,decided_at) VALUES (2,1,'owner','Me','reply','approved',2,2)");
+  run("INSERT INTO comments (post_id,author_kind,name,body,status,created_at) VALUES (3,'reader','B','held','pending',3),(3,'reader','C','gone','trash',4)");
+  run('DELETE FROM comments WHERE id=4');
+  run('INSERT INTO post_comment_state (post_id,version,closed) VALUES (2,3,0),(3,0,1)');
+  run("UPDATE site_meta SET value='0' WHERE key='comments_enabled'");
+}
+
 async function seed(db: ReturnType<typeof openTestDb>) {
   db.raw.exec(EXTRA);
   const run = (sql: string, ...p: unknown[]) => db.raw.prepare(sql).run(...(p as never[]));
@@ -61,6 +72,7 @@ async function seed(db: ReturnType<typeof openTestDb>) {
   run('UPDATE posts SET html=?, markdown=?, plain=? WHERE id=2', nasty(1_200_000, 'h'), nasty(500_000, 'm'), 'walrus ' + nasty(200_000, 'p'));
   run('UPDATE assets SET post_id=2 WHERE id=1');
   run("INSERT INTO revisions (entity,entity_id,version,action,snapshot,created_at) VALUES ('post',2,1,'create',?,1)", JSON.stringify({ html: nasty(900_000, 'r') }));
+  seedComments(db);
   await seedFeatures(db); // before the insert-and-delete below, which tests the revisions high-water mark
   run("INSERT INTO revisions (entity,entity_id,version,action,snapshot,created_at) VALUES ('post',9,1,'create','{}',1)");
   run('DELETE FROM revisions WHERE entity_id=9'); // sequence stays at 2
@@ -74,7 +86,7 @@ async function seed(db: ReturnType<typeof openTestDb>) {
   run('INSERT INTO usage_daily (day,checks,model) VALUES (1,3,3)');
 }
 
-export const DUMP_TABLES = ['assets', 'posts', 'revisions', 'audit', 'site_meta', 'authors', 'post_authors', 'docs', 'doc_passages', 'site_content', 'gizmos', 'pairs', 'usage_daily', 'sqlite_sequence'];
+export const DUMP_TABLES = ['assets', 'posts', 'revisions', 'audit', 'site_meta', 'authors', 'post_authors', 'docs', 'doc_passages', 'site_content', 'comments', 'post_comment_state', 'gizmos', 'pairs', 'usage_daily', 'sqlite_sequence'];
 const hang = { bind: () => hang, first: () => new Promise(() => {}), all: () => new Promise(() => {}), run: () => new Promise(() => {}) };
 const dump = (db: ReturnType<typeof openTestDb>, t: string) =>
   db.raw.prepare(`SELECT * FROM ${t}${t === 'sqlite_sequence' ? " WHERE name<>'backup_runs'" : ''}`).all().map((r) => JSON.stringify(r)).sort();
@@ -155,6 +167,19 @@ console.log(`round trip: ${restored.rows} rows, ${run.parts} parts (largest ${bi
   assert.equal(m.store.size, r.run.parts + 1, 'parts of the abandoned pass must be gone');
   const text = m.text(manifestKey(r.run.name)) + Array.from({ length: r.run.parts }, (_, i) => m.text(partKey(r.run.name, i + 1))).join('');
   assert.equal(restoreSql(text).rows, restored.rows + 1);
+}
+
+// ---- a reader posting during the run does not start it again ----
+{
+  const db = openTestDb();
+  await seed(db);
+  const m = memoryR2();
+  const quiet = await full(db, m.bucket, Date.UTC(2027, 0, 3));
+  const r = await full(db, m.bucket, Date.UTC(2027, 0, 4), (n) => {
+    if (n === 2) db.raw.exec("INSERT INTO comments (post_id,author_kind,name,body,status,created_at) VALUES (2,'reader','Late','x','pending',9)");
+  });
+  assert.equal(r.run.consistent, 1);
+  assert.equal(r.steps, quiet.steps, 'the run must not restart');
 }
 
 // ---- a large row copied again as a small one: the later copy wins ----

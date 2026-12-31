@@ -8,6 +8,7 @@ import { reindexChunk } from './maintenance.ts';
 import { handleOembed } from './oembed.ts';
 import { HttpError, err, json, num, readJson, type RouteCtx } from './http.ts';
 import { PREVIEW_TTL_MS, signPreviewToken } from './preview.ts';
+import { handleComments } from './routes/comments.ts';
 import { handleContent } from './routes/content.ts';
 import { handleDashboard } from './routes/dashboard.ts';
 import { handleDocs } from './routes/docs.ts';
@@ -51,11 +52,12 @@ export async function handleAdmin(req: Request, env: Env, exec?: { waitUntil?(p:
     const now = Date.now();
 
     // ---- areas with their own module. `return await` so that their errors reach the catch below ----
-    if (seg[0] === 'docs' || seg[0] === 'content' || seg[0] === 'dashboard') {
+    if (seg[0] === 'docs' || seg[0] === 'content' || seg[0] === 'dashboard' || seg[0] === 'comments') {
       const waitUntil = (p: Promise<unknown>) => (exec?.waitUntil ? exec.waitUntil(p) : void p.catch(() => {}));
       const ctx: RouteCtx = { req, env, url, db, seg, method, actor, now, waitUntil };
       if (seg[0] === 'docs') return await handleDocs(ctx);
       if (seg[0] === 'content') return await handleContent(ctx);
+      if (seg[0] === 'comments') return await handleComments(ctx);
       return await handleDashboard(ctx);
     }
 

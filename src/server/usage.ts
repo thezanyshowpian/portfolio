@@ -72,10 +72,11 @@ export function visitorNetwork(ip: string): string {
 
 const hex = (b: ArrayBuffer | Uint8Array): string => Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join('');
 
-async function visitorKey(salt: string, ip: string): Promise<string> {
+/** HMAC-SHA256 of `message` under the day's salt, 32 hex characters. Give every use its own message prefix. */
+export async function saltedHash(salt: string, message: string): Promise<string> {
   const enc = new TextEncoder();
   const key = await crypto.subtle.importKey('raw', enc.encode(salt), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  return hex(await crypto.subtle.sign('HMAC', key, enc.encode(visitorNetwork(ip)))).slice(0, 32);
+  return hex(await crypto.subtle.sign('HMAC', key, enc.encode(message))).slice(0, 32);
 }
 
 /** Drops salts and visitor rows of earlier days (nothing reads them after midnight UTC), and daily counters older than 30 days. Throws on D1 errors. */
@@ -88,21 +89,30 @@ export async function purgeUsage(db: D1Like, now: number): Promise<void> {
   ]);
 }
 
+/**
+ * Today's salt. `known` is the value the caller already read. When there is none, it is created and the rows of earlier
+ * days are purged, so whichever feature needs the salt first also does the purge. Throws on D1 errors.
+ */
+export async function daySalt(db: D1Like, now: number, known?: string | null): Promise<string | null> {
+  if (known) return known;
+  const day = dayOf(now);
+  // INSERT OR IGNORE then SELECT: concurrent first calls end up with the same salt.
+  await db.prepare('INSERT OR IGNORE INTO usage_salt (day,salt) VALUES (?,?)').bind(day, hex(crypto.getRandomValues(new Uint8Array(32)))).run();
+  const salt = (await db.prepare('SELECT salt FROM usage_salt WHERE day=?').bind(day).first<{ salt: string }>())?.salt;
+  if (!salt) return null;
+  await purgeUsage(db, now);
+  return salt;
+}
+
 async function check(db: D1Like, ip: string, now: number): Promise<VisitorCheck> {
   const day = dayOf(now);
   const head = await db
     .prepare('SELECT (SELECT salt FROM usage_salt WHERE day=?) AS salt, (SELECT checks FROM usage_daily WHERE day=?) AS checks')
     .bind(day, day)
     .first<{ salt: string | null; checks: number | null }>();
-  let salt = head?.salt;
-  if (!salt) {
-    // First call of the day. INSERT OR IGNORE then SELECT: concurrent first calls end up with the same salt.
-    await db.prepare('INSERT OR IGNORE INTO usage_salt (day,salt) VALUES (?,?)').bind(day, hex(crypto.getRandomValues(new Uint8Array(32)))).run();
-    salt = (await db.prepare('SELECT salt FROM usage_salt WHERE day=?').bind(day).first<{ salt: string }>())?.salt;
-    if (!salt) return UNKNOWN;
-    await purgeUsage(db, now);
-  }
-  const visitor = await visitorKey(salt, ip);
+  const salt = await daySalt(db, now, head?.salt);
+  if (!salt) return UNKNOWN;
+  const visitor = await saltedHash(salt, visitorNetwork(ip));
   const used = () => db.prepare('SELECT n FROM usage_visitors WHERE day=? AND visitor=?').bind(day, visitor).first<{ n: number }>();
   const verdict = async (): Promise<VisitorCheck> => (((await used())?.n ?? 0) >= VISITOR_DAILY_LIMIT ? { allowed: false, remaining: 0 } : UNKNOWN);
   if ((head?.checks ?? 0) >= CHECK_CEILING) return verdict();

@@ -104,9 +104,9 @@ export async function discover(db: D1Like): Promise<{ tables: TableInfo[]; fts: 
   return { tables, fts: virtual.filter((v) => /\bfts[345]\b/i.test(v.sql ?? '')).map((v) => v.name), migrations };
 }
 
-/** Changes whenever an admin write happens (audit row or new AUTOINCREMENT id). */
+/** Changes whenever an admin write happens (audit row or new AUTOINCREMENT id). Readers posting comments is not one: it must not restart a running backup. */
 async function writeMark(db: D1Like): Promise<string> {
-  const r = await db.prepare('SELECT (SELECT MAX(id) FROM audit) AS a, (SELECT SUM(seq) FROM sqlite_sequence WHERE name<>\'backup_runs\') AS s, (SELECT group_concat(value) FROM site_meta) AS m').first();
+  const r = await db.prepare('SELECT (SELECT MAX(id) FROM audit) AS a, (SELECT SUM(seq) FROM sqlite_sequence WHERE name NOT IN (\'backup_runs\',\'comments\')) AS s, (SELECT group_concat(value) FROM site_meta) AS m').first();
   return JSON.stringify(r);
 }
 

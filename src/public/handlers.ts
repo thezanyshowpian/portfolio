@@ -1,6 +1,9 @@
 // Public blog handlers. Functions under functions/ are thin adapters around these.
 // Request path = D1 reads + string splice. No markdown / sanitiser / highlight code here (10 ms CPU budget).
 import { feedItems, getPostGate, getPostPage, getPreviewSecret, listLive, listPublished, liveSignature, sitemapItems, verifyPreviewToken } from '../server/index.ts';
+import { listPublicComments } from '../server/comments-public.ts';
+import type { CommentGate } from '../server/public.ts';
+import { commentsSection, type Section } from './comments-section.ts';
 import type { Ctx, Env } from './env.ts';
 import { PER_PAGE, indexPage, notFoundPage, postPage, rssXml, sitemapXml, splice, type IndexQuery, type Page } from './render.ts';
 import { getShell } from './shell.ts';
@@ -37,7 +40,8 @@ const shortKey = (key: string) => key.replace(/^https?:\/\/[^/]+/, '');
 /** Cache keys: every public page keys on contentVersion (any write), dueCount (a scheduled post became due: no write happens) and the build id. */
 type Sig = { contentVersion: number; dueCount: number };
 const sigPart = (s: Sig, buildId: string) => `cv=${s.contentVersion}&dc=${s.dueCount}&b=${encodeURIComponent(buildId)}`;
-export const postKey = (origin: string, slug: string, version: number, s: Sig, buildId: string) => `${origin}/blog/${encodeURIComponent(slug)}?v=${version}&${sigPart(s, buildId)}`;
+export const postKey = (origin: string, slug: string, version: number, s: Sig, buildId: string, c: CommentGate | null, siteKey: string) =>
+  `${origin}/blog/${encodeURIComponent(slug)}?v=${version}&${sigPart(s, buildId)}&cm=${c ? `${+c.enabled}.${+c.closed}.${c.version}` : 'x'}&f=${encodeURIComponent(siteKey)}`;
 export const indexKey = (origin: string, q: IndexQuery, s: Sig, buildId: string) =>
   `${origin}/blog?${q.tag ? `tag=${encodeURIComponent(q.tag)}&` : ''}page=${q.page}&${sigPart(s, buildId)}`;
 export const feedKey = (origin: string, file: string, s: Sig, buildId: string) => `${origin}/${file}?${sigPart(s, buildId)}`;
@@ -63,14 +67,27 @@ export async function handlePost({ request, env, params, waitUntil }: Ctx): Prom
     const gate = await getPostGate(env.DB, slug, now);
     if (!gate || !gate.live) return notFound(t0, shell.html);
 
-    const key = postKey(url.origin, slug, gate.version, gate, shell.buildId);
+    // The form needs both the widget key and its secret.
+    const siteKey = env.TURNSTILE_SECRET ? (env.TURNSTILE_SITE_KEY ?? '') : '';
+    const key = postKey(url.origin, slug, gate.version, gate, shell.buildId, gate.comments, siteKey);
     const hit = await cached(key, t0);
     if (hit) return hit;
 
     const p = await getPostPage(env.DB, slug, { now });
     if (!p) return notFound(t0, shell.html);
-    const res = new Response(splice(shell.html, postPage(p)), { headers: head({ 'Cache-Control': POST_CC, 'x-cache': 'MISS', 'x-cache-key': shortKey(key) }, t0) });
-    waitUntil(caches_().put(new Request(key), res.clone()));
+    let section: Section | null = null;
+    let complete = true;
+    if (gate.comments && p.kind === 'post') {
+      try {
+        const open = gate.comments.enabled && !gate.comments.closed;
+        section = commentsSection({ ...(await listPublicComments(env.DB, p.id)), slug: p.slug, open, siteKey });
+      } catch {
+        // Serve the post without the section, and do not keep this copy.
+        complete = false;
+      }
+    }
+    const res = new Response(splice(shell.html, postPage(p, undefined, section)), { headers: head({ 'Cache-Control': complete ? POST_CC : 'no-store', 'x-cache': 'MISS', 'x-cache-key': shortKey(key) }, t0) });
+    if (complete) waitUntil(caches_().put(new Request(key), res.clone()));
     return res;
   } catch {
     return unavailable(t0);

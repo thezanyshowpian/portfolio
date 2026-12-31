@@ -8,7 +8,7 @@ A single-page static portfolio built with Astro and TypeScript, using plain CSS 
 - Plain CSS with design tokens in `src/styles/tokens.css`
 - Content collections validated with zod (`src/content.config.ts`)
 - Playwright and axe for end-to-end and accessibility tests, Lighthouse for performance checks
-- Cloudflare Pages Functions with D1 (posts, documents, site content, usage counts, revisions, audit) and R2 (blog images, backups) behind Cloudflare Access for the admin page (see "Admin")
+- Cloudflare Pages Functions with D1 (posts, documents, site content, comments, usage counts, revisions, audit) and R2 (blog images, backups) behind Cloudflare Access for the admin page (see "Admin")
 - `marked` and DOMPurify in the admin editor only; they are loaded on `/admin` and never reach the public pages
 
 ## Prerequisites
@@ -77,6 +77,8 @@ This calls Workers AI on your real account even locally and uses (bills) neurons
 | `ACCESS_TEAM_DOMAIN` | Cloudflare Access team name (the part before `.cloudflareaccess.com`). Empty makes the admin API answer 403. |
 | `ACCESS_AUD` | Application Audience tag of the Access application covering `/admin*` and `/api/admin*`. |
 | `PREVIEW_SECRET` | Secret (not a variable): set with `wrangler pages secret put`. Signs preview links. |
+| `TURNSTILE_SITE_KEY` | Public key of the Turnstile widget used by blog comments. Empty hides the form. |
+| `TURNSTILE_SECRET` | Secret of the same widget: set with `wrangler pages secret put`. Without it the form is hidden and nothing is accepted. |
 
 ### Cost
 
@@ -216,7 +218,7 @@ The site is a static build and needs no adapter. The source is at github.com/the
 
 ## Admin
 
-`/admin` is a static editor page. It talks to `/api/admin/*`, which runs as a Pages Function and stores posts, documents and site content in D1 and images in R2. Saving writes straight to the live site: there is no staging step. Every write to a post, document or site content section keeps a revision and an audit entry, so mistakes can be undone (see "Undo and history"). Besides the post editor and the Audit tab it has the Documents, Site content and Dashboard tabs described below.
+`/admin` is a static editor page. It talks to `/api/admin/*`, which runs as a Pages Function and stores posts, documents and site content in D1 and images in R2. Saving writes straight to the live site: there is no staging step. Every write to a post, document or site content section keeps a revision and an audit entry, so mistakes can be undone (see "Undo and history"). Besides the post editor and the Audit tab it has the Documents, Site content, Comments and Dashboard tabs described below.
 
 What the editor does: list posts with status chips and a filter; write Markdown with a live sanitised preview; auto-suggest the slug from the title; post or reference kind (a reference post links out to a page written elsewhere, with a source name); excerpt and tags; upload a cover or inline image (resized in the browser to WebP, long edge at most 1600 px, alt text required); Save draft, Publish, Unpublish, Schedule, Delete (asks to confirm, with Undo delete afterwards), Preview link (valid 24 hours, copy button); History with view and restore; an Audit tab.
 
@@ -226,7 +228,7 @@ The page is not linked from anywhere on the site and carries `noindex`. `public/
 
 Do both before the code that needs them goes live:
 
-1. Apply the migrations to the live database: `npx wrangler d1 migrations apply portfolio-db --remote`. This includes `0005` to `0008`: `0005_entities.sql` rebuilds the `revisions` table so it can also hold document and site content revisions (all rows and ids are kept) and adds the `docs_version` and `site_version` counters, `0006_docs.sql` adds the documents tables, `0007_site_content.sql` the site content table, and `0008_usage_backup.sql` the usage counters and backup runs.
+1. Apply the migrations to the live database: `npx wrangler d1 migrations apply portfolio-db --remote`. This includes `0005` to `0009`: `0005_entities.sql` rebuilds the `revisions` table so it can also hold document and site content revisions (all rows and ids are kept) and adds the `docs_version` and `site_version` counters, `0006_docs.sql` adds the documents tables, `0007_site_content.sql` the site content table, `0008_usage_backup.sql` the usage counters and backup runs, and `0009_comments.sql` the comment tables (additive; until it is applied, posts show without a comment section).
 2. In the Pages project, Settings > Runtime, set "Fail open". The home page now runs a Function, and this lets the static page keep serving if the free plan's daily Function requests run out.
 
 ### Documents
@@ -237,9 +239,26 @@ The Documents tab holds the text the hero's predictions draw on: upload .txt, .m
 
 Edit the subtitle, About text, contact links, skills, project order and projects of the home page. The files in `src/content` stay the original; what you save goes on top of them and is live on the next page load. "Preview" shows a draft without saving. Every save is kept under History and can be restored. "Reset to original" goes back to the file. While a section is edited, later changes to its file do not show until you reset it. "New project" adds one; its address (`#project-...`) comes from the first title and never changes. "Remove from site" hides a project but keeps its text and history, and "Put back" shows it again. At least one project stays on the site, and there can be at most 30, counting the removed ones. Not editable here: name, default tagline and resume. Up to 8 contact links; the contact drawing adjusts to their number. If the database is unavailable, visitors get the last edited page or, if that is not at hand, the original. A new file under `functions/` must also be listed in `public/_routes.json`.
 
+### Comments
+
+Published posts (not reference posts) have a Comments section. Readers give a name and a comment, no email. Nothing is public until you approve it in the Comments tab; the number on the tab is what is waiting. There you can approve, mark as spam, move to the trash, restore (back to pending), delete for ever (from spam or trash only), reply as "Author" (publishes at once and approves the comment), edit your reply, act on several at once, and close comments on one post or on the whole site. Closed means no new comments; approved ones stay visible.
+
+Comment text is shown as plain text: line breaks are kept, links are not clickable. Comments with three or more links, filled in under 3 seconds or caught by the hidden field go to Spam. Limits: 5 comments an hour and 20 a day per visitor, 200 waiting for review (then the form pauses), 200 in spam (further spam is dropped), 200 shown on a post. No IP address is stored: the limits use a scrambled code with a new random key each day, removed within 2 days. Comments are part of the nightly backup, so a deleted one can remain in backups for up to 14 days. Post delete "for ever" also deletes its comments.
+
+To switch the form on (owner, once):
+
+1. Apply `0009_comments.sql`: `npx wrangler d1 migrations apply portfolio-db --remote`.
+2. In the Cloudflare dashboard open Turnstile and add a widget: mode Managed, hostname `adnankhalid.pages.dev` (the server only accepts a check made on the hostname that receives the comment).
+3. Put the widget's site key in `TURNSTILE_SITE_KEY` in `wrangler.toml`.
+4. Store the secret: `npx wrangler pages secret put TURNSTILE_SECRET --project-name adnankhalid`.
+5. Deploy. A secret only applies to deployments made after it was set.
+6. Deploy the backup Worker again (`npx wrangler deploy -c workers/backup/wrangler.toml`), so that a comment arriving during a backup does not make it start over.
+
+Preview deployments use the same database as production, so a comment posted there is a real one.
+
 ### Dashboard
 
-Shows post counts, the next scheduled post, storage, AI calls against `DAILY_CAP` (14 days), recent changes and backups. One visitor may cause 120 AI calls per UTC day; no IP address is stored.
+Shows post counts, comments waiting, the next scheduled post, storage, AI calls against `DAILY_CAP` (14 days), recent changes and backups. One visitor may cause 120 AI calls per UTC day; no IP address is stored.
 
 ### Backups
 

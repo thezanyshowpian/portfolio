@@ -1,0 +1,20 @@
+/* Scope rules under #view-comments. */
+#view-comments h2 { margin: 0; }
+#view-comments .chead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; }
+#view-comments .ccheck { display: inline-flex; flex-direction: row; align-items: center; gap: .45rem; min-height: 1.8rem; }
+#view-comments .ccheck input { width: auto; margin: 0; flex: none; }
+#view-comments details { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); padding: .5rem .8rem; margin: .6rem 0; }
+#view-comments summary { cursor: pointer; }
+#view-comments ul { list-style: none; margin: .4rem 0 0; padding: 0; }
+#view-comments .cposts li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem .8rem; padding: .25rem 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+#view-comments .cbar { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: .6rem 0 0; }
+#view-comments .cfilter button[aria-pressed="true"] { border-color: var(--trace); color: var(--trace); }
+#view-comments .citem { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); padding: .6rem .8rem; margin-bottom: .6rem; min-width: 0; overflow-wrap: anywhere; }
+#view-comments .cmeta { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .7rem; font-size: .8rem; color: var(--text-2); min-width: 0; }
+#view-comments .cmeta strong { color: var(--text); }
+#view-comments .cmeta a { color: var(--trace); }
+#view-comments .cbody { white-space: pre-wrap; unicode-bidi: plaintext; margin: .45rem 0; }
+#view-comments textarea { box-sizing: border-box; width: 100%; min-height: 6rem; resize: vertical; }
+#view-comments .cempty { color: var(--text-2); }
+#view-comments #comments-list:focus { outline: none; }
+#view-comments #comments-list:focus-visible { outline: 2px solid var(--trace); outline-offset: 4px; }

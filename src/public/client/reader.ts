@@ -171,6 +171,8 @@ function share() {
 }
 
 share();
+const commentForm = document.querySelector<HTMLFormElement>('.cm-form');
+if (commentForm) import('./comments.ts').then((m) => m.initComments(commentForm));
 const body = document.querySelector<HTMLElement>('.post-body');
 if (body) {
   codeCopy(body);

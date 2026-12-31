@@ -19,6 +19,8 @@ export type Overview = {
   storage: { media_bytes: number | null; media_files: number | null; db_bytes: number | null; backup_bytes: number | null };
   /** count_ceiling: the daily counters stop there. */
   ai: { today: number; count_ceiling: number; cap: number; enabled: boolean; visitor_limit: number; days: { day: string; calls: number; answered: number }[] } | null;
+  /** null = the comment tables are not there yet. */
+  comments: { pending: number; approved: number } | null;
   audit: { id: number; action: string; entity: string; summary: string; actor: string; at: number }[] | null;
   backup: { r2: boolean; ready: boolean; last: RunSummary | null; last_ok: RunSummary | null; stale: boolean; runs: RunSummary[] };
 };
@@ -70,18 +72,20 @@ export async function overview(db: D1Like, env: Env, now: number): Promise<Overv
     const cap = Number(env.DAILY_CAP);
     return { today: days[AI_DAYS - 1].calls, count_ceiling: RECORD_CEILING, cap: env.DAILY_CAP && Number.isFinite(cap) ? cap : DEFAULT_CAP, enabled: env.PREDICT_ENABLED === '1', visitor_limit: VISITOR_DAILY_LIMIT, days };
   });
+  const comments = attempt(async () => (await db.prepare("SELECT COALESCE(SUM(status='pending'),0) AS pending, COALESCE(SUM(status='approved'),0) AS approved FROM comments WHERE status IN ('pending','approved')").first<{ pending: number; approved: number }>())!);
   const audit = attempt(async () => (await db.prepare('SELECT id,action,entity,summary,actor,at FROM audit ORDER BY id DESC LIMIT 10').all<NonNullable<Overview['audit']>[number]>()).results);
   const runs = attempt(async () => (await db.prepare(`SELECT ${RUN_COLS} FROM backup_runs WHERE status<>'pruned' ORDER BY id DESC LIMIT 20`).all<RunSummary>()).results);
   const lastOk = attempt(async () => db.prepare(`SELECT ${RUN_COLS} FROM backup_runs WHERE status='ok' ORDER BY finished_at DESC, id DESC LIMIT 1`).first<RunSummary>());
   const kept = attempt(async () => (await db.prepare("SELECT COALESCE(SUM(bytes),0) AS b FROM backup_runs WHERE status='ok'").first<{ b: number }>())!.b);
 
-  const [p, d, m, size, a, au, r, ok, bk] = await Promise.all([posts, documents, media, dbBytes, ai, audit, runs, lastOk, kept]);
+  const [p, d, m, size, a, au, r, ok, bk, co] = await Promise.all([posts, documents, media, dbBytes, ai, audit, runs, lastOk, kept, comments]);
   return {
     now,
     posts: p,
     documents: d,
     storage: { media_bytes: m?.b ?? null, media_files: m?.n ?? null, db_bytes: size, backup_bytes: bk },
     ai: a,
+    comments: co,
     audit: au,
     backup: { r2: !!env.ASSETS_BUCKET, ready: r !== null, last: r?.[0] ?? null, last_ok: ok, stale: !ok || now - (ok.finished_at ?? 0) > STALE_BACKUP_MS, runs: r ?? [] },
   };

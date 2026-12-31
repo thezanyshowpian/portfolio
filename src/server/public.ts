@@ -173,17 +173,33 @@ export async function liveSignature(db: D1Like, now: number = Date.now()): Promi
   return { contentVersion: r?.contentVersion ?? 0, dueCount: r?.dueCount ?? 0 };
 }
 
-export type PostGate = { id: number; version: number; status: string; publish_at: number | null; deleted_at: number | null; live: boolean } & LiveSignature;
+/** `version` changes whenever the public comment list or this post's open/closed state does. `enabled` is the site switch. */
+export type CommentGate = { enabled: boolean; closed: boolean; version: number };
+/** `comments` is null when the comment tables cannot be read: the page is then served without the section. */
+export type PostGate = { id: number; version: number; status: string; publish_at: number | null; deleted_at: number | null; live: boolean; comments: CommentGate | null } & LiveSignature;
 
-/** ONE round trip for the post route: row meta + contentVersion + dueCount. null when the slug does not exist. `live` already accounts for trash and schedule. */
+type GateRow = Omit<PostGate, 'live' | 'contentVersion' | 'comments'> & { contentVersion: number | null; cEnabled?: string | null; cVersion?: number; cClosed?: number };
+const GATE_COMMENTS = {
+  cols: `,(SELECT value FROM site_meta WHERE key='comments_enabled') AS cEnabled,COALESCE(cs.version,0) AS cVersion,COALESCE(cs.closed,0) AS cClosed`,
+  join: 'LEFT JOIN post_comment_state cs ON cs.post_id=p.id',
+};
+
+/** ONE round trip for the post route: row meta + contentVersion + dueCount + comment state. null when the slug does not exist. `live` already accounts for trash and schedule. */
 export async function getPostGate(db: D1Like, slug: string, now: number = Date.now()): Promise<PostGate | null> {
-  const r = await db
-    .prepare(`SELECT p.id,p.version,p.status,p.publish_at,p.deleted_at,${SIG_SQL} FROM posts p WHERE p.slug=?`)
-    .bind(now, slug)
-    .first<Omit<PostGate, 'live' | 'contentVersion'> & { contentVersion: number | null }>();
+  const query = (cols: string, join: string) =>
+    db.prepare(`SELECT p.id,p.version,p.status,p.publish_at,p.deleted_at,${SIG_SQL}${cols} FROM posts p ${join} WHERE p.slug=?`).bind(now, slug).first<GateRow>();
+  let r: GateRow | null;
+  try {
+    r = await query(GATE_COMMENTS.cols, GATE_COMMENTS.join);
+  } catch {
+    // Comment tables missing or unreadable: the post must still be served.
+    r = await query('', '');
+  }
   if (!r) return null;
-  const live = r.deleted_at === null && (r.status === 'published' || (r.status === 'scheduled' && r.publish_at !== null && r.publish_at <= now));
-  return { ...r, contentVersion: r.contentVersion ?? 0, live };
+  const { cEnabled, cVersion, cClosed, ...row } = r;
+  const live = row.deleted_at === null && (row.status === 'published' || (row.status === 'scheduled' && row.publish_at !== null && row.publish_at <= now));
+  const comments = cVersion === undefined ? null : { enabled: cEnabled === '1', closed: cClosed === 1, version: cVersion };
+  return { ...row, contentVersion: row.contentVersion ?? 0, live, comments };
 }
 
 export type FeedItem = { slug: string; title: string; excerpt: string; kind: PostKind; ref_url: string | null; ref_source: string | null; publish_at: number | null; updated_at: number; tags: string[]; authors: string[]; html?: string };

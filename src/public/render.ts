@@ -7,7 +7,7 @@ export const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g,
 export const isHttpUrl = (u: string | null | undefined): u is string => !!u && /^https?:\/\//i.test(u);
 export const day = (ms: number | null): string => (ms === null ? '' : new Date(ms).toISOString().slice(0, 10));
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const pretty = (ms: number | null): string => {
+export const pretty = (ms: number | null): string => {
   if (ms === null) return '';
   const d = new Date(ms);
   return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
@@ -150,7 +150,8 @@ function footer(p: PostPage): string {
   return `<footer class="post-foot">${parts.join('')}${share}<div class="blog-foot"><a href="/blog">All posts</a><a href="/rss.xml">RSS feed</a></div></footer>`;
 }
 
-export function postPage(p: PostPage, robots = 'index,follow'): Page {
+/** `comments`: the ready-made section and its CSS (comments-section.ts); absent on previews and reference posts. */
+export function postPage(p: PostPage, robots = 'index,follow', comments: { html: string; head: string } | null = null): Page {
   const ref = p.kind === 'reference';
   const when = p.publish_at ?? p.updated_at;
   const meta =
@@ -172,8 +173,8 @@ export function postPage(p: PostPage, robots = 'index,follow'): Page {
     ogImage: absolute(og ? og.url : null),
     ogAlt: og ? og.alt || p.title : DEFAULT_OG_ALT,
     robots,
-    head: hasMath ? KATEX_HEAD : '',
-    body: `<div class="rprog" aria-hidden="true"><i></i></div><div class="post-layout"><article class="post">${head}${toc.top}${content}${footer(p)}</article>${toc.side}</div>`,
+    head: (hasMath ? KATEX_HEAD : '') + (comments?.head ?? ''),
+    body: `<div class="rprog" aria-hidden="true"><i></i></div><div class="post-layout"><article class="post">${head}${toc.top}${content}${footer(p)}${comments?.html ?? ''}</article>${toc.side}</div>`,
   };
 }
 

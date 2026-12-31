@@ -1,5 +1,6 @@
 // The extra admin tabs (between Posts and Audit): buttons, containers, lazy mounting. Each tab
 // is switched on in its own <name>.meta.ts.
+import comments from './comments.meta.ts';
 import content from './content.meta.ts';
 import dashboard from './dashboard.meta.ts';
 import docs from './docs.meta.ts';
@@ -8,11 +9,12 @@ import type { TabContext, TabHandle, TabMeta, TabModule } from './types.ts';
 const ALL: { id: string; meta: TabMeta; load: () => Promise<TabModule> }[] = [
   { id: 'docs', meta: docs, load: () => import('./docs.ts') },
   { id: 'content', meta: content, load: () => import('./content.ts') },
+  { id: 'comments', meta: comments, load: () => import('./comments.ts') },
   { id: 'dashboard', meta: dashboard, load: () => import('./dashboard.ts') },
 ];
 
 /** Creates the buttons (before `beforeBtn`) and hidden containers of every visible tab. */
-export function createTabs(o: { nav: HTMLElement; beforeBtn: HTMLElement; main: HTMLElement; ctx: TabContext; onSelect(id: string): void }) {
+export function createTabs(o: { nav: HTMLElement; beforeBtn: HTMLElement; main: HTMLElement; ctx: Omit<TabContext, 'badge'>; onSelect(id: string): void }) {
   const reveal = (new URLSearchParams(location.search).get('tabs') ?? '').split(',');
   const tabs = ALL.filter((t) => t.meta.ready || reveal.includes('all') || reveal.includes(t.id)).map((t) => {
     const button = document.createElement('button');
@@ -28,7 +30,9 @@ export function createTabs(o: { nav: HTMLElement; beforeBtn: HTMLElement; main: 
     view.setAttribute('aria-label', t.meta.label);
     view.hidden = true;
     o.main.append(view);
-    return { ...t, button, view, handle: null as TabHandle | null, loading: false, failed: false };
+    const badge = (n: number | null) => { button.textContent = n ? `${t.meta.label} (${n})` : t.meta.label; };
+    void t.meta.badge?.(o.ctx.api).then(badge, () => {});
+    return { ...t, button, view, ctx: { ...o.ctx, badge }, handle: null as TabHandle | null, loading: false, failed: false };
   });
 
   async function open(t: (typeof tabs)[number]) {
@@ -48,7 +52,7 @@ export function createTabs(o: { nav: HTMLElement; beforeBtn: HTMLElement; main: 
       }
       const box = document.createElement('div');
       t.view.replaceChildren(box);
-      t.handle = await mod.mount(box, o.ctx);
+      t.handle = await mod.mount(box, t.ctx);
     } catch (e) {
       console.warn(`tab ${t.id} failed to load`, e);
       note.textContent = 'This tab could not be loaded. Check your connection and retry.';

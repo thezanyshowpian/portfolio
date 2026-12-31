@@ -37,12 +37,12 @@ await checkVisitor(db, req('2001:db8:1:2:ffff::9'), NOW);
 assert.equal(q(db, 'SELECT COUNT(*) AS n FROM usage_visitors')[0].n, 3);
 assert.ok(!JSON.stringify([q(db, 'SELECT * FROM usage_visitors'), q(db, 'SELECT * FROM usage_salt')]).includes('203.0.113'));
 
-// New day: new salt, same address gets a new key and a fresh allowance; rows older than yesterday are purged.
+// New day: new salt, same address gets a new key and a fresh allowance; earlier days are purged.
 const saltA = q(db, 'SELECT salt FROM usage_salt')[0].salt;
 assert.equal((await checkVisitor(db, req('203.0.113.9'), NOW + DAY)).allowed, true);
-assert.equal(q(db, 'SELECT COUNT(*) AS n FROM usage_salt')[0].n, 2);
+assert.equal(q(db, 'SELECT COUNT(*) AS n FROM usage_salt')[0].n, 1);
 assert.equal((await checkVisitor(db, req('203.0.113.9'), NOW + 2 * DAY)).allowed, true);
-assert.deepEqual(q(db, 'SELECT DISTINCT day FROM usage_visitors ORDER BY day').map((r) => r.day), [dayOf(NOW) + 1, dayOf(NOW) + 2]);
+assert.deepEqual(q(db, 'SELECT DISTINCT day FROM usage_visitors ORDER BY day').map((r) => r.day), [dayOf(NOW) + 2]);
 assert.ok(!q(db, 'SELECT salt FROM usage_salt').some((r) => r.salt === saltA));
 
 // Global ceilings: past them nothing is written, new visitors are still allowed, limited visitors still refused.

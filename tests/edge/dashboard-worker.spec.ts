@@ -176,3 +176,35 @@ test('cron ticks back up a database with large posts, and the restore reproduces
   d.close();
   console.log(`worker: ${ticks} ticks, ${done.parts} parts, ${done.rows} rows, ${done.bytes} bytes; tick wall ms max ${Math.max(...took).toFixed(0)}; longest restore statement ${longest} bytes`);
 });
+
+// usage.ts relies on RETURNING and changes() inside a D1 batch, which the node:sqlite double cannot vouch for.
+test('the visitor limit and counters behave the same on D1', async () => {
+  migrate('usage');
+  const entry = path.join(dir, 'usage-probe.ts');
+  fs.writeFileSync(
+    entry,
+    `import { checkVisitor, recordPredict } from ${JSON.stringify(path.join(SITE, 'src/server/usage.ts'))};
+export default { async fetch(req, env) { const now = Date.now(); const c = await checkVisitor(env.DB, req, now, 5000); if (c.allowed) await recordPredict(env.DB, 'model', now, 5000); return Response.json(c); } };`,
+  );
+  const probe = path.join(dir, 'usage.toml');
+  fs.writeFileSync(probe, fs.readFileSync(config, 'utf8').replace(/^main = .*$/m, `main = ${JSON.stringify(entry)}`).replace(/\[triggers\]\ncrons = .*\n/, ''));
+  log = '';
+  server = spawn(wrangler, ['dev', '-c', probe, '--port', String(PORT), '--ip', '127.0.0.1', '--inspector-port', String(inspectorPort(PORT)), '--persist-to', path.join(dir, 'usage')], { cwd: dir, env, stdio: ['ignore', 'pipe', 'pipe'] });
+  server.stdout!.on('data', (d) => (log += d));
+  server.stderr!.on('data', (d) => (log += d));
+  await expect.poll(() => /Ready on/.test(log), { timeout: 60_000 }).toBe(true);
+  const hit = async (ip: string) => (await fetch(`http://127.0.0.1:${PORT}/`, { headers: { 'CF-Connecting-IP': ip } })).json();
+  // wrangler dev sets CF-Connecting-IP itself for local requests, so all calls count as one visitor or as sent.
+  const seen: { allowed: boolean; remaining: number | null }[] = [];
+  for (let i = 0; i < 123; i++) seen.push(await hit('203.0.113.5'));
+  expect(seen[0]).toEqual({ allowed: true, remaining: 119 });
+  expect(seen[119]).toEqual({ allowed: true, remaining: 0 });
+  expect(seen.slice(120)).toEqual(Array(3).fill({ allowed: false, remaining: 0 }));
+  const gone = new Promise((r) => server!.once('exit', r));
+  server.kill('SIGTERM');
+  await gone;
+  const d = open('usage');
+  expect(d.prepare('SELECT checks, model FROM usage_daily').all().map((r) => ({ ...r }))).toEqual([{ checks: 120, model: 120 }]);
+  expect(d.prepare('SELECT n FROM usage_visitors').all().map((r) => ({ ...r }))).toEqual([{ n: 120 }]);
+  d.close();
+});

@@ -8,7 +8,8 @@
 //  - A visitor already over the limit causes no write at all (D1 free tier write budget).
 //  - Call recordPredict once after each model call, with what happened. It is safe to hand it to waitUntil.
 //  - Raw IPs are never stored. The visitor key is an HMAC of the client IP (request header CF-Connecting-IP, IPv6
-//    cut to its /64) with a random salt per UTC day kept in D1; rows are purged after 2 days.
+//    cut to its /64) with a random salt per UTC day kept in D1; rows are purged within 2 days (by the first call of
+//    the next day and by the nightly backup Worker).
 //
 // Write budget (D1 free tier: 100,000 rows written per day, shared with everything else). Per counted call:
 // visitor row 1 + daily row 1 (checkVisitor) + daily row 1 (recordPredict) = 3. Both counters stop writing at a
@@ -77,12 +78,12 @@ async function visitorKey(salt: string, ip: string): Promise<string> {
   return hex(await crypto.subtle.sign('HMAC', key, enc.encode(visitorNetwork(ip)))).slice(0, 32);
 }
 
-/** Drops salts and visitor rows older than yesterday, and daily counters older than 30 days. Throws on D1 errors. */
+/** Drops salts and visitor rows of earlier days (nothing reads them after midnight UTC), and daily counters older than 30 days. Throws on D1 errors. */
 export async function purgeUsage(db: D1Like, now: number): Promise<void> {
   const day = dayOf(now);
   await db.batch([
-    db.prepare('DELETE FROM usage_visitors WHERE day < ?').bind(day - 1),
-    db.prepare('DELETE FROM usage_salt WHERE day < ?').bind(day - 1),
+    db.prepare('DELETE FROM usage_visitors WHERE day < ?').bind(day),
+    db.prepare('DELETE FROM usage_salt WHERE day < ?').bind(day),
     db.prepare('DELETE FROM usage_daily WHERE day < ?').bind(day - KEEP_DAILY_DAYS),
   ]);
 }

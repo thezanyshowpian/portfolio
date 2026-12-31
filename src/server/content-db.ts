@@ -23,7 +23,7 @@ export async function saveContent(
   s: { id: number; kind: Kind; slug: string | null },
   expected: number,
   value: Checked | null,
-  action: 'update' | 'reset' | 'restore',
+  action: 'update' | 'reset' | 'restore' | 'add' | 'remove' | 'show',
   actor: string,
   now: number,
 ): Promise<ContentRow> {

@@ -1,5 +1,6 @@
 // The one renderer of the editable home sections. The Astro components call it at build time and the home Function calls
 // it for sections edited in the admin, so both produce the same bytes. Pure: no Astro, no zod, no I/O.
+import type { ProjectFlags } from './content-types.ts';
 import { safeHandle, safeLink } from './content-url.ts';
 
 export type SubtitleData = { subtitle: string };
@@ -164,7 +165,7 @@ export type Override =
   | { kind: 'skills'; data: SkillsData }
   | { kind: 'order'; data: OrderData }
   /** html null = keep the case study of the static page. */
-  | { kind: 'project'; slug: string; data: ProjectData; html: string | null };
+  | { kind: 'project'; slug: string; data: ProjectData & ProjectFlags; html: string | null };
 
 const META = ['<meta name="description" content="', '<meta property="og:description" content="', '<meta name="twitter:description" content="'];
 
@@ -200,13 +201,17 @@ export function spliceHome(page: string, overrides: Override[]): string {
 
   if (projects.length || order) {
     let ps = readProjects(page.slice(...find('projects')));
-    // An edited project that is no longer in the repo is ignored: removing its file removes it from the site.
-    ps = ps.map((p) => {
+    const inRepo = new Set(ps.map((p) => p.slug));
+    // An edited project that is no longer in the repo is ignored (removing its file removes it from the site), unless it
+    // was created in the admin.
+    ps = ps.flatMap((p) => {
       const o = projects.find((x) => x.slug === p.slug);
-      return o ? renderProject(p.slug, o.data, o.html ?? bodyOf(p)) : p;
+      return !o ? [p] : o.data.hidden ? [] : [renderProject(p.slug, o.data, o.html ?? bodyOf(p))];
     });
+    const added = projects.filter((o) => o.data.added && !o.data.hidden && !inRepo.has(o.slug)).sort((x, y) => x.data.added! - y.data.added!);
+    ps.push(...added.map((o) => renderProject(o.slug, o.data, o.html ?? '')));
     if (order) {
-      // listed projects first, in that order; projects added to the repo later keep their place at the end
+      // listed projects first, in that order; projects added later keep their place at the end
       const rank = new Map(order.data.slugs.map((s, i) => [s, i]));
       ps = ps.map((p, i) => ({ p, k: rank.get(p.slug) ?? 1000 + i })).sort((x, y) => x.k - y.k).map((x) => x.p);
     }

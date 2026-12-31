@@ -25,7 +25,9 @@ export async function save(page: Page) {
 }
 
 export const rows = async (request: APIRequestContext, port: number): Promise<Row[]> => (await call(request, port, 'GET', '/api/admin/content')).json();
-/** Puts every section back to the original (as new versions). */
+/** Puts every section back to the original (as new versions). A project made in the admin has none: it is taken off the site. */
 export async function resetAll(request: APIRequestContext, port: number) {
-  for (const r of await rows(request, port)) if (r.data) expect((await call(request, port, 'POST', `/api/admin/content/${r.id}/reset`, { json: { expected_version: r.version } })).status()).toBe(200);
+  for (const r of await rows(request, port)) if (r.data?.added) {
+    if (!r.data.hidden) expect((await call(request, port, 'POST', `/api/admin/content/${r.id}/remove`, { json: { expected_version: r.version } })).status()).toBe(200);
+  } else if (r.data) expect((await call(request, port, 'POST', `/api/admin/content/${r.id}/reset`, { json: { expected_version: r.version } })).status()).toBe(200);
 }

@@ -230,6 +230,94 @@ test('keyboard: a list can be edited without a mouse', async ({ page }) => {
   await expect(page.locator('.pcard h3').nth(2)).toHaveText('Voice for How India Talks');
 });
 
+test('a project can be added, reordered, removed and put back', async ({ page }) => {
+  const title = `My Rocket & <b>Lander</b> ${Date.now().toString(36)}`;
+  const nav = (group: string, name: string) => page.locator('.cnt-layout nav > div', { has: page.getByRole('heading', { name: group, exact: true }) }).getByRole('button', { name });
+  await openTab(page, P);
+  await page.getByRole('button', { name: 'New project', exact: true }).click();
+  await expect(sec(page).getByLabel('Number')).toHaveValue('06');
+  await expect(act(page, 'Remove from site')).toBeHidden();
+  await act(page, 'Save').click();
+  await expect(sec(page).locator('.cnt-msg')).toContainText('Give the project a title');
+  await sec(page).getByLabel('Project title').fill(title);
+  await act(page, 'Save').click();
+  await expect(sec(page).locator('.cnt-msg')).toContainText('label is empty');
+  expect(await home(page)).not.toContain('My Rocket');
+  await sec(page).getByLabel('Label').fill('dec 2026');
+  await sec(page).getByLabel('Summary').fill('It lands.');
+  await sec(page).getByLabel('Result').fill('Works');
+  await sec(page).getByLabel('Case study (Markdown)').fill('## Problem\n\nGravity.');
+  await act(page, 'Preview').click();
+  await expect(sec(page).locator('iframe').contentFrame().locator('.pcard:visible h3')).toHaveText(title);
+  await save(page);
+  await expect(nav('Projects', title)).toContainText('added');
+  await expect(act(page, 'Reset to original')).toBeHidden();
+  const slug = (await rows(page.request, P)).find((r) => r.data?.title === title)!.slug!;
+  expect(slug).toMatch(/^my-rocket-b-lander-b-/);
+
+  await openSection(page, 'order');
+  await expect(sec(page).locator('.cnt-name').nth(5)).toHaveText(title);
+  await sec(page).getByRole('button', { name: 'Move project 6 up' }).click();
+  await save(page);
+
+  const site = await page.context().newPage();
+  await site.goto(`${base(P)}/`);
+  await expect(site.locator('.pcard h3').nth(4)).toHaveText(title);
+  await site.locator('#pmore-toggle').click();
+  await site.locator(`.pcard[data-slug="${slug}"] .pexp`).click();
+  await expect(site.locator('#ptitle')).toHaveText(title);
+  await expect(site.locator('#ppbody')).toContainText('Gravity.');
+  await site.goto('about:blank');
+  await site.goto(`${base(P)}/#project-${slug}`);
+  await expect(site.locator('#ptitle')).toHaveText(title);
+
+  // a repo project that was never saved, and the new one
+  for (const [s, name] of [['inter-iit', 'Voice for How India Talks'], [slug, title]]) {
+    await openSection(page, s);
+    await act(page, 'Remove from site').click();
+    await answer(page, true);
+    await expect(sec(page).locator('.cnt-msg')).toContainText('is off the site');
+    await expect(nav('Removed projects', name)).toBeVisible();
+    expect(await home(page)).not.toContain(`data-slug="${s}"`);
+  }
+  await page.reload();
+  await page.getByRole('button', { name: 'Site content', exact: true }).click();
+  await openSection(page, 'order');
+  await expect(sec(page).locator('.cnt-name')).toHaveCount(4);
+  await openSection(page, slug);
+  await sec(page).getByLabel('Result').fill('Still works');
+  await act(page, 'Save').click();
+  await expect(sec(page).locator('.cnt-msg')).toContainText('still off the site');
+  expect(await home(page)).not.toContain(slug);
+  for (const s of ['inter-iit', slug]) {
+    await openSection(page, s);
+    await act(page, 'Put back').click();
+    await expect(sec(page).locator('.cnt-msg')).toContainText('on the site again');
+  }
+  await site.goto('about:blank');
+  await site.goto(`${base(P)}/`);
+  await expect(site.locator('.pcard')).toHaveCount(6);
+  await expect(site.locator('.pcard h3').first()).toHaveText('Voice for How India Talks');
+  await expect(site.locator(`.pcard[data-slug="${slug}"] .pres`)).toHaveText('Still works');
+  const r = await new AxeBuilder({ page }).include('#view-content').analyze();
+  expect(r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
+  if (process.env.CONTENT_SHOTS) await page.screenshot({ path: path.join(process.env.CONTENT_SHOTS, 'projects-tab.png') });
+});
+
+test('a new project can be discarded, and unsaved text asks first', async ({ page }) => {
+  await openTab(page, P);
+  await page.getByRole('button', { name: 'New project', exact: true }).click();
+  await sec(page).getByLabel('Project title').fill('Never mind');
+  expect(await wouldAsk(page)).toBe(true);
+  await openSection(page, 'about');
+  await page.getByRole('button', { name: 'New project', exact: true }).click();
+  await expect(sec(page).getByLabel('Project title')).toHaveValue('Never mind');
+  await act(page, 'Discard').click();
+  await answer(page, true);
+  await expect(page.locator('#content-nav-new-project')).toHaveCount(0);
+  expect(await wouldAsk(page)).toBe(false);
+});
+
 // Screenshots for review. Off unless CONTENT_SHOTS points at a directory outside the repo.
 test('screenshots', async ({ page }) => {
   test.skip(!process.env.CONTENT_SHOTS, 'set CONTENT_SHOTS=<dir> to write screenshots');

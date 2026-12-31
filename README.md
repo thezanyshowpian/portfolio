@@ -1,6 +1,6 @@
 # Portfolio: Md Adnan Khalid
 
-A single-page static portfolio built with Astro and TypeScript, using plain CSS and vanilla TS with no UI framework. It has a transformer hero, a scroll-driven curve-fitting backdrop, a projects grid, a skills terminal, a blog card and a contact network. The page is dark by default and has a light theme. All copy comes from files in `src/content/`.
+A single-page static portfolio built with Astro and TypeScript, using plain CSS and vanilla TS with no UI framework. It has a transformer hero, a scroll-driven curve-fitting backdrop, a projects grid, a skills terminal, a blog card and a contact network. The page is dark by default and has a light theme. The copy comes from files in `src/content/`; parts of the home page can also be edited in the admin, and those edits take precedence (see "Editing content").
 
 ## Stack
 
@@ -8,7 +8,7 @@ A single-page static portfolio built with Astro and TypeScript, using plain CSS 
 - Plain CSS with design tokens in `src/styles/tokens.css`
 - Content collections validated with zod (`src/content.config.ts`)
 - Playwright and axe for end-to-end and accessibility tests, Lighthouse for performance checks
-- Cloudflare Pages Functions with D1 (posts, revisions, audit) and R2 (blog images) behind Cloudflare Access for the admin page (see "Admin")
+- Cloudflare Pages Functions with D1 (posts, documents, site content, usage counts, revisions, audit) and R2 (blog images, backups) behind Cloudflare Access for the admin page (see "Admin")
 - `marked` and DOMPurify in the admin editor only; they are loaded on `/admin` and never reach the public pages
 
 ## Prerequisites
@@ -39,7 +39,7 @@ npm run functions:build            # compile functions/ with wrangler to check t
 
 `npm run test:e2e` runs two Playwright projects. `chromium` is the public site on `astro preview` (port 4399). `edge` tests the admin API, the admin page and the blog routes against `wrangler pages dev` servers that use a local D1 database and local R2 only (nothing remote, no Cloudflare login). `scripts/dev/serve-edge.mjs <port>` starts each one from a generated config without `[ai]`, because Workers AI is always remote, even locally: 4398 has the dev bypass, D1 and R2; 4397 has the dev bypass and D1 but no R2; 4396 is production-like (Access JWT checked against a fake JWKS server); 4395 is production-like with `ACCESS_*` unset. Each server wipes its own state under `.wrangler/test-<port>` and applies the migrations on start.
 
-The port numbers above are the defaults. All of them derive from one variable, `PORT_BASE` (default 4390, see `scripts/dev/ports.mjs`): base+0 is the fake JWKS server, base+5 to base+8 are the edge servers (prod-off, prod, no R2, R2) and base+9 is `astro preview` (also used by `npm run test:lh`). To test two checkouts or git worktrees at the same time give each its own base, at least 10 apart, for example `PORT_BASE=4500 npm run test:e2e` and `PORT_BASE=4600 npm run test:e2e`. With a non-default base Playwright never reuses a server that is already listening; it stops with an "already used" error instead. Each edge server also uses inspector port port+5000. Run only the edge project with `npx playwright test --project=edge`. `npm run edge:prep` just prints the generated config for a port.
+The port numbers above are the defaults. All of them derive from one variable, `PORT_BASE` (default 4390, see `scripts/dev/ports.mjs`): base+0 is the fake JWKS server, base+1 and base+2 serve the home page on wrangler, base+3 and base+4 are used by the two `wrangler dev` specs, base+5 to base+8 are the edge servers (prod-off, prod, no R2, R2) and base+9 is `astro preview` (also used by `npm run test:lh`). To test two checkouts or git worktrees at the same time give each its own base, at least 10 apart, for example `PORT_BASE=4500 npm run test:e2e` and `PORT_BASE=4600 npm run test:e2e`. With a non-default base Playwright never reuses a server that is already listening; it stops with an "already used" error instead. Each edge server also uses inspector port port+5000. Run only the edge project with `npx playwright test --project=edge`. `npm run edge:prep` just prints the generated config for a port.
 
 `npm run test:e2e` accepts Playwright flags after `--`, for example `npx playwright test --grep @hero` to run only the hero tests.
 
@@ -51,7 +51,7 @@ The port numbers above are the defaults. All of them derive from one variable, `
 - `functions/api/predict.ts` is a Pages Function. Custom hero taglines call it; the default tagline never does.
 - Model: `@cf/google/gemma-4-26b-a4b-it`, thinking off, JSON mode.
 
-### Human steps (agents never do these)
+### One-time steps (site owner)
 
 1. `npx wrangler login`
 2. Create the Pages project: in the dashboard, connect the GitHub repo with build command `npm run build` and output directory `dist`. Or run `npx wrangler pages deploy dist`.
@@ -93,7 +93,9 @@ On Free, Workers AI stops with an error (code 3036) after 10,000 neurons and the
 
 ### Rate limit
 
-Add one WAF rate-limiting rule in the dashboard (Security > WAF > Rate limiting rules): match URI path equals `/api/predict`, count by IP, for example 10 requests per 10 seconds, action Block for 10 seconds. This needs the site on a custom domain in a Cloudflare zone; it is not possible on `*.pages.dev`. The Free plan allows one such rule.
+With D1 bound, one visitor may cause 120 model calls per UTC day. After that `/api/predict` answers 429 to that visitor only and the hero finishes the sentence with its built-in ending. Cached answers keep serving and do not count. A visitor is identified by a keyed hash of the client address (IPv6 by its /64) with a salt that changes daily; no IP address is stored. The limit is not a hard guard: if D1 is missing, slow or failing the call is allowed, and after 3,000 counted calls in a day new ones are no longer counted. `DAILY_CAP` still applies.
+
+A short-term burst limit needs one WAF rate-limiting rule in the dashboard (Security > WAF > Rate limiting rules): match URI path equals `/api/predict`, count by IP, for example 10 requests per 10 seconds, action Block for 10 seconds. This needs the site on a custom domain in a Cloudflare zone; it is not possible on `*.pages.dev`. The Free plan allows one such rule.
 
 ### Check usage
 
@@ -105,7 +107,8 @@ Dashboard > AI > Workers AI analytics (neurons per day).
 public/                 static files served as-is (favicon.svg, about.webp, resume.pdf)
 src/content.config.ts   the content collections
 src/lib/schemas.ts      zod schemas for every collection (shared with Pages Functions)
-src/content/            all editable copy
+content/docs/           the built-in resume and about notes behind the hero predictions
+src/content/            the original copy of the site
   profile/profile.json
   skills/skills.json
   projects/*.md
@@ -118,14 +121,17 @@ src/pages/index.astro   the single page
 src/pages/admin/        the static admin page (noindex, not linked from the site)
 src/admin/              admin client code and stylesheet (loaded only on /admin)
 src/server/             admin API, Access JWT check, preview tokens (run inside Pages Functions)
-functions/              Pages Functions (/api/predict, /api/admin/*, public blog routes)
+functions/              Pages Functions (/, /api/predict, /api/admin/*, public blog routes)
+workers/backup/         the nightly database backup Worker and its restore instructions
 migrations/             D1 schema
 tests/                  Playwright specs and the Lighthouse runner
 ```
 
 ## Editing content
 
-Content is read only through `src/lib/content.ts`. A file that does not match its schema fails the build with a clear error.
+The build reads content only through `src/lib/content.ts`. A file that does not match its schema fails the build with a clear error.
+
+The subtitle, About text, contact links, skills, project order and the projects themselves can also be edited in the admin ("Site content" under "Admin"). **A saved edit takes precedence over the file:** until you press "Reset to original" for that section, later changes to its file do not show on the home page. The same holds for the prediction notes in `content/docs/` once they have been copied into the Documents tab.
 
 ### Add a project
 
@@ -210,7 +216,30 @@ The site is a static build and needs no adapter. The source is at github.com/the
 
 ## Admin
 
-`/admin` is a static editor page. It talks to `/api/admin/*`, which runs as a Pages Function and stores posts in D1 and images in R2. Saving writes straight to the live site: there is no staging step. Every write keeps a revision and an audit entry, so mistakes can be undone (see "Undo and history").
+`/admin` is a static editor page. It talks to `/api/admin/*`, which runs as a Pages Function and stores posts, documents and site content in D1 and images in R2. Saving writes straight to the live site: there is no staging step. Every write to a post, document or site content section keeps a revision and an audit entry, so mistakes can be undone (see "Undo and history"). Besides the post editor and the Audit tab it has the Documents, Site content and Dashboard tabs described below.
+
+### Before deploying: database and Pages setting
+
+Do both before the code that needs them goes live:
+
+1. Apply the migrations to the live database: `npx wrangler d1 migrations apply portfolio-db --remote`. This includes `0005` to `0008`: `0005_entities.sql` rebuilds the `revisions` table so it can also hold document and site content revisions (all rows and ids are kept) and adds the `docs_version` and `site_version` counters, `0006_docs.sql` adds the documents tables, `0007_site_content.sql` the site content table, and `0008_usage_backup.sql` the usage counters and backup runs.
+2. In the Pages project, Settings > Runtime, set "Fail open". The home page now runs a Function, and this lets the static page keep serving if the free plan's daily Function requests run out.
+
+### Documents
+
+The Documents tab holds the text the hero's predictions draw on: upload .txt, .md or .pdf (scanned PDFs have no text), check it, save. **Anything uploaded can surface publicly on the home page.** The first time the tab is opened it copies the built-in resume and about notes into the database. From then on, edit them in the tab: changes to `content/docs/` do not affect predictions while any document is switched on. If no document is switched on, or the database is unavailable, the built-in notes are used. Switched-on documents are limited to 4,000 words, 28,000 characters and 150 passages together. The search index can be rebuilt with `INSERT INTO doc_passages_fts(doc_passages_fts) VALUES('rebuild')`.
+
+### Site content
+
+Edit the subtitle, About text, contact links, skills, project order and projects of the home page. The files in `src/content` stay the original; what you save goes on top of them and is live on the next page load. "Preview" shows a draft without saving. Every save is kept under History and can be restored. "Reset to original" goes back to the file. While a section is edited, later changes to its file do not show until you reset it. Not editable here: name, default tagline, resume, and adding or removing projects. If the database is unavailable, visitors get the original page. A new file under `functions/` must also be listed in `public/_routes.json`.
+
+### Dashboard
+
+Shows post counts, the next scheduled post, storage, AI calls against `DAILY_CAP` (14 days), recent changes and backups. One visitor may cause 120 AI calls per UTC day; no IP address is stored.
+
+### Backups
+
+A separate cron-only Worker (`workers/backup`) copies the database to the R2 bucket under `backups/` every night and keeps 14 days. "Back up now" and Download are on the Dashboard. Backups hold drafts and the audit log, so keep downloads private and keep public bucket access off. Uploaded images and videos are not copied. Deploy and restore steps: `workers/backup/RESTORE.md`. Deploy (owner only): `npx wrangler deploy -c workers/backup/wrangler.toml`.
 
 What the editor does: list posts with status chips and a filter; write Markdown with a live sanitised preview; auto-suggest the slug from the title; post or reference kind (a reference post links out to a page written elsewhere, with a source name); excerpt and tags; upload a cover or inline image (resized in the browser to WebP, long edge at most 1600 px, alt text required); Save draft, Publish, Unpublish, Schedule, Delete (asks to confirm, with Undo delete afterwards), Preview link (valid 24 hours, copy button); History with view and restore; an Audit tab.
 
@@ -291,7 +320,7 @@ do {
 ```
 Final response: `{processed, next_after:null, done:true, fts:'rebuilt'}`. Every chunk writes an audit row; no revisions are created because the content does not change. If search ever looks stale, run it again.
 
-Backups: D1's `wrangler d1 export` does not support virtual tables (Cloudflare docs), so after 0003 an export is expected to fail on `posts_fts`. Not verified here whether `--no-schema` avoids it. The index holds no data of its own: it can always be recreated from `posts` with `INSERT INTO posts_fts(posts_fts) VALUES('rebuild')` (or the reindex above), so a data-only backup of the other tables is enough.
+D1's `wrangler d1 export` does not support virtual tables (Cloudflare docs), so after 0003 an export is expected to fail on `posts_fts` (and after 0006 on `doc_passages_fts`). Not verified here whether `--no-schema` avoids it. Use the nightly backup instead (see "Backups"). A search index holds no data of its own: `posts_fts` can be recreated from `posts` with `INSERT INTO posts_fts(posts_fts) VALUES('rebuild')` (or the reindex above).
 
 New and changed endpoints (all need the same auth, JSON content type and `Origin` as the rest; errors are `{error, detail?}`):
 
@@ -303,10 +332,6 @@ New and changed endpoints (all need the same auth, JSON content type and `Origin
 | `DELETE /api/admin/posts/:id?expected_version=` | Unchanged: permanent purge (works on live or trashed posts, keeps a final revision). |
 | `POST /api/admin/posts/:id/duplicate` | 201, a draft copy titled "<title> (copy)" with slug `<slug>-copy`, `-copy-2`, ... |
 | `POST /api/admin/reindex` | Body `{after?, limit?}`; see above. |
-
-### Migration 0005 (documents and site content groundwork)
-
-`migrations/0005_entities.sql` rebuilds the `revisions` table so it can also hold document and site content revisions (all rows and ids are kept) and adds the `docs_version` and `site_version` counters. Apply it to the live database before deploying the matching code: `npx wrangler d1 migrations apply portfolio-db --remote`.
 
 ### Troubleshooting
 

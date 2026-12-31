@@ -1,6 +1,6 @@
 // Cross-track limits: the documents caps over HTTP, with nothing written on a refusal.
 import { expect, test, type APIRequestContext } from '@playwright/test';
-import { createDoc, DOC_LIMITS, enabledTotals } from '../../src/server/docs.ts';
+import { createDoc, DOC_LIMITS, enabledTotals, getDoc, updateDoc } from '../../src/server/docs.ts';
 import { openTestDb } from '../../src/server/testdb.ts';
 import { call, peek } from './helpers.ts';
 import { startServer, type Server } from './qa2-server.ts';
@@ -78,7 +78,6 @@ test('the number of documents: the 51st is refused', async ({ request }) => {
 });
 
 test('restoring a deleted document does not go past the number cap', async ({ request }) => {
-  test.fail(true, 'BUG (documents): restoreRevision brings a deleted document back without checking DOC_LIMITS.docs');
   const [first] = await fillTo(request, DOC_LIMITS.docs);
   expect((await api(request, 'DELETE', `/docs/${first}?expected_version=1`)).status).toBe(200);
   await fillTo(request, 1);
@@ -89,7 +88,6 @@ test('restoring a deleted document does not go past the number cap', async ({ re
 
 // Needs the one-time seed marker to be absent, so it runs on a database of its own (node, the same code).
 test('seeding cannot push the switched-on totals past the cap', async () => {
-  test.fail(true, 'BUG (documents): seed() inserts enabled documents without checking the switched-on totals');
   const { seed } = await import('../../src/server/docs.ts');
   const db = openTestDb();
   await createDoc(db, { title: 'full', text: words(DOC_LIMITS.enabledWords) }, 'a@b', 1);
@@ -98,8 +96,42 @@ test('seeding cannot push the switched-on totals past the cap', async () => {
 });
 
 test('two saves at the same moment cannot exceed the totals together', async () => {
-  test.fail(true, 'BUG (documents, low): the cap is checked before the write batch, so concurrent creates both pass');
   const db = openTestDb();
   await Promise.allSettled([0, 1].map(() => createDoc(db, { title: 'c', text: words(3000) }, 'a@b', 1)));
   expect((await enabledTotals(db)).words).toBeLessThanOrEqual(DOC_LIMITS.enabledWords);
+});
+
+// The same race over HTTP on local D1: one is stored, the other is refused as a cap, not a 500.
+test('two creates at the same moment over HTTP: one is stored, one refused', async ({ request }) => {
+  for (let i = 0; i < 5; i++) {
+    const out = await Promise.all([0, 1].map(() => api(request, 'POST', '/docs', doc(words(3000)))));
+    expect(out.map((r) => r.status).sort()).toEqual([201, 413]);
+    console.log('refusal:', out.find((r) => r.status === 413)!.body.detail);
+    const { docs } = (await api(request, 'GET', '/docs')).body;
+    expect(docs.length).toBe(1);
+    await api(request, 'DELETE', `/docs/${docs[0].id}?expected_version=1`);
+  }
+});
+
+// The in-batch guard itself, whatever the timing: the checks before the batch are made to see an empty database.
+test('a write that passes the early checks is still rolled back by the batch', async () => {
+  const db = openTestDb();
+  await createDoc(db, { title: 'full', text: words(3000) }, 'a@b', 1);
+  const off = await createDoc(db, { title: 'off', text: words(3000), enabled: false }, 'a@b', 1);
+  const blind = { batch: db.batch, prepare: (q: string) => (q.startsWith('SELECT COALESCE(SUM(p.words),0) AS words') ? db.prepare('SELECT 0 AS words, 0 AS chars, 0 AS passages, 0 AS docs WHERE ? IS NOT NULL') : db.prepare(q)) };
+  const rows = () => ['docs', 'doc_passages', 'revisions', 'audit'].map((t) => db.raw.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get()!.n);
+  const before = rows();
+  await expect(createDoc(blind, { title: 'c', text: words(3000) }, 'a@b', 2)).rejects.toMatchObject({ status: 413 });
+  await expect(updateDoc(blind, off.id, 1, { enabled: true }, 'a@b', 2)).rejects.toMatchObject({ status: 413 });
+  expect(rows()).toEqual(before);
+  expect((await getDoc(db, off.id))!.enabled).toBe(0);
+});
+
+test('seeding over a nearly full set adds its documents switched off, once', async () => {
+  const { seed, listDocs } = await import('../../src/server/docs.ts');
+  const db = openTestDb();
+  await createDoc(db, { title: 'full', text: words(DOC_LIMITS.enabledWords) }, 'a@b', 1);
+  expect(await seed(db, 'a@b', 2)).toBe(2);
+  expect((await listDocs(db)).map((d) => d.enabled)).toEqual([1, 0, 0]);
+  expect(await seed(db, 'a@b', 3)).toBe(0);
 });

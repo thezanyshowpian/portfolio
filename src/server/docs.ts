@@ -60,6 +60,20 @@ export async function enabledTotals(db: D1Like, except = 0): Promise<{ words: nu
 
 type Size = { words: number; chars: number; count: number };
 
+// The same caps in SQL, evaluated inside the write batch: the checks before it cannot see a write that runs at the same time.
+const ENABLED = 'FROM doc_passages p JOIN docs d ON d.id=p.doc_id WHERE d.enabled=1';
+const FITS = `(SELECT COALESCE(SUM(p.words),0)<=${DOC_LIMITS.enabledWords} AND COALESCE(SUM(length(p.text)),0)<=${DOC_LIMITS.enabledChars} AND COUNT(*)<=${DOC_LIMITS.enabledPassages} ${ENABLED})`;
+const COUNT_FITS = `(SELECT COUNT(*) FROM docs)<=${DOC_LIMITS.docs}`;
+/** Last statement(s) of a batch: invalid JSON raises when `ok` is false, so the whole batch rolls back. */
+const capGuard = (db: D1Like, ok: string) => db.prepare(`SELECT json(CASE WHEN ${ok} THEN '1' ELSE 'over_cap' END)`);
+const overCap = (e: unknown) => /malformed JSON/i.test(String((e as Error)?.message ?? e));
+const raced = () => new HttpError(413, 'corpus_full', 'another change was saved at the same moment and together they are over the document limits; reload and try again');
+
+async function assertRoom(db: D1Like): Promise<void> {
+  const count = await db.prepare('SELECT COUNT(*) AS n FROM docs').first<{ n: number }>();
+  if ((count?.n ?? 0) >= DOC_LIMITS.docs) throw new HttpError(413, 'corpus_full', `there can be at most ${DOC_LIMITS.docs} documents`);
+}
+
 /** Refuses (413) to enable more text than one request can afford to index. */
 async function assertFits(db: D1Like, id: number, add: Size): Promise<void> {
   const have = await enabledTotals(db, id);
@@ -119,16 +133,23 @@ export async function createDoc(db: D1Like, input: { title: unknown; text: unkno
   const { text, passages } = cleanText(input.text);
   const source = DOC_SOURCES.includes(input.source as DocSource) && input.source !== 'seed' ? (input.source as DocSource) : 'typed';
   const enabled = input.enabled === false ? 0 : 1;
-  const count = await db.prepare('SELECT COUNT(*) AS n FROM docs').first<{ n: number }>();
-  if ((count?.n ?? 0) >= DOC_LIMITS.docs) throw new HttpError(413, 'corpus_full', `there can be at most ${DOC_LIMITS.docs} documents`);
+  await assertRoom(db);
   if (enabled) await assertFits(db, 0, sum(passages));
-  const out = await db.batch([
+  const stmts = [
     db.prepare('INSERT INTO docs (title,source,text,enabled,words,passages,version,created_at,updated_at) VALUES (?,?,?,?,?,?,1,?,?)').bind(title, source, text, enabled, sum(passages).words, passages.length, now, now),
     insertPassages(db, passages, NEWEST_D),
     revision(db, 'create', now, NEWEST),
     audit(db, 'create', title, actor, now, NEWEST),
     bump(db, '1'),
-  ]);
+    capGuard(db, enabled ? `${COUNT_FITS} AND ${FITS}` : COUNT_FITS),
+  ];
+  let out;
+  try {
+    out = await db.batch(stmts);
+  } catch (e) {
+    if (overCap(e)) throw raced();
+    throw e;
+  }
   const row = await getDoc(db, out[0].meta?.last_row_id as number);
   if (!row) throw new Error('create_failed');
   return row;
@@ -147,7 +168,8 @@ export async function updateDoc(db: D1Like, id: number, expected: number, patch:
   const enabled = patch.enabled === undefined ? cur.enabled : patch.enabled ? 1 : 0;
   // unchanged text is not split again
   const size = textChanged ? sum(fresh.passages) : { words: cur.words, count: cur.passages, chars: 0 };
-  if (enabled && (textChanged || !cur.enabled)) {
+  const grows = !!enabled && (textChanged || !cur.enabled);
+  if (grows) {
     if (!textChanged) size.chars = (await db.prepare('SELECT COALESCE(SUM(length(text)),0) AS n FROM doc_passages WHERE doc_id=?').bind(id).first<{ n: number }>())?.n ?? 0;
     await assertFits(db, id, size);
   }
@@ -160,11 +182,13 @@ export async function updateDoc(db: D1Like, id: number, expected: number, patch:
     revision(db, action, now, 'id=? AND version=?', id, next),
     audit(db, action, title, actor, now, 'id=? AND version=?', id, next),
     bump(db, GUARD, id, next),
+    ...(grows ? [capGuard(db, FITS)] : []),
   ];
   let changed: number | undefined;
   try {
     changed = (await db.batch(stmts))[0].meta?.changes;
   } catch (e) {
+    if (overCap(e)) throw raced();
     // another write claimed this version first: the whole batch rolled back
     if (!clash(e)) throw e;
     changed = 0;
@@ -216,6 +240,7 @@ export async function restoreRevision(db: D1Like, revId: number, actor: string, 
   const snap = JSON.parse(rev.snapshot) as { title: string; text: string; source: DocSource };
   const cur = await getDoc(db, rev.entity_id);
   if (cur) return { row: await updateDoc(db, cur.id, cur.version, { title: snap.title, text: snap.text }, actor, now, 'restore'), recreated: false };
+  await assertRoom(db);
   const { text, passages } = cleanText(snap.text);
   const last = await db.prepare(`SELECT MAX(version) AS v FROM revisions WHERE entity='doc' AND entity_id=?`).bind(rev.entity_id).first<{ v: number }>();
   const version = (last?.v ?? 0) + 1;
@@ -227,8 +252,10 @@ export async function restoreRevision(db: D1Like, revId: number, actor: string, 
       revision(db, 'restore', now, 'id=?', id),
       audit(db, 'restore', snap.title, actor, now, 'id=?', id),
       bump(db, '1'),
+      capGuard(db, COUNT_FITS),
     ]);
   } catch (e) {
+    if (overCap(e)) throw raced();
     if (!clash(e)) throw e;
     throw new ConflictError('version_conflict', (await getDoc(db, id))?.version);
   }
@@ -254,24 +281,37 @@ export async function isSeeded(db: D1Like): Promise<boolean> {
 
 /**
  * Once ever: the marker, not the presence of a document, decides. An edited or deleted seed document is therefore never
- * overwritten or brought back. All in one batch, so a second caller sees the marker.
+ * overwritten or brought back. All in one batch, so a second caller sees the marker. A document that would take the
+ * switched-on set over its caps is added switched off. With no room under the document cap nothing is written and no
+ * marker is set (not an error: the Documents tab calls this before it lists).
  */
 export async function seed(db: D1Like, actor: string, now: number): Promise<number> {
   if (await isSeeded(db)) return 0;
   const unseeded = `NOT EXISTS (SELECT 1 FROM site_meta WHERE key='docs_seeded')`;
   const docs = seedDocs();
-  await db.batch([
-    ...docs.flatMap(({ title, text }) => {
-      const passages = splitPassages(text);
-      return [
-        db.prepare(`INSERT INTO docs (title,source,text,enabled,words,passages,version,created_at,updated_at) SELECT ?,'seed',?,1,?,?,1,?,? WHERE ${unseeded}`).bind(title, text, sum(passages).words, passages.length, now, now),
-        insertPassages(db, passages, `${NEWEST_D} AND ${unseeded}`),
-        revision(db, 'create', now, `${NEWEST} AND ${unseeded}`),
-        audit(db, 'seed', title, actor, now, `${NEWEST} AND ${unseeded}`),
-      ];
-    }),
-    bump(db, unseeded),
-    db.prepare(`INSERT OR IGNORE INTO site_meta (key,value) VALUES ('docs_seeded','1')`),
-  ]);
+  const have = await db.prepare('SELECT COUNT(*) AS n FROM docs').first<{ n: number }>();
+  if ((have?.n ?? 0) + docs.length > DOC_LIMITS.docs) return 0;
+  // Evaluated row by row inside the batch, so the seed documents before this one are counted too.
+  const fits = `(SELECT COALESCE(SUM(p.words),0)+?<=${DOC_LIMITS.enabledWords} AND COALESCE(SUM(length(p.text)),0)+?<=${DOC_LIMITS.enabledChars} AND COUNT(*)+?<=${DOC_LIMITS.enabledPassages} ${ENABLED})`;
+  try {
+    await db.batch([
+      ...docs.flatMap(({ title, text }) => {
+        const passages = splitPassages(text);
+        const size = sum(passages);
+        return [
+          db.prepare(`INSERT INTO docs (title,source,text,enabled,words,passages,version,created_at,updated_at) SELECT ?,'seed',?,${fits},?,?,1,?,? WHERE ${unseeded}`).bind(title, text, size.words, size.chars, size.count, size.words, passages.length, now, now),
+          insertPassages(db, passages, `${NEWEST_D} AND ${unseeded}`),
+          revision(db, 'create', now, `${NEWEST} AND ${unseeded}`),
+          audit(db, 'seed', title, actor, now, `${NEWEST} AND ${unseeded}`),
+        ];
+      }),
+      bump(db, unseeded),
+      capGuard(db, `NOT (${unseeded}) OR ${COUNT_FITS}`),
+      db.prepare(`INSERT OR IGNORE INTO site_meta (key,value) VALUES ('docs_seeded','1')`),
+    ]);
+  } catch (e) {
+    if (overCap(e)) return 0;
+    throw e;
+  }
   return docs.length;
 }

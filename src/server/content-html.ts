@@ -12,18 +12,19 @@ const ATTRS = new Set(['href', 'src', 'alt', 'title', 'width', 'height', 'loadin
 export function panelHtmlProblem(html: string): string | null {
   const unsafe = findUnsafeHtml(html);
   if (unsafe) return `html contains ${unsafe}`;
-  const link = (u: string): boolean => safeLink(u);
   const TAG = new RegExp(`<(?:/(?:${TAGS})|(?:${TAGS})((?: [a-z-]+(?:="[^"]*")?)*))>`, 'y');
   for (let i = html.indexOf('<'); i >= 0; i = html.indexOf('<', TAG.lastIndex)) {
     TAG.lastIndex = i;
     const m = TAG.exec(html);
     if (!m) return `html contains something a case study cannot hold: ${html.slice(i, i + 30)}`;
     for (const a of (m[1] ?? '').matchAll(/ ([a-z-]+)(?:="([^"]*)")?/g)) {
-      const v = (a[2] ?? '').replace(/&amp;/g, '&');
+      const raw = a[2] ?? '';
+      const v = raw.replace(/&amp;/g, '&');
       if (!ATTRS.has(a[1])) return `html contains the attribute ${a[1]}`;
       if (a[1] === 'class' && v !== 'fzoom') return `html contains the class ${v.slice(0, 40)}`;
-      if (a[1] === 'src' && !link(v)) return `image address ${v.slice(0, 80)} is not allowed`;
-      if (a[1] === 'href' && !link(v) && !link(v.replace(/^http:/i, 'https:'))) return `link ${v.slice(0, 80)} is not allowed`;
+      // The browser decodes character references before it reads an address, so "/&#47;host" means "//host": in an
+      // address the only reference allowed is &amp; (which innerHTML writes for &).
+      if ((a[1] === 'src' || a[1] === 'href') && (/&(?!amp;)/.test(raw) || !safeLink(v))) return `${a[1] === 'src' ? 'image address' : 'link'} ${v.slice(0, 80)} is not allowed`;
     }
   }
   return null;

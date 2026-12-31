@@ -1,0 +1,25 @@
+# Nightly D1 -> R2 backup. Deployed by the owner only:  npx wrangler deploy -c workers/backup/wrangler.toml
+name = "adnankhalid-backup"
+main = "index.ts"
+compatibility_date = "2026-12-01"
+# Cron only: no public URL of any kind.
+workers_dev = false
+preview_urls = false
+
+# Every minute from 20:00 to 22:59 UTC (01:30-04:29 IST). One tick = one small step; after tonight's backup is done
+# the remaining ticks only read one row.
+[triggers]
+crons = ["* 20-22 * * *"]
+
+[observability]
+enabled = true
+
+# Same database and bucket as the site (../../wrangler.toml).
+[[d1_databases]]
+binding = "DB"
+database_name = "portfolio-db"
+database_id = "b3c7422c-286d-434f-93e5-8ef64c962ffb"
+
+[[r2_buckets]]
+binding = "ASSETS_BUCKET"
+bucket_name = "portfolio-assets"

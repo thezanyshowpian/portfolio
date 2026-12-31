@@ -1,2 +1,22 @@
 /* Track C owns this file. Scope rules under #view-dashboard. */
-#view-dashboard h2 { margin-bottom: .6rem; }
+#view-dashboard h2 { margin: 0; }
+#view-dashboard .row { justify-content: space-between; }
+#view-dashboard .dgrid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }
+@media (min-width: 900px) { #view-dashboard .dgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+#view-dashboard .dcard { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); padding: .8rem; min-width: 0; overflow-wrap: anywhere; }
+#view-dashboard dl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: .2rem .8rem; margin: .3rem 0; font-size: .85rem; }
+#view-dashboard dt { color: var(--text-2); }
+#view-dashboard dd { margin: 0; }
+#view-dashboard .dbig { font-size: 1rem; margin: .2rem 0; }
+#view-dashboard .dlist { list-style: none; margin: .4rem 0 0; padding: 0; font-size: .85rem; }
+#view-dashboard .dlist li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .2rem .6rem; padding: .25rem 0; border-bottom: 1px solid var(--line); }
+#view-dashboard #dashboard-audit .dlist li { justify-content: flex-start; }
+#view-dashboard .dchart { width: 100%; border-collapse: collapse; font-size: .75rem; font-family: var(--mono); table-layout: fixed; }
+#view-dashboard .dchart th, #view-dashboard .dchart td { padding: .1rem .2rem; text-align: left; font-weight: 400; overflow: hidden; }
+#view-dashboard .dchart th:first-child { width: 2.9rem; color: var(--text-2); }
+#view-dashboard .dchart th:nth-child(3) { width: 2.8rem; }
+#view-dashboard .dchart th:nth-child(4) { width: 4.3rem; }
+#view-dashboard .dchart td.dnum { text-align: right; }
+#view-dashboard .dtrack { vertical-align: middle; }
+#view-dashboard .dbar { display: block; height: .7rem; background: var(--trace); border-radius: 2px; }
+#view-dashboard .dsr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

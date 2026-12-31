@@ -1,4 +1,4 @@
-// Cross-track: posts, documents and site content share the revisions and audit tables and must not reach each other;
+// Separation: posts, documents and site content share the revisions and audit tables and must not reach each other;
 // documents and content never bump content_version; a backup holds all three and never the usage tables.
 //   node src/server/qa2-separation.check.ts
 import assert from 'node:assert/strict';
@@ -61,7 +61,7 @@ for (const [route, kind] of crossed) {
     assert.ok(!/Marker/.test(r.text), `${p} leaks`);
   }
 }
-assert.equal(dump(), before, 'refused cross-track requests write nothing');
+assert.equal(dump(), before, 'refused cross-type requests write nothing');
 
 // content_version moves for posts only
 const step = async (name: string, key: 'docs_version' | 'site_version', run: () => Promise<unknown>) => {

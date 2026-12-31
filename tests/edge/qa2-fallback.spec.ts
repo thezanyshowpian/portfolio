@@ -1,4 +1,4 @@
-// Cross-track on workerd: home and blog with D1 unbound, unmigrated, or migrated only to 0004 / 0005.
+// Fallbacks on workerd: home and blog with D1 unbound, unmigrated, or migrated only to 0004 / 0005.
 // (Predict over these databases is in src/server/qa2-fallback.check.ts: the local servers have no AI binding.)
 import { expect, test } from '@playwright/test';
 import fs from 'node:fs';

@@ -1,4 +1,4 @@
--- Dashboard track: per-visitor AI limit, daily AI counters, backup runs. Additive only.
+-- Dashboard: per-visitor AI limit, daily AI counters, backup runs. Additive only.
 -- `day` is the number of UTC days since 1970-01-01. The two usage_ tables that are keyed by day alone use it as the
 -- rowid, and usage_visitors is WITHOUT ROWID with no secondary index, so one upsert costs one D1 row write.
 

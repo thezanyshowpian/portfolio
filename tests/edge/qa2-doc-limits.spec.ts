@@ -1,4 +1,4 @@
-// Cross-track limits: the documents caps over HTTP, with nothing written on a refusal.
+// Limits: the documents caps over HTTP, with nothing written on a refusal.
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import { createDoc, DOC_LIMITS, enabledTotals, getDoc, updateDoc } from '../../src/server/docs.ts';
 import { openTestDb } from '../../src/server/testdb.ts';

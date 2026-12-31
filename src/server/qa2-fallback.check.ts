@@ -1,4 +1,4 @@
-// Cross-track: home, blog, predict and the usage calls with D1 absent or migrated only part way.
+// Fallbacks: home, blog, predict and the usage calls with D1 absent or migrated only part way.
 //   node src/server/qa2-fallback.check.ts
 import assert from 'node:assert/strict';
 import { __resetForTests, handlePredict } from '../lm/predict.ts';

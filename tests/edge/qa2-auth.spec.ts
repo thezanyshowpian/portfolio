@@ -1,4 +1,4 @@
-// Cross-track: auth, Origin and Content-Type on every route added by documents, site content and dashboard.
+// Checks auth, Origin and Content-Type on every route added by documents, site content and dashboard.
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import { PORTS, base, call, jwtHeader, mintJwt, peek, uid } from './helpers.ts';
 

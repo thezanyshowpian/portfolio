@@ -1,4 +1,4 @@
-// Cross-track: with seeded documents the admin tester (on workerd + D1) ranks like the bundled index, and seeding,
+// Parity: with seeded documents the admin tester (on workerd + D1) ranks like the bundled index, and seeding,
 // using the dashboard and taking a backup leave the home page byte for byte the static file.
 // Uses the plain home server, adding nothing but the seed documents (nothing there may be edited).
 import { expect, test, type APIRequestContext } from '@playwright/test';

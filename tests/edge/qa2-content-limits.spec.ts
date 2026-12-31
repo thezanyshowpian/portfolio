@@ -1,4 +1,4 @@
-// Cross-track limits: hostile values in every editable field never make the served home page or the admin run anything.
+// Limits: hostile values in every editable field never make the served home page or the admin run anything.
 // (Hostile text in each text field on the home page is in content-home.spec.ts; here: every URL field and the case study
 // over HTTP, marker-shaped text, hostile document fields, and where the served links really lead.)
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';

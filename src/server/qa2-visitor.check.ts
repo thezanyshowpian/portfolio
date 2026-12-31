@@ -1,4 +1,4 @@
-// Cross-track limits: the per-visitor limit under concurrency.  node src/server/qa2-visitor.check.ts
+// Limits: the per-visitor limit under concurrency.  node src/server/qa2-visitor.check.ts
 import assert from 'node:assert/strict';
 import { openTestDb } from './testdb.ts';
 import { VISITOR_DAILY_LIMIT, checkVisitor } from './usage.ts';

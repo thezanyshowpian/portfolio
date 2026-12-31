@@ -220,6 +220,8 @@ The site is a static build and needs no adapter. The source is at github.com/the
 
 What the editor does: list posts with status chips and a filter; write Markdown with a live sanitised preview; auto-suggest the slug from the title; post or reference kind (a reference post links out to a page written elsewhere, with a source name); excerpt and tags; upload a cover or inline image (resized in the browser to WebP, long edge at most 1600 px, alt text required); Save draft, Publish, Unpublish, Schedule, Delete (asks to confirm, with Undo delete afterwards), Preview link (valid 24 hours, copy button); History with view and restore; an Audit tab.
 
+The page is not linked from anywhere on the site and carries `noindex`. `public/_headers` adds `noindex` and `no-store` for `/admin*`. The backend does not trust the page: every `/api/admin/*` request needs a valid Cloudflare Access token (checked in code, see `src/server/access.ts`) or the API answers 401.
+
 ### Before deploying: database and Pages setting
 
 Do both before the code that needs them goes live:
@@ -242,8 +244,6 @@ Shows post counts, the next scheduled post, storage, AI calls against `DAILY_CAP
 ### Backups
 
 A separate cron-only Worker (`workers/backup`) copies the database to the R2 bucket under `backups/` every night and keeps 14 days. "Back up now" and Download are on the Dashboard. Backups hold drafts and the audit log, so keep downloads private and keep public bucket access off. Uploaded images and videos are not copied. Deploy and restore steps: `workers/backup/RESTORE.md`. Deploy (owner only): `npx wrangler deploy -c workers/backup/wrangler.toml`.
-
-The page is not linked from anywhere on the site and carries `noindex`. `public/_headers` adds `noindex` and `no-store` for `/admin*`. The backend does not trust the page: every `/api/admin/*` request needs a valid Cloudflare Access token (checked in code, see `src/server/access.ts`) or the API answers 401.
 
 ### Status of the one-time setup
 

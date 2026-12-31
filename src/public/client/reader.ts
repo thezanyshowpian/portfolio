@@ -172,7 +172,15 @@ function share() {
 
 share();
 const commentForm = document.querySelector<HTMLFormElement>('.cm-form');
-if (commentForm) import('./comments.ts').then((m) => m.initComments(commentForm));
+if (commentForm) {
+  import('./comments.ts').then(
+    (m) => m.initComments(commentForm),
+    () => {
+      const status = commentForm.querySelector('.cm-status');
+      if (status) status.textContent = 'The comment form could not be loaded. Please reload the page.';
+    },
+  );
+}
 const body = document.querySelector<HTMLElement>('.post-body');
 if (body) {
   codeCopy(body);

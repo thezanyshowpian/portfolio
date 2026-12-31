@@ -21,7 +21,8 @@ export function initComments(form: HTMLFormElement): void {
   const status = form.querySelector<HTMLElement>('.cm-status')!;
   const button = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
   const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
-  let started: number | null = null;
+  // Text already there (typed before this loaded, or restored by the browser) counts from the start of the page view.
+  let started: number | null = form.querySelector<HTMLInputElement>('#cm-name')?.value || form.querySelector<HTMLTextAreaElement>('#cm-body')?.value ? 0 : null;
   let widget: string | null = null;
   let token = '';
   let waiting = false;

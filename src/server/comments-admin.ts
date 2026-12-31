@@ -109,8 +109,9 @@ async function find(db: D1Like, id: number): Promise<Row> {
   return r;
 }
 
-const auditOne = (db: D1Like, action: string, id: number, summary: string, actor: string, now: number): D1Stmt =>
-  db.prepare("INSERT INTO audit (action,entity,entity_id,summary,actor,at) SELECT ?,'comment',?,?,?,? WHERE changes() > 0").bind(action, id, summary, actor, now);
+/** `id` is a comment's, or a post's when `entity` is 'post'. */
+const auditOne = (db: D1Like, action: string, id: number, summary: string, actor: string, now: number, entity: 'comment' | 'post' = 'comment'): D1Stmt =>
+  db.prepare('INSERT INTO audit (action,entity,entity_id,summary,actor,at) SELECT ?,?,?,?,?,? WHERE changes() > 0').bind(action, entity, id, summary, actor, now);
 
 /** Owner reply to a top-level reader comment: published at once, and the comment is approved with it. */
 export async function reply(db: D1Like, id: number, expected: number, raw: unknown, actor: string, now: number): Promise<number> {
@@ -184,6 +185,6 @@ export async function setClosed(db: D1Like, postId: number, closed: boolean, act
   if (!!post.closed === closed) return;
   await db.batch([
     db.prepare(`INSERT INTO post_comment_state (post_id,version,closed) VALUES (?,1,?) ${bumpSql}, closed=excluded.closed`).bind(postId, closed ? 1 : 0),
-    auditOne(db, closed ? 'close' : 'open', postId, `comments ${closed ? 'closed' : 'opened'} on /blog/${post.slug}`, actor, now),
+    auditOne(db, closed ? 'close' : 'open', postId, `comments ${closed ? 'closed' : 'opened'} on /blog/${post.slug}`, actor, now, 'post'),
   ]);
 }

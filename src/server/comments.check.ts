@@ -279,6 +279,7 @@ const fill = (db: Db, status: string, n: number) => {
   await setClosed(db, 1, true, 'me', NOW);
   assert.equal(version(db), 6);
   assert.equal((await settings(db)).posts[0].closed, true);
+  assert.deepEqual(q(db, 'SELECT action,entity,entity_id FROM audit ORDER BY id DESC LIMIT 1'), [{ action: 'close', entity: 'post', entity_id: 1 }]);
   await setClosed(db, 1, false, 'me', NOW);
   assert.equal(version(db), 7);
   await assert.rejects(setClosed(db, 42, true, 'me', NOW), { code: 'not_found' });

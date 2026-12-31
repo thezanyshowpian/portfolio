@@ -4,6 +4,9 @@ import assert from 'node:assert/strict';
 import { backupStep, cronTick, discover, getRun, manifestKey, partKey, prune, startRun, STEP_BYTES } from './backup.ts';
 import { MAX_STATEMENT, restoreSql } from './backup-restore.ts';
 import { openTestDb } from './testdb.ts';
+import { saveContent } from './content-db.ts';
+import { projectId } from './content-types.ts';
+import { createDoc, deleteDoc, listDocs, seed as seedDocuments, updateDoc } from './docs.ts';
 import type { D1Like, R2Like } from './types.ts';
 
 function memoryR2() {
@@ -15,11 +18,11 @@ function memoryR2() {
   return { store, bucket, text: (k: string) => new TextDecoder().decode(store.get(k)) };
 }
 
-/** Stand-in for another track's tables: external-content FTS5, a composite-key WITHOUT ROWID table, blobs, NUL. */
+/** Stand-in for tables backup.ts has never heard of: external-content FTS5, a composite-key WITHOUT ROWID table, blobs, NUL. */
 const EXTRA = `
-CREATE TABLE docs (id INTEGER PRIMARY KEY, title TEXT NOT NULL, enabled INTEGER NOT NULL, extra BLOB) STRICT;
-CREATE VIRTUAL TABLE docs_fts USING fts5(title, content='docs', content_rowid='id');
-CREATE TRIGGER docs_fts_ai AFTER INSERT ON docs BEGIN INSERT INTO docs_fts(rowid, title) VALUES (new.id, new.title); END;
+CREATE TABLE gizmos (id INTEGER PRIMARY KEY, title TEXT NOT NULL, enabled INTEGER NOT NULL, extra BLOB) STRICT;
+CREATE VIRTUAL TABLE gizmos_fts USING fts5(title, content='gizmos', content_rowid='id');
+CREATE TRIGGER gizmos_fts_ai AFTER INSERT ON gizmos BEGIN INSERT INTO gizmos_fts(rowid, title) VALUES (new.id, new.title); END;
 CREATE TABLE pairs (a INTEGER NOT NULL, b TEXT NOT NULL, v TEXT, PRIMARY KEY (a, b)) STRICT, WITHOUT ROWID;
 `;
 
@@ -29,7 +32,25 @@ export const nasty = (bytes: number, seed = '') => {
   return unit.repeat(Math.ceil(bytes / Buffer.byteLength(unit)));
 };
 
-function seed(db: ReturnType<typeof openTestDb>) {
+/** Documents and site content through their real write paths: rows, passages, revisions, audit, version counters. */
+async function seedFeatures(db: ReturnType<typeof openTestDb>) {
+  await seedDocuments(db, 'me', 1);
+  const doc = await createDoc(db, { title: 'notes', text: 'I keep a quokka in the lab.\n\nIt reads papers.' }, 'me', 2);
+  await updateDoc(db, doc.id, 1, { text: 'The quokka now writes papers.' }, 'me', 3);
+  const off = await createDoc(db, { title: 'off', text: 'A switched off narwhal.' }, 'me', 4);
+  await updateDoc(db, off.id, 1, { enabled: false }, 'me', 5);
+  const gone = await createDoc(db, { title: 'gone', text: 'A deleted ibex.' }, 'me', 6); // highest id: must not be reused
+  await deleteDoc(db, gone.id, 1, 'me', 7);
+  const about = { id: 2, kind: 'about', slug: null } as const;
+  await saveContent(db, about, 0, { data: ['About "me"; it\'s here'], markdown: null, html: null }, 'update', 'me', 8);
+  const skills = { id: 4, kind: 'skills', slug: null } as const;
+  await saveContent(db, skills, 0, { data: { groups: [] }, markdown: null, html: null }, 'update', 'me', 9);
+  await saveContent(db, skills, 1, null, 'reset', 'me', 10); // a reset row: data NULL
+  const project = { id: projectId('big-one'), kind: 'project', slug: 'big-one' } as const;
+  await saveContent(db, project, 0, { data: { title: 'Big' }, markdown: nasty(60_000, 'k'), html: `<p>${nasty(120_000, 'c')}</p>` }, 'update', 'me', 11);
+}
+
+async function seed(db: ReturnType<typeof openTestDb>) {
   db.raw.exec(EXTRA);
   const run = (sql: string, ...p: unknown[]) => db.raw.prepare(sql).run(...(p as never[]));
   for (let i = 1; i <= 3; i++) run('INSERT INTO assets (r2_key,mime,bytes,width,height,alt,created_at) VALUES (?,?,?,?,?,?,?)', `posts/a/${i}.webp`, 'image/webp', 10, 1, 1, "o'clock", i);
@@ -40,19 +61,20 @@ function seed(db: ReturnType<typeof openTestDb>) {
   run('UPDATE posts SET html=?, markdown=?, plain=? WHERE id=2', nasty(1_200_000, 'h'), nasty(500_000, 'm'), 'walrus ' + nasty(200_000, 'p'));
   run('UPDATE assets SET post_id=2 WHERE id=1');
   run("INSERT INTO revisions (entity,entity_id,version,action,snapshot,created_at) VALUES ('post',2,1,'create',?,1)", JSON.stringify({ html: nasty(900_000, 'r') }));
+  await seedFeatures(db); // before the insert-and-delete below, which tests the revisions high-water mark
   run("INSERT INTO revisions (entity,entity_id,version,action,snapshot,created_at) VALUES ('post',9,1,'create','{}',1)");
   run('DELETE FROM revisions WHERE entity_id=9'); // sequence stays at 2
   run("INSERT INTO authors (name,avatar_asset_id,created_at) VALUES ('A',3,1)");
   run('INSERT INTO post_authors (post_id,author_id,position) VALUES (2,1,0),(3,1,0)');
   run("INSERT INTO audit (action,entity,summary,actor,at) VALUES ('x','post','s','me',1)");
-  run("INSERT INTO docs VALUES (1,'resume okapi',1,X'00ff10'),(2,?,0,NULL)", 'nul\u0000inside');
+  run("INSERT INTO gizmos VALUES (1,'resume okapi',1,X'00ff10'),(2,?,0,NULL)", 'nul\u0000inside');
   for (let i = 0; i < 450; i++) run('INSERT INTO pairs VALUES (?,?,?)', i % 7, `k${i}`, i % 2 ? null : '');
   run("INSERT INTO usage_salt VALUES (1,'SECRET-SALT')");
   run("INSERT INTO usage_visitors VALUES (1,'VISITOR-HASH',3)");
   run('INSERT INTO usage_daily (day,checks,model) VALUES (1,3,3)');
 }
 
-export const DUMP_TABLES = ['assets', 'posts', 'revisions', 'audit', 'site_meta', 'authors', 'post_authors', 'docs', 'pairs', 'usage_daily', 'sqlite_sequence'];
+export const DUMP_TABLES = ['assets', 'posts', 'revisions', 'audit', 'site_meta', 'authors', 'post_authors', 'docs', 'doc_passages', 'site_content', 'gizmos', 'pairs', 'usage_daily', 'sqlite_sequence'];
 const hang = { bind: () => hang, first: () => new Promise(() => {}), all: () => new Promise(() => {}), run: () => new Promise(() => {}) };
 const dump = (db: ReturnType<typeof openTestDb>, t: string) =>
   db.raw.prepare(`SELECT * FROM ${t}${t === 'sqlite_sequence' ? " WHERE name<>'backup_runs'" : ''}`).all().map((r) => JSON.stringify(r)).sort();
@@ -72,13 +94,13 @@ async function full(db: D1Like, bucket: R2Like, now: number, onStep?: (n: number
 
 // ---- round trip ----
 const src = openTestDb();
-seed(src);
+await seed(src);
 const r2 = memoryR2();
 const found = await discover(src);
 const names = found.tables.map((t) => t.name);
-for (const skipped of ['usage_salt', 'usage_visitors', 'backup_runs', 'posts_fts', 'posts_fts_data', 'docs_fts', 'docs_fts_idx', 'sqlite_sequence']) assert.ok(!names.includes(skipped), skipped);
-for (const t of ['posts', 'docs', 'pairs', 'usage_daily', 'site_meta']) assert.ok(names.includes(t), t);
-assert.deepEqual(found.fts.sort(), ['docs_fts', 'posts_fts']);
+for (const skipped of ['usage_salt', 'usage_visitors', 'backup_runs', 'posts_fts', 'posts_fts_data', 'gizmos_fts', 'gizmos_fts_idx', 'doc_passages_fts', 'doc_passages_fts_idx', 'sqlite_sequence']) assert.ok(!names.includes(skipped), skipped);
+for (const t of ['posts', 'docs', 'doc_passages', 'site_content', 'gizmos', 'pairs', 'usage_daily', 'site_meta']) assert.ok(names.includes(t), t);
+assert.deepEqual(found.fts.sort(), ['doc_passages_fts', 'gizmos_fts', 'posts_fts']);
 
 const { run, steps } = await full(src, r2.bucket, Date.UTC(2027, 0, 1));
 assert.equal(run.status, 'ok');
@@ -103,7 +125,19 @@ assert.deepEqual(dst.raw.prepare('PRAGMA foreign_key_check').all(), []);
 const hit = (q: string, fts: string) => dst.raw.prepare(`SELECT rowid FROM ${fts} WHERE ${fts} MATCH ?`).all(q).length;
 assert.equal(hit('walrus', 'posts_fts'), 1);
 assert.equal(hit('zebra', 'posts_fts'), 399);
-assert.equal(hit('okapi', 'docs_fts'), 1);
+assert.equal(hit('okapi', 'gizmos_fts'), 1);
+// Documents: search works on the rebuilt index, the rows the migrations seed were replaced, not duplicated.
+assert.equal(hit('quokka', 'doc_passages_fts'), 1);
+assert.equal(hit('narwhal', 'doc_passages_fts'), 1);
+assert.equal(hit('ibex', 'doc_passages_fts'), 0);
+assert.deepEqual((await listDocs(dst, 'quokka')).map((d) => d.title), ['notes']);
+dst.raw.exec("INSERT INTO doc_passages_fts(doc_passages_fts, rank) VALUES('integrity-check', 1)");
+const meta = Object.fromEntries(dst.raw.prepare('SELECT key, value FROM site_meta').all().map((r) => [r.key, r.value]));
+assert.equal(meta.docs_seeded, '1');
+assert.ok(Number(meta.docs_version) > 1 && Number(meta.site_version) > 1, JSON.stringify(meta));
+assert.equal(await seedDocuments(dst, 'me', 99), 0, 'a restored database is not seeded again');
+assert.deepEqual(dst.raw.prepare("SELECT DISTINCT entity FROM revisions ORDER BY entity").all().map((r) => r.entity), ['content', 'doc', 'post']);
+assert.ok((await createDoc(dst, { title: 'new', text: 'After the restore.' }, 'me', 100)).id > Math.max(...dst.raw.prepare("SELECT entity_id FROM revisions WHERE entity='doc' AND action='delete'").all().map((r) => Number(r.entity_id))));
 dst.raw.exec("INSERT INTO posts_fts(posts_fts) VALUES('integrity-check')");
 assert.throws(() => restoreSql(file.slice(0, file.lastIndexOf('\n', file.length - 2) + 1)), /missing or damaged/);
 console.log(`round trip: ${restored.rows} rows, ${run.parts} parts (largest ${biggest} B), ${steps} steps, ${restored.statements.length} statements (longest ${longest} B)`);
@@ -111,7 +145,7 @@ console.log(`round trip: ${restored.rows} rows, ${run.parts} parts (largest ${bi
 // ---- an edit during the run makes it start again, and the result is consistent ----
 {
   const db = openTestDb();
-  seed(db);
+  await seed(db);
   const m = memoryR2();
   const r = await full(db, m.bucket, Date.UTC(2027, 0, 2), (n) => {
     if (n === 2) db.raw.prepare("INSERT INTO audit (action,entity,summary,actor,at) VALUES ('edit','post','s','me',2)").run();

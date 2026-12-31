@@ -62,6 +62,7 @@ test('preview shows the draft and saves nothing; it runs no scripts', async ({ p
   await expect(f.locator('.abx-p').first()).toHaveText('Draft <i>text</i>');
   await expect(f.locator('#projects')).toHaveCount(0);
   await expect(sec(page).locator('iframe')).toHaveAttribute('sandbox', '');
+  await expect(sec(page).locator('iframe')).toBeInViewport();
   await openSection(page, 'skills');
   await sec(page).getByRole('button', { name: 'Remove folder 1' }).click();
   await act(page, 'Preview').click();
@@ -231,6 +232,9 @@ test('screenshots', async ({ page }) => {
       await expect(sec(page).locator('.cnt-msg')).toContainText('Preview is ready');
       await page.waitForTimeout(400);
       await page.screenshot({ path: path.join(dir, `${s}-${theme}-${w}.png`), fullPage: true });
+      await sec(page).locator('iframe').scrollIntoViewIfNeeded(); // a frame off screen is not painted in the full-page shot
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: path.join(dir, `${s}-${theme}-${w}-preview.png`) });
     }
   }
 });

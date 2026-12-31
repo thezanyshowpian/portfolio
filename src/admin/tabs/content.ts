@@ -156,6 +156,7 @@ export async function mount(container: HTMLElement, ctx: TabContext): Promise<Ta
       frame.srcdoc = previewDoc(r.html, sec);
       frame.hidden = false;
       preview.textContent = 'Update preview';
+      frame.scrollIntoView({ block: 'nearest' });
       tell('Preview is ready below the form. Nothing is saved yet.', 'ok');
     }), '', 'btn');
     const bar = h('div', { class: 'cnt-bar' }, save, preview, reset, reload, msg);

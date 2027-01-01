@@ -26,6 +26,16 @@ for (const ok of ['<p>hello <strong>world</strong></p>', '<img src="/media/posts
   assert.equal(findUnsafeHtml(ok), null, `should allow ${ok}`);
 }
 
+// a browser runs script in each of these although no quoted value holds it, or loads something the blog never does
+const X = '<img src=x onerror=alert(1)>';
+for (const bad of [`<!--"-->${X}<!--"-->`, `</p ">${X}">`, `<p a=b">${X}">`, `<p a=b'>${X}'>`, `<p "a="">${X}`, `<!--">--><p>x</p>`, '<meta http-equiv="refresh" content="0;url=https://evil.example">', '<base href="https://evil.example/">', '<style>*{display:none}</style>', '<link rel="stylesheet" href="https://evil.example/x.css">', '<svg><style><img title="</style><img src=x onerror=alert(1)>"></style></svg>', '<template><p>x</p></template>', `<title><img alt="</title>${X}"></title>`, `<textarea><p title="</textarea>${X}"></p></textarea>`, `<xmp><p title="</xmp>${X}"></p></xmp>`, `<noembed><p title="</noembed>${X}"></p></noembed>`, '<noscript><p>x</p></noscript>', '<IMG src="x">', '<p>1 < 2</p>', '<p', '<p title="x', '<p title="a"class="b">x</p>', '<br/>']) {
+  assert.ok(findUnsafeHtml(bad), `should reject ${bad}`);
+}
+// the plain form is linear, whatever the input
+const slow = Date.now();
+for (const s of ['<p' + ' a=""'.repeat(200_000), '<p title="'.repeat(100_000), '<'.repeat(1_000_000), '<p>'.repeat(300_000)]) findUnsafeHtml(s);
+assert.ok(Date.now() - slow < 3000, `html check took ${Date.now() - slow} ms`);
+
 // slugs
 assert.equal(slugify('Hello, World! Ünï'), 'hello-world-uni');
 assert.equal(slugify('!!!'), '');

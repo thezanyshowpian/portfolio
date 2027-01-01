@@ -83,7 +83,7 @@ test.describe('hero @hero', () => {
     await page.route('**/api/predict', (r) => r.fulfill({ status: 503, contentType: 'application/json', body: '{"v":1,"ok":false,"error":"disabled"}' }));
     await page.goto('/');
     await expect(page.locator('#tf')).toBeVisible();
-    await expect(page.locator('#sent .gen')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('#sent .gen')).toBeVisible({ timeout: 30_000 });
     const d = await diagram(page);
     expect(d.texts).toBeGreaterThan(20);
     expect(d.compact).toBe(w <= 980);

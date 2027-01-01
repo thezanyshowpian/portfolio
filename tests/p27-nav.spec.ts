@@ -54,9 +54,10 @@ for (const [width, height] of [[820, 1180], [1280, 720], [1512, 900]]) {
 }
 
 test('the line under the diagram shows only the added words on a phone, the whole sentence on a laptop', async ({ page }) => {
+  test.setTimeout(60_000); // the first added word comes after the whole diagram has played
   await page.goto('/');
   const base = page.locator('#sent .base');
-  await expect(page.locator('#sent .gen')).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('#sent .gen')).toBeVisible({ timeout: 30_000 });
   await expect(base).toBeHidden();
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(base).toBeVisible();

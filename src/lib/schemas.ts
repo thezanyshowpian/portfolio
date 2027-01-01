@@ -32,7 +32,7 @@ export const blogSchema = z.object({
 
 /** What the admin may edit, by section (src/server/content-validate.ts adds limits and the URL allow-list). */
 export const editableSchemas = {
-  subtitle: profileSchema.pick({ subtitle: true }),
+  subtitle: profileSchema.pick({ subtitle: true }).extend({ intro: z.string().optional() }),
   about: z.object({ about: profileSchema.shape.about, photo: profileSchema.shape.photo.omit({ src: true }) }),
   handles: profileSchema.pick({ handles: true }),
   skills: skillsSchema,

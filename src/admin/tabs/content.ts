@@ -322,8 +322,11 @@ function formFor(sec: Section, v: Value, changed: () => void, ctx: TabContext, p
   const only = (el: HTMLElement, data: () => unknown): Field<Value> => ({ el, get: () => ({ data: data(), markdown: '' }) });
   switch (sec.kind) {
     case 'subtitle': {
-      const f = text('Subtitle', (v.data as SubtitleData).subtitle, { max: 200, hint: 'Under your name at the top. Search engines and link previews show it too.' });
-      return only(group(f), () => ({ subtitle: f.get() }));
+      const d = v.data as SubtitleData & { intro?: string };
+      const f = text('Subtitle', d.subtitle, { max: 200, hint: 'Under your name at the top. Search engines and link previews show it too.' });
+      const intro = text('Intro line', d.intro ?? '', { max: 120, hint: 'Optional, plain text, at most 120 characters. Shown on its own line under the text above. Leave it empty to show nothing.' });
+      // an empty intro is left out, as the server stores it
+      return only(group(f, intro), () => ({ subtitle: f.get(), ...(intro.get() ? { intro: intro.get() } : {}) }));
     }
     case 'about': {
       const d = v.data as AboutData;
@@ -361,7 +364,7 @@ function formFor(sec: Section, v: Value, changed: () => void, ctx: TabContext, p
       const off = known.filter((p) => p.hidden).map((p) => p.slug);
       const saved = (v.data as OrderData).slugs.filter((s) => all.includes(s));
       const ps = list({ legend: 'Order on the page', name: 'project', values: [...saved, ...all.filter((s) => !saved.includes(s))], changed, item: (slug) => ({ el: h('p', { class: 'cnt-name' }, known.find((p) => p.slug === slug)!.label), get: () => slug }) });
-      return only(h('div', {}, h('p', { class: 'hint' }, 'The first three show at once, the others after "show more projects". The number on a card is a field of the project itself.'), ps.el), () => ({ slugs: [...ps.get(), ...off] })); // removed ones too: put back, they come after the others
+      return only(h('div', {}, h('p', { class: 'hint' }, 'The first three show at once, the others after "show more projects". Cards are numbered by their place in this order.'), ps.el), () => ({ slugs: [...ps.get(), ...off] })); // removed ones too: put back, they come after the others
     }
     case 'project':
       return projectForm(sec, v, changed, ctx);
@@ -371,7 +374,6 @@ function formFor(sec: Section, v: Value, changed: () => void, ctx: TabContext, p
 function projectForm(sec: Section, v: Value, changed: () => void, ctx: TabContext): Field<Value> {
   const d = v.data as ProjectData;
   const title = text('Project title', d.title, { max: 120 });
-  const num = text('Number', d.num, { max: 8 });
   const meta = text('Label', d.meta, { max: 60, hint: 'Small text at the top right of the card, for example a date.' });
   const summary = text('Summary', d.summary, { rows: 3, max: 600 });
   const result = text('Result', d.result, { max: 160 });
@@ -441,14 +443,15 @@ function projectForm(sec: Section, v: Value, changed: () => void, ctx: TabContex
 
   return {
     el: group(
-      title, { el: h('div', { class: 'cnt-two' }, num.el, meta.el) }, summary, result, tags,
+      title, meta, summary, result, tags,
       { el: h('fieldset', {}, h('legend', {}, 'Links'), h('p', { class: 'hint' }, 'https://... or a file of this site such as /projects/report.pdf. Empty ones are not shown.'), ...links.map((l) => l.f.el)) },
       highlights, study, gallery, { el: galleryHint },
     ),
     get: () => ({
       markdown: study.get(),
       data: {
-        num: num.get(), meta: meta.get(), title: title.get(), summary: summary.get(), result: result.get(),
+        // not editable: cards are numbered by their place in the order
+        num: d.num, meta: meta.get(), title: title.get(), summary: summary.get(), result: result.get(),
         tags: tags.get().split(',').map((t) => t.trim()).filter(Boolean),
         ...Object.fromEntries(links.map((l) => [l.k, l.f.get()]).filter(([, x]) => x)),
         highlights: highlights.get(), gallery: gallery.get(),

@@ -235,7 +235,7 @@ test('a project can be added, reordered, removed and put back', async ({ page })
   const nav = (group: string, name: string) => page.locator('.cnt-layout nav > div', { has: page.getByRole('heading', { name: group, exact: true }) }).getByRole('button', { name });
   await openTab(page, P);
   await page.getByRole('button', { name: 'New project', exact: true }).click();
-  await expect(sec(page).getByLabel('Number')).toHaveValue('06');
+  await expect(sec(page).getByLabel('Number')).toHaveCount(0); // p27: numbered by order
   await expect(act(page, 'Remove from site')).toBeHidden();
   await act(page, 'Save').click();
   await expect(sec(page).locator('.cnt-msg')).toContainText('Give the project a title');

@@ -17,7 +17,9 @@ for (const f of fs.readdirSync(path.join(root, 'functions'), { recursive: true }
   const url = `/${f.replace(/\.ts$/, '').replace(/(^|\/)index$/, '').replace(/\[\[?[^\]]+\]\]?/g, 'x')}`;
   assert.ok(routed(url), `functions/${f} (${url}) is missing in public/_routes.json`);
 }
-for (const p of ['/_astro/x.js', '/fonts/x.woff2', '/about.webp', '/admin', '/blog-shell/', '/resume.pdf', '/lm/default-tagline.json', '/vendor/katex/katex.min.css']) assert.ok(!routed(p), `${p} must stay static`);
+for (const p of ['/_astro/x.js', '/fonts/x.woff2', '/about.webp', '/admin', '/blog-shell/', '/lm/default-tagline.json', '/vendor/katex/katex.min.css']) assert.ok(!routed(p), `${p} must stay static`);
+// The résumé can be replaced in the admin, so a Function answers for it.
+assert.ok(routed('/resume.pdf'), '/resume.pdf must run a Function');
 
 // Every text in the repo passes the rules of the editor (so that it can be edited), and no two projects share an id.
 const profile = JSON.parse(read('src/content/profile/profile.json'));

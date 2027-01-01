@@ -10,10 +10,11 @@ const EASE_IN = 'transform 1.1s cubic-bezier(.6,0,.2,1),opacity .6s';
 type Pos = [number, number];
 interface Edge { l: number; ai: number; bi: number; e: SVGLineElement }
 
-export function initNetwork(HANDLES: ContactHandle[]): void {
+/** True once the drawing is set up; only then may the plain link list be hidden. */
+export function initNetwork(HANDLES: ContactHandle[]): boolean {
   const c = document.getElementById('cmlp') as unknown as SVGSVGElement | null;
   const linkEl = document.getElementById('outLink') as HTMLAnchorElement | null;
-  if (!c || !linkEl || HANDLES.length < 1) return;
+  if (!c || !linkEl || HANDLES.length < 1) return false;
   const link: HTMLAnchorElement = linkEl;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const S = (ms: number) => new Promise<void>((r) => setTimeout(r, reduce ? 0 : ms));
@@ -240,4 +241,5 @@ export function initNetwork(HANDLES: ContactHandle[]): void {
       else if (!e.isIntersecting && e.boundingClientRect.top > 0 && (state === 'in' || state === 'done')) void outro();
     }, { threshold: 0.55 }).observe(c);
   }
+  return true;
 }

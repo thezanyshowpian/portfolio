@@ -1,6 +1,6 @@
 {
   "version": 1,
   "description": "Paths that run a Function; everything else is served as a static file and does not count as a Function request. Add a line when adding a file under functions/ (checked by src/server/content-dist.check.ts).",
-  "include": ["/", "/api/*", "/blog", "/blog/*", "/media/*", "/rss.xml", "/sitemap.xml"],
+  "include": ["/", "/api/*", "/blog", "/blog/*", "/media/*", "/resume.pdf", "/rss.xml", "/sitemap.xml"],
   "exclude": []
 }

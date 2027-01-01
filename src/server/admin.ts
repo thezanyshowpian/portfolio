@@ -12,6 +12,7 @@ import { handleComments } from './routes/comments.ts';
 import { handleContent } from './routes/content.ts';
 import { handleDashboard } from './routes/dashboard.ts';
 import { handleDocs } from './routes/docs.ts';
+import { handleResumeAdmin } from './routes/resume.ts';
 import type { D1Like, Env, PostRow } from './types.ts';
 import { LIMITS, isWebp, validatePostInput } from './validate.ts';
 import { isValidSlug } from './slug.ts';
@@ -34,7 +35,7 @@ export async function handleAdmin(req: Request, env: Env, exec?: { waitUntil?(p:
     if (method !== 'GET' && method !== 'HEAD') {
       if (req.headers.get('Origin') !== url.origin) return err(403, 'bad_origin');
       const ct = (req.headers.get('Content-Type') ?? '').toLowerCase();
-      const isUpload = url.pathname === '/api/admin/assets';
+      const isUpload = method === 'POST' && (url.pathname === '/api/admin/assets' || url.pathname === '/api/admin/resume');
       const okCt = isUpload ? ct.startsWith('multipart/form-data') : ct.startsWith('application/json') || (method === 'DELETE' && ct === '');
       if (!okCt) return err(415, 'unsupported_media_type', isUpload ? 'use multipart/form-data' : 'use application/json');
     }
@@ -52,12 +53,13 @@ export async function handleAdmin(req: Request, env: Env, exec?: { waitUntil?(p:
     const now = Date.now();
 
     // ---- areas with their own module. `return await` so that their errors reach the catch below ----
-    if (seg[0] === 'docs' || seg[0] === 'content' || seg[0] === 'dashboard' || seg[0] === 'comments') {
+    if (seg[0] === 'docs' || seg[0] === 'content' || seg[0] === 'dashboard' || seg[0] === 'comments' || seg[0] === 'resume') {
       const waitUntil = (p: Promise<unknown>) => (exec?.waitUntil ? exec.waitUntil(p) : void p.catch(() => {}));
       const ctx: RouteCtx = { req, env, url, db, seg, method, actor, now, waitUntil };
       if (seg[0] === 'docs') return await handleDocs(ctx);
       if (seg[0] === 'content') return await handleContent(ctx);
       if (seg[0] === 'comments') return await handleComments(ctx);
+      if (seg[0] === 'resume') return await handleResumeAdmin(ctx);
       return await handleDashboard(ctx);
     }
 

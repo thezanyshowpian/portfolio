@@ -131,3 +131,14 @@ test(`${LIMIT} calls by one visitor, then 429 with no model call, and the counts
   await expect.poll(async () => (await usage()).daily.map((d) => [d.checks, d.model]), { message: log }).toEqual([[base + LIMIT + 1, 2 + LIMIT + 1]]);
   expect((await usage()).visitors.map((v) => v.n).at(-1)).toBe(LIMIT);
 });
+
+test('a pick does not tell whether a number is in a document', async () => {
+  await addDoc('contact', 'I build zeppelins that glide. Call 70000 12345 about zeppelins, room 4217.', true);
+  const pick = async (word: string) => {
+    const res = await fetch(`${URL_}/api/predict`, { method: 'POST', headers: { Origin: URL_, 'Content-Type': 'application/json', 'X-Test-IP': '198.51.100.9' }, body: JSON.stringify({ v: 1, tagline: 'I build zeppelins', picked: [word] }) });
+    return { status: res.status, body: await res.text() };
+  };
+  const absent = await pick('70001');
+  expect(absent.status).toBe(400);
+  for (const there of ['70000', '12345', '4217']) expect(await pick(there), there).toEqual(absent);
+});

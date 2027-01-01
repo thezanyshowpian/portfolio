@@ -5,6 +5,8 @@ export { default as css } from './content.css?inline'; // injected by registry.t
 import { projectId, slugFrom, type ContentRevision, type ContentRow, type ProjectFlags } from '../../server/content-types.ts';
 import type { AboutData, HandlesData, OrderData, ProjectData, SkillsData, SubtitleData } from '../../server/content-render.ts';
 import { ApiError } from '../api.ts';
+import { explain, type Problem } from '../errors.ts';
+import { clearFields, fieldName, markField } from '../field-errors.ts';
 import { resizeToWebp } from '../image.ts';
 import { lineDiff } from '../pipeline/index.ts';
 import { button, h, list, text, textLines, type Field } from './content-form.ts';
@@ -162,15 +164,30 @@ export async function mount(container: HTMLElement, ctx: TabContext): Promise<Ta
       if (view.busy) return;
       view.busy = true;
       el.setAttribute('aria-busy', 'true');
+      clearFields(el);
       try {
         await what();
       } catch (e) {
-        tell(e instanceof ApiError ? ctx.describe(e, ERRORS) : e instanceof Error && e.message ? e.message : ctx.describe(e), 'err');
+        fail(e);
         if (e instanceof ApiError && e.code === 'version_conflict') reload.hidden = false;
       } finally {
         view.busy = false;
         el.removeAttribute('aria-busy');
       }
+    };
+    /** Says what went wrong in plain words and, when it is about a field, names it, marks it and goes there. */
+    const fail = (e: unknown) => {
+      const own = e instanceof Error && !(e instanceof ApiError) ? (e as Error & { field?: string }) : null;
+      const problem: Problem | null = own?.field ? { field: own.field, says: own.message, whole: true } : explain('content', e instanceof ApiError ? e.code : 'invalid', e instanceof ApiError ? e.detail : own?.message);
+      const target = problem && fieldOf(el, problem);
+      let message = e instanceof ApiError ? ctx.describe(e, ERRORS) : own?.message || ctx.describe(e);
+      if (problem) {
+        const row = problem.row && target?.closest('[role="group"][aria-label]')?.getAttribute('aria-label');
+        const name = target ? fieldName(target).replace(/, one per line| \(comma separated\)| \(Markdown\)/, '') : '';
+        message = problem.whole || !target ? problem.says : `${name}${row ? ` (${row})` : ''} ${problem.says}`;
+      }
+      tell(message, 'err');
+      if (target) markField(target, message);
     };
     /** The request body. A case study that still has the original text is left out, so the page keeps the original HTML. */
     const payload = async (v: Value) => {
@@ -179,7 +196,7 @@ export async function mount(container: HTMLElement, ctx: TabContext): Promise<Ta
       if (sec.kind === 'project' && v.markdown !== sec.original.markdown) {
         const { caseStudyHtml } = await import('./content-panel.ts');
         const r = await caseStudyHtml(v.markdown, (v.data as ProjectData).gallery);
-        if (r.problem) throw new Error(r.problem);
+        if (r.problem) throw Object.assign(new Error(r.problem), { field: 'study' });
         Object.assign(body, { markdown: v.markdown, html: r.html });
       }
       return body;
@@ -187,7 +204,7 @@ export async function mount(container: HTMLElement, ctx: TabContext): Promise<Ta
     /** The address of a new project comes from its title and never changes afterwards. */
     const newSlug = (title: string) => {
       const slug = slugFrom(title);
-      if (!slug) throw new Error('Give the project a title with letters or digits first.');
+      if (!slug) throw Object.assign(new Error('Give the project a title with letters or digits first.'), { field: 'title' });
       let out = slug;
       for (let n = 2; states.some((x) => x.sec.slug === out); n++) out = `${slug}-${n}`;
       return out;
@@ -337,6 +354,22 @@ export async function mount(container: HTMLElement, ctx: TabContext): Promise<Ta
   };
 }
 
+/** The control a problem is about, looked up in the form as it is now (entries can have been moved). */
+function fieldOf(root: HTMLElement, p: Problem): HTMLElement | null {
+  let scope: Element = root;
+  if (p.row) {
+    const { list: name, index, value, last } = p.row;
+    const entries = [...root.querySelectorAll(`[role="group"][aria-label^="${name} "]`)];
+    if (value !== undefined) {
+      const named = entries.filter((x) => x.querySelector<HTMLInputElement>('[data-field="folder"]')?.value.trim() === value);
+      scope = named[last ? named.length - 1 : 0] ?? root;
+    } else if (index !== undefined) scope = entries[index] ?? root;
+    // a count that is wrong: point at the Add button
+    else return [...root.querySelectorAll('button')].find((b) => b.textContent === `Add ${name}`) ?? null;
+  }
+  return p.field ? scope.querySelector<HTMLElement>(`[data-field="${p.field}"]`) : null;
+}
+
 // ---------- forms ----------
 const group = (...fs: { el: HTMLElement }[]) => h('div', { class: 'cnt-form' }, ...fs.map((f) => f.el));
 
@@ -345,25 +378,25 @@ function formFor(sec: Section, v: Value, changed: () => void, ctx: TabContext, p
   switch (sec.kind) {
     case 'subtitle': {
       const d = v.data as SubtitleData & { intro?: string };
-      const f = text('Subtitle', d.subtitle, { max: 200, hint: 'Under your name at the top. Search engines and link previews show it too.' });
-      const intro = text('Intro line', d.intro ?? '', { max: 120, hint: 'Optional, plain text, at most 120 characters. Shown on its own line under the text above. Leave it empty to show nothing.' });
+      const f = text('Subtitle', d.subtitle, { key: 'subtitle', max: 200, hint: 'Under your name at the top. Search engines and link previews show it too.' });
+      const intro = text('Intro line', d.intro ?? '', { key: 'intro', max: 120, hint: 'Optional, plain text, at most 120 characters. Shown on its own line under the text above. Leave it empty to show nothing.' });
       // an empty intro is left out, as the server stores it
       return only(group(f, intro), () => ({ subtitle: f.get(), ...(intro.get() ? { intro: intro.get() } : {}) }));
     }
     case 'about': {
       const d = v.data as AboutData;
-      const ps = list({ legend: 'Paragraphs', name: 'paragraph', values: d.about, max: 12, blank: () => '', changed, item: (p) => text('Text', p, { rows: 6, max: 3000 }) });
-      const caption = text('Photo caption', d.photo.caption, { max: 120 });
-      const alt = text('Photo description', d.photo.alt, { max: 300, hint: 'Read aloud by screen readers instead of the photo.' });
+      const ps = list({ legend: 'Paragraphs', name: 'paragraph', values: d.about, max: 12, blank: () => '', changed, item: (p) => text('Text', p, { key: 'paragraph', rows: 6, max: 3000 }) });
+      const caption = text('Photo caption', d.photo.caption, { key: 'caption', max: 120 });
+      const alt = text('Photo description', d.photo.alt, { key: 'alt', max: 300, hint: 'Read aloud by screen readers instead of the photo.' });
       return only(group(ps, caption, alt), () => ({ about: ps.get(), photo: { alt: alt.get(), caption: caption.get() } }));
     }
     case 'handles': {
       const ls = list({
         legend: 'Links', name: 'link', values: (v.data as HandlesData).handles, max: 8, blank: () => ({ label: '', display: '', href: '' }), changed,
         item: (x) => {
-          const label = text('Name', x.label, { max: 14 });
-          const display = text('Text shown', x.display, { max: 80 });
-          const href = text('Address', x.href, { max: 2000, hint: 'https://... or mailto:name@example.com' });
+          const label = text('Name', x.label, { key: 'label', max: 14 });
+          const display = text('Text shown', x.display, { key: 'display', max: 80 });
+          const href = text('Address', x.href, { key: 'href', max: 2000, hint: 'https://... or mailto:name@example.com' });
           return { el: group(label, display, href), get: () => ({ label: label.get(), display: display.get(), href: href.get() }) };
         },
       });
@@ -373,8 +406,8 @@ function formFor(sec: Section, v: Value, changed: () => void, ctx: TabContext, p
       const gs = list({
         legend: 'Folders of the terminal', name: 'folder', values: (v.data as SkillsData).groups, max: 12, blank: () => ({ folder: '', items: [] as string[] }), changed,
         item: (x) => {
-          const folder = text('Folder name', x.folder, { max: 20, hint: 'No spaces. Visitors type it: ls skills/name' });
-          const items = textLines('Skills, one per line', x.items, { rows: 5 });
+          const folder = text('Folder name', x.folder, { key: 'folder', max: 20, hint: 'No spaces. Visitors type it: ls skills/name' });
+          const items = textLines('Skills, one per line', x.items, { key: 'items', rows: 5 });
           return { el: group(folder, items), get: () => ({ folder: folder.get(), items: items.get() }) };
         },
       });
@@ -395,29 +428,29 @@ function formFor(sec: Section, v: Value, changed: () => void, ctx: TabContext, p
 
 function projectForm(sec: Section, v: Value, changed: () => void, ctx: TabContext): Field<Value> {
   const d = v.data as ProjectData;
-  const title = text('Project title', d.title, { max: 120 });
-  const meta = text('Label', d.meta, { max: 60, hint: 'Small text at the top right of the card, for example a date.' });
-  const summary = text('Summary', d.summary, { rows: 3, max: 600 });
-  const result = text('Result', d.result, { max: 160 });
-  const tags = text('Tags (comma separated)', d.tags.join(', '));
-  const link = (k: 'repo' | 'report' | 'presentation' | 'demo' | 'live', label: string) => ({ k, f: text(label, d[k] ?? '', { max: 2000 }) });
+  const title = text('Project title', d.title, { key: 'title', max: 120 });
+  const meta = text('Label', d.meta, { key: 'meta', max: 60, hint: 'Small text at the top right of the card, for example a date.' });
+  const summary = text('Summary', d.summary, { key: 'summary', rows: 3, max: 600 });
+  const result = text('Result', d.result, { key: 'result', max: 160 });
+  const tags = text('Tags (comma separated)', d.tags.join(', '), { key: 'tags' });
+  const link = (k: 'repo' | 'report' | 'presentation' | 'demo' | 'live', label: string) => ({ k, f: text(label, d[k] ?? '', { key: k, max: 2000 }) });
   const links = [link('repo', 'GitHub repo'), link('report', 'Report'), link('presentation', 'Presentation'), link('demo', 'Demo video'), link('live', 'Live site')];
-  const highlights = textLines('Highlights, one per line', d.highlights, { rows: 5, hint: 'Shown on the card of a project without a case study.' });
-  const study = text('Case study (Markdown)', v.markdown, { rows: 18, multiline: true, max: 100_000, hint: 'Opens in the panel of the project. Headings start with ##. An image on its own line: ![what it shows](/address.webp "caption"). Leave it empty for a project without a panel.' });
+  const highlights = textLines('Highlights, one per line', d.highlights, { key: 'highlights', rows: 5, hint: 'Shown on the card of a project without a case study.' });
+  const study = text('Case study (Markdown)', v.markdown, { key: 'study', rows: 18, multiline: true, max: 100_000, hint: 'Opens in the panel of the project. Headings start with ##. An image on its own line: ![what it shows](/address.webp "caption"). Leave it empty for a project without a panel.' });
   study.input.classList.add('cnt-md');
 
   const gallery = list({
     legend: 'Images', name: 'image', values: d.gallery, max: 24, blank: () => ({ src: '', alt: '', width: 800, height: 600 }), changed,
     item: (g) => {
-      const src = text('Address', g.src, { max: 2000 });
-      const alt = text('Description', g.alt, { max: 600 });
-      const width = text('Width', String(g.width));
-      const height = text('Height', String(g.height));
+      const src = text('Address', g.src, { key: 'src', max: 2000 });
+      const alt = text('Description', g.alt, { key: 'alt', max: 600 });
+      const width = text('Width', String(g.width), { key: 'width' });
+      const height = text('Height', String(g.height), { key: 'height' });
       const file = h('input', { type: 'file', accept: 'image/*', hidden: true, 'aria-label': 'Image file' });
       const up = button('Upload a file', () => {
         if (alt.get()) return file.click();
         ctx.say('Write the description of the image first, then upload it.', 'err');
-        alt.input.focus();
+        markField(alt.input, 'Write the description of the image first, then upload it.');
       });
       file.addEventListener('change', async () => {
         const f = file.files?.[0];
@@ -447,7 +480,10 @@ function projectForm(sec: Section, v: Value, changed: () => void, ctx: TabContex
         }
       });
       const insert = button('Put into the case study', () => {
-        if (!src.get() || !alt.get()) return ctx.say('The image needs an address and a description first.', 'err');
+        if (!src.get() || !alt.get()) {
+          markField(src.get() ? alt.input : src.input, 'The image needs an address and a description first.');
+          return ctx.say('The image needs an address and a description first.', 'err');
+        }
         const ta = study.input as HTMLTextAreaElement;
         const at = ta.selectionEnd;
         const md = `![${alt.get().replace(/[\[\]\\]/g, '\\$&')}](${src.get()} "caption")`;

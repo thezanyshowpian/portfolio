@@ -16,11 +16,12 @@ export const button = (text: string, onClick: () => void, label = '', cls = 'btn
 
 let n = 0;
 /** One text field. `rows` makes it a textarea; line breaks in a single-paragraph field become spaces. */
-export function text(label: string, value: string, o: { max?: number; rows?: number; hint?: string; multiline?: boolean; label?: string } = {}): Field<string> & { input: HTMLInputElement | HTMLTextAreaElement } {
+export function text(label: string, value: string, o: { max?: number; rows?: number; hint?: string; multiline?: boolean; label?: string; key?: string } = {}): Field<string> & { input: HTMLInputElement | HTMLTextAreaElement } {
   const input = o.rows ? h('textarea', { rows: String(o.rows) }) : h('input', { type: 'text', autocomplete: 'off' });
   input.value = value;
   if (o.max) input.maxLength = o.max;
   if (o.label) input.setAttribute('aria-label', o.label);
+  if (o.key) input.dataset.field = o.key; // which field an error is about (../errors.ts)
   const el = h('div', { class: 'cnt-field' }, h('label', {}, label, input));
   if (o.hint) {
     const id = `content-hint-${++n}`;
@@ -31,7 +32,7 @@ export function text(label: string, value: string, o: { max?: number; rows?: num
 }
 
 const lines = (s: string) => s.split('\n').map((x) => x.trim()).filter(Boolean);
-export function textLines(label: string, value: string[], o: { rows?: number; hint?: string; label?: string } = {}): Field<string[]> {
+export function textLines(label: string, value: string[], o: { rows?: number; hint?: string; label?: string; key?: string } = {}): Field<string[]> {
   const f = text(label, value.join('\n'), { rows: o.rows ?? 4, multiline: true, ...o });
   return { el: f.el, get: () => lines(f.get()) };
 }

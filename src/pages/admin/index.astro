@@ -62,7 +62,7 @@ import '../../admin/admin.css';
 
         <section id="editor" class="editor" aria-labelledby="editH">
           <div class="ehead">
-            <h2 id="editH">New post</h2>
+            <h2 id="editH" tabindex="-1">New post</h2>
             <div class="row actions">
               <button type="button" id="saveBtn" class="btn primary" aria-keyshortcuts="Control+S Meta+S">Save draft</button>
               <button type="button" id="pubBtn" class="btn">Publish</button>
@@ -227,7 +227,7 @@ import '../../admin/admin.css';
 
       <section id="viewAudit" class="audit" aria-labelledby="auditH" hidden>
         <h2 id="auditH">Audit log</h2>
-        <ul id="auditList" class="alist"></ul>
+        <ul id="auditList" class="alist" tabindex="-1"></ul>
         <button type="button" id="auditMore" class="btn" hidden>Load older</button>
       </section>
     </main>

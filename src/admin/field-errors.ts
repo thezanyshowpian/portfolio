@@ -1,14 +1,14 @@
 // Marks the form field an error is about: message under it, aria-invalid, aria-describedby and focus. The mark goes when
 // the field is edited, and before the next attempt (clearFields).
 let n = 0;
-const marked = new Map<HTMLElement, { note: HTMLElement; before: string | null; off: () => void }>();
+const marked = new Map<HTMLElement, { note: Element; before: string | null; off: () => void }>();
 
 export function clearField(field: HTMLElement): void {
   const m = marked.get(field);
   if (!m) return;
   marked.delete(field);
   m.off();
-  m.note.remove();
+  if (m.note.className === 'field-error') m.note.remove();
   field.removeAttribute('aria-invalid');
   if (m.before === null) field.removeAttribute('aria-describedby');
   else field.setAttribute('aria-describedby', m.before);
@@ -19,14 +19,19 @@ export function clearFields(root: ParentNode): void {
   for (const field of [...marked.keys()]) if (root.contains(field) || !field.isConnected) clearField(field);
 }
 
-/** `field` is an input, select, textarea, or a button to point at (a button gets no aria-invalid). */
-export function markField(field: HTMLElement, message: string): void {
+/**
+ * `field` is an input, select, textarea, or a button to point at (a button gets no aria-invalid). `shown` is an element
+ * that already displays the message (a dialog's own message line), so that it is not written twice.
+ */
+export function markField(field: HTMLElement, message: string, shown?: HTMLElement): void {
   clearField(field);
-  const note = document.createElement('p');
-  note.className = 'field-error';
-  note.id = `field-error-${++n}`;
-  note.textContent = message;
-  (field.closest('label') ?? field).after(note);
+  const note = shown ?? document.createElement('p');
+  if (!shown) {
+    note.className = 'field-error';
+    note.id = `field-error-${++n}`;
+    note.textContent = message;
+    (field.closest('label') ?? field).after(note);
+  }
   const before = field.getAttribute('aria-describedby');
   field.setAttribute('aria-describedby', before ? `${before} ${note.id}` : note.id);
   if (!(field instanceof HTMLButtonElement)) field.setAttribute('aria-invalid', 'true');

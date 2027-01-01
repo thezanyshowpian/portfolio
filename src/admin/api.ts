@@ -111,7 +111,7 @@ export function describe(e: unknown): string {
     case 'too_large':
       return `That is too large${d}.`;
     case 'invalid':
-      return `The server did not accept the data${d}.`;
+      return e.detail ? `Not accepted: ${e.detail}.` : 'The server did not accept the data.';
     case 'r2_unavailable':
       return 'Image storage (R2) is not set up yet, so uploads are off. See the Admin section of the README.';
     case 'db_unavailable':

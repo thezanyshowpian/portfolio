@@ -30,7 +30,7 @@ export function createTabs(o: { nav: HTMLElement; beforeBtn: HTMLElement; main: 
     view.setAttribute('aria-label', t.meta.label);
     view.hidden = true;
     o.main.append(view);
-    const badge = (n: number | null) => { button.textContent = n ? `${t.meta.label} (${n})` : t.meta.label; };
+    const badge = (n: number | string | null) => { button.textContent = n ? `${t.meta.label} (${n})` : t.meta.label; };
     void t.meta.badge?.(o.ctx.api).then(badge, () => {});
     return { ...t, button, view, ctx: { ...o.ctx, badge }, handle: null as TabHandle | null, loading: false, failed: false };
   });

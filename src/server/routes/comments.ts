@@ -1,6 +1,6 @@
 // /api/admin/comments*. Auth, CSRF and the DB check already ran in admin.ts; see RouteCtx. Contract: ../comments.ts.
 import { LIMITS, STATUSES, type Action, type CommentStatus } from '../comments.ts';
-import { ACTIONS, editReply, listComments, moderate, pendingCount, reply, setClosed, setEnabled, settings, type Item } from '../comments-admin.ts';
+import { ACTIONS, editReply, listComments, moderate, pendingCount, reply, spamCount, setClosed, setEnabled, settings, type Item } from '../comments-admin.ts';
 import { HttpError, err, json, num, readJson, type RouteCtx } from '../http.ts';
 
 const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 1;
@@ -22,7 +22,7 @@ export async function handleComments(ctx: RouteCtx): Promise<Response> {
     const page = num(url.searchParams.get('page')) ?? 1;
     return json(200, await listComments(db, status, Math.min(Math.max(page, 1), 10_000)));
   }
-  if (n === 2 && a === 'pending' && method === 'GET') return json(200, { pending: await pendingCount(db) });
+  if (n === 2 && a === 'pending' && method === 'GET') return json(200, { pending: await pendingCount(db), spam: await spamCount(db) });
   if (a === 'settings' && n === 2) {
     if (method === 'GET') return json(200, await settings(db));
     if (method !== 'PUT') return err(405, 'method_not_allowed');

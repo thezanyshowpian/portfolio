@@ -1,6 +1,7 @@
 // The Dashboard tab: overview numbers and backups. Read-only apart from "Back up now", so it is never dirty.
 export { default as css } from './dashboard.css?inline'; // injected by registry.ts (Astro drops CSS of lazy chunks)
 import type { Overview, RunSummary } from '../../server/dashboard.ts';
+import { refocus } from '../focus.ts';
 import type { TabContext, TabHandle } from './types.ts';
 
 type Step = { run: RunSummary; done: boolean; busy: boolean };
@@ -119,6 +120,7 @@ export function mount(container: HTMLElement, ctx: TabContext): TabHandle {
       ctx.say('The backup could not be downloaded.', 'err');
     } finally {
       button.disabled = false;
+      refocus(button, backupNow);
     }
   }
 
@@ -155,8 +157,12 @@ export function mount(container: HTMLElement, ctx: TabContext): TabHandle {
   async function load() {
     try {
       const d = await ctx.api<Overview>('GET', '/dashboard');
+      // the cards are drawn anew, and the backup card moves: keep the focus on the same button
+      const held = (cards.contains(document.activeElement) && (document.activeElement as HTMLElement)) || null;
+      const label = held?.getAttribute('aria-label');
       renderBackup(d);
       cards.replaceChildren(backupCard, commentsCard(d), aiCard(d), postsCard(d), storageCard(d), auditCard(d));
+      if (held) refocus(held, () => (label ? cards.querySelector<HTMLElement>(`[aria-label="${label}"]`) : null), backupNow, refresh);
     } catch (e) {
       cards.replaceChildren(note('The dashboard could not be loaded. Press Refresh to try again.'));
       fail(e);
@@ -187,6 +193,7 @@ export function mount(container: HTMLElement, ctx: TabContext): TabHandle {
     } finally {
       working = false;
       await load();
+      refocus(backupNow, refresh);
     }
   }
 

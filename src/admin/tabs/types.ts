@@ -5,7 +5,7 @@ export type TabMeta = {
   label: string;
   ready: boolean;
   /** Number shown on the tab button before the tab is opened; asked once at start. null or a failure = no number. */
-  badge?(api: TabContext['api']): Promise<number | null>;
+  badge?(api: TabContext['api']): Promise<number | string | null>;
 };
 
 export type TabContext = {
@@ -21,7 +21,7 @@ export type TabContext = {
   /** In-page confirmation dialog; resolves true when accepted. */
   confirm(text: string, ok?: string, title?: string): Promise<boolean>;
   /** Updates the number on this tab's button (0 or null removes it). */
-  badge(count: number | null): void;
+  badge(count: number | string | null): void;
 };
 
 export type TabHandle = {

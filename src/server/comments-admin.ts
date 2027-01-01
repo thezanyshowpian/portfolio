@@ -24,6 +24,15 @@ export async function listComments(db: D1Like, status: CommentStatus, page: numb
 }
 
 /** null when the comment tables are not there yet. */
+export async function spamCount(db: D1Like): Promise<number | null> {
+  try {
+    return (await db.prepare("SELECT COUNT(*) AS n FROM comments WHERE status='spam'").first<{ n: number }>())!.n;
+  } catch {
+    return null;
+  }
+}
+
+/** null when the comment tables are not there yet. */
 export async function pendingCount(db: D1Like): Promise<number | null> {
   try {
     return (await db.prepare("SELECT COUNT(*) AS n FROM comments WHERE status='pending'").first<{ n: number }>())!.n;

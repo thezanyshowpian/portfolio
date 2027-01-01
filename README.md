@@ -191,7 +191,7 @@ The card shows one post: the newest by `date`. Add or edit a file in `src/conten
 - `src/content/profile/profile.json` holds `name`, `siteName`, `subtitle`, `tagline`, `about` (array of paragraphs), `facts` (key/value rows), `handles`, `resume` and `photo`. The `about` text and the `now` fact are still placeholders in square brackets; replace them.
 - Handles are `{ "label", "display", "href" }` objects (use a `mailto:` href for email). They feed the contact network and the terminal.
 - `src/content/skills/skills.json` has `groups`, each `{ "folder", "items": [...] }`. Each group appears as a folder in the skills terminal.
-- Resume: replace `public/resume.pdf` and keep `resume.href` as `/resume.pdf`. `resume.filename` is the download name.
+- Resume: upload a PDF in the admin (Site content tab, see "Resume" under "Admin"). The file bundled with the site is `public/resume.pdf`; it is served while nothing is uploaded, and whenever the database or R2 cannot be read. Keep `resume.href` as `/resume.pdf`. `resume.filename` is the download name.
 - Photo: replace `public/about.webp` and update `photo.alt` and `photo.caption`.
 
 ## Theming
@@ -209,7 +209,7 @@ The site is a static build and needs no adapter. The source is at github.com/the
 2. In Cloudflare, go to Workers & Pages, create a Pages project and connect the GitHub repository.
 3. Use these build settings:
    - Framework preset: Astro
-   - Build command: `npm run build`
+   - Build command: `npm run build` (not `astro build`: the last step writes the script hashes of the security policy into `dist/_headers`, and without them the pages' inline scripts are blocked)
    - Build output directory: `dist`
 4. Under Settings, Variables and Secrets, add the environment variable `NODE_VERSION` with value `22` (or newer) for both Production and Preview.
 5. Save and deploy. Later pushes to the production branch redeploy automatically.
@@ -220,7 +220,7 @@ The site is a static build and needs no adapter. The source is at github.com/the
 
 `/admin` is a static editor page. It talks to `/api/admin/*`, which runs as a Pages Function and stores posts, documents and site content in D1 and images in R2. Saving writes straight to the live site: there is no staging step. Every write to a post, document or site content section keeps a revision and an audit entry, so mistakes can be undone (see "Undo and history"). Besides the post editor and the Audit tab it has the Documents, Site content, Comments and Dashboard tabs described below.
 
-What the editor does: list posts with status chips and a filter; write Markdown with a live sanitised preview; auto-suggest the slug from the title; post or reference kind (a reference post links out to a page written elsewhere, with a source name); excerpt and tags; upload a cover or inline image (resized in the browser to WebP, long edge at most 1600 px, alt text required); Save draft, Publish, Unpublish, Schedule, Delete (asks to confirm, with Undo delete afterwards), Preview link (valid 24 hours, copy button); History with view and restore; an Audit tab.
+What the editor does: list posts with status chips and a filter; write Markdown with a live sanitised preview; auto-suggest the slug from the title; post or reference kind (a reference post links out to a page written elsewhere, with a source name); excerpt and tags; upload a cover or inline image (resized in the browser to WebP, long edge at most 1600 px, alt text required); Save draft, Publish, Unpublish, Schedule, Delete (asks to confirm, with Undo delete afterwards), Preview link (valid 24 hours and only for that post, copy button); History with view and restore; an Audit tab.
 
 The page is not linked from anywhere on the site and carries `noindex`. `public/_headers` adds `noindex` and `no-store` for `/admin*`. The backend does not trust the page: every `/api/admin/*` request needs a valid Cloudflare Access token (checked in code, see `src/server/access.ts`) or the API answers 401.
 
@@ -228,7 +228,7 @@ The page is not linked from anywhere on the site and carries `noindex`. `public/
 
 Do both before the code that needs them goes live:
 
-1. Apply the migrations to the live database: `npx wrangler d1 migrations apply portfolio-db --remote`. This includes `0005` to `0009`: `0005_entities.sql` rebuilds the `revisions` table so it can also hold document and site content revisions (all rows and ids are kept) and adds the `docs_version` and `site_version` counters, `0006_docs.sql` adds the documents tables, `0007_site_content.sql` the site content table, `0008_usage_backup.sql` the usage counters and backup runs, and `0009_comments.sql` the comment tables (additive; until it is applied, posts show without a comment section).
+1. Apply the migrations to the live database: `npx wrangler d1 migrations apply portfolio-db --remote`. This includes `0005` to `0010`: `0005_entities.sql` rebuilds the `revisions` table so it can also hold document and site content revisions (all rows and ids are kept) and adds the `docs_version` and `site_version` counters, `0006_docs.sql` adds the documents tables, `0007_site_content.sql` the site content table, `0008_usage_backup.sql` the usage counters and backup runs, and `0009_comments.sql` the comment tables (additive; until it is applied, posts show without a comment section), and `0010_resume.sql` the resume uploads (additive; until it is applied the bundled file is served and uploads answer 503 `not_ready`).
 2. In the Pages project, Settings > Runtime, set "Fail open". The home page now runs a Function, and this lets the static page keep serving if the free plan's daily Function requests run out.
 
 ### Documents
@@ -239,11 +239,21 @@ The Documents tab holds the text the hero's predictions draw on: upload .txt, .m
 
 Edit the subtitle, About text, contact links, skills, project order and projects of the home page. The files in `src/content` stay the original; what you save goes on top of them and is live on the next page load. "Preview" shows a draft without saving. Every save is kept under History and can be restored. "Reset to original" goes back to the file. While a section is edited, later changes to its file do not show until you reset it. "New project" adds one; its address (`#project-...`) comes from the first title and never changes. "Remove from site" hides a project but keeps its text and history, and "Put back" shows it again. At least one project stays on the site, and there can be at most 30, counting the removed ones. Not editable here: name, default tagline and resume. Up to 8 contact links; the contact drawing adjusts to their number. If the database is unavailable, visitors get the last edited page or, if that is not at hand, the original. A new file under `functions/` must also be listed in `public/_routes.json`.
 
+### Resume
+
+`/resume.pdf` serves the PDF uploaded last, or the version you restored; "back to the original" serves the file bundled with the site again. At most 5 MB, checked by its first bytes. **The file is public: look for a phone number, roll number or address in it before uploading.** Browsers ask for the current file on every load, so a change shows at once. Every upload is kept in R2 under `resume/` and listed for the signed-in owner only; no public address serves an older version. The backup holds the list of versions and which one is live, not the PDF files themselves (like images, they stay in R2).
+
+### Security headers and old deployments
+
+`public/_headers` holds the Content-Security-Policy of the static pages. `scripts/build/headers.mjs`, the last step of `npm run build`, fills in the hashes of the pages' inline scripts and stops the build on an inline `on...=` handler. Pages made by Functions take the policy from the built page they use, and `functions/_middleware.ts` adds the headers for everything else. A new outside service (script, frame, `fetch`) must be added to the policy first. `astro dev` and `astro preview` do not send these headers; use `wrangler pages dev` to see them.
+
+Cloudflare keeps every deployment online at `https://<hash>.adnankhalid.pages.dev`, with that day's code and the live database. On those addresses the Functions refuse everything (`src/server/host.ts`); only the static home page and resume still show. This also applies to preview deployments of other branches. Deployments made before this rule was added are not covered: delete them in the dashboard.
+
 ### Comments
 
 Published posts (not reference posts) have a Comments section. Readers give a name and a comment, no email. Nothing is public until you approve it in the Comments tab; the number on the tab is what is waiting. There you can approve, mark as spam, move to the trash, restore (back to pending), delete for ever (from spam or trash only), reply as "Author" (publishes at once and approves the comment), edit your reply, act on several at once, and close comments on one post or on the whole site. Closed means no new comments; approved ones stay visible.
 
-Comment text is shown as plain text: line breaks are kept, links are not clickable. Comments with three or more links, filled in under 3 seconds or caught by the hidden field go to Spam. Limits: 5 comments an hour and 20 a day per visitor, 200 waiting for review (then the form pauses), 200 in spam (further spam is dropped), 200 shown on a post. No IP address is stored: the limits use a scrambled code with a new random key each day, removed within 2 days. Comments are part of the nightly backup, so a deleted one can remain in backups for up to 14 days. Post delete "for ever" also deletes its comments.
+Comment text is shown as plain text: line breaks are kept, links are not clickable. Comments with three or more links, filled in under 3 seconds or caught by the hidden field go to Spam. Limits: 5 comments an hour and 20 a day per visitor, 40 a day per IPv6 /48 network, 200 waiting for review (then the form pauses), 200 in spam (further spam is dropped), 200 shown on a post. No IP address is stored: the limits use a scrambled code with a new random key each day, removed within 2 days. Comments are part of the nightly backup, so a deleted one can remain in backups for up to 14 days. Post delete "for ever" also deletes its comments.
 
 To switch the form on (owner, once):
 
@@ -362,14 +372,15 @@ New and changed endpoints (all need the same auth, JSON content type and `Origin
 | 503 `r2_unavailable` | The `ASSETS_BUCKET` binding is missing (step 2) or R2 refused the write. | Create the bucket, uncomment the block, push. |
 | 503 `db_unavailable` | The D1 binding `DB` is missing. | Check the `[[d1_databases]]` block and the deploy log. |
 | 503 `preview_unavailable` | `PREVIEW_SECRET` is not set. | Step 5, then redeploy. |
+| 503 `not_ready` | A resume was uploaded before migration `0010` was applied. | Apply the migrations. |
 | 409 `version_conflict` | The post changed in another tab or session since you opened it. | Your text stays in the editor. Copy it, press Load latest version, and merge by hand. |
 | 409 `slug_taken` | Another post has that slug (a post in the trash keeps its slug). | Change the slug, or purge the trashed post. |
 | 409 `author_in_use` | The author is still attached to posts. | Remove the author from those posts first. |
-| 422 `unsafe_html` | The HTML contained something the server blocks (script, iframe, form, event handler attributes, `javascript:` and similar). | Remove it. Plain text such as " once = " can trip the event-handler pattern; reword it. |
+| 422 `unsafe_html` | The HTML contained something the server blocks (script, iframe, form, event handler attributes, `javascript:` and similar). | Remove it. HTML that the editor did not write itself must be in plain form: lower-case tags, every attribute value in double quotes, no comments. |
 
 ### Undo and history
 
-Every save, publish, unpublish, schedule, delete and restore writes a new numbered version and keeps a snapshot. Open a post and use History: View shows an old version's Markdown, Restore applies it as a new latest version (versions never go backwards, so nothing is lost). Delete keeps the final snapshot, so Undo delete (shown right after deleting) recreates the post, unless its slug has since been taken. The Audit tab lists who did what and when. Images are not deleted from R2 when a post is edited or deleted.
+Every save, publish, unpublish, schedule, delete and restore writes a new numbered version and keeps a snapshot. Open a post and use History: View shows an old version's Markdown, Restore applies it as a new latest version (versions never go backwards, so nothing is lost). Restoring changes the content only: a published post stays published, a draft stays a draft, and a schedule stays. Delete keeps the final snapshot, so Undo delete (shown right after deleting) recreates the post as it was, with comments closed if they were closed, unless its slug has since been taken. The comments themselves are not brought back. The Audit tab lists who did what and when. Images are not deleted from R2 when a post is edited or deleted.
 
 ### Running it locally
 

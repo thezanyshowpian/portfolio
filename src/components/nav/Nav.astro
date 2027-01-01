@@ -30,6 +30,15 @@ const profile = await getProfile();
     sync();
     document.dispatchEvent(new CustomEvent('themechange', { detail: { theme } }));
   });
+  // phones show the buttons on the first row: keep them first in the DOM there too, so Tab follows what is seen
+  const narrow = matchMedia('(max-width: 760px)');
+  const links = document.querySelector('nav .links');
+  const cv = document.getElementById('cvBtn');
+  const arrange = () => {
+    if (btn && cv) narrow.matches ? links?.prepend(btn, cv) : links?.append(btn, cv);
+  };
+  arrange();
+  narrow.addEventListener('change', arrange);
   // pointer-origin for the underline (x) and resume fill (x,y); keyboard focus grows from the centre
   const setOrigin = (el: HTMLElement, e: PointerEvent) => {
     const r = el.getBoundingClientRect();

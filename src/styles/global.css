@@ -91,7 +91,13 @@ section.s p { color: var(--text-2); line-height: 1.6; margin: 0; }
 /* responsive */
 @media (max-width: 980px) { nav .links { gap: 12px; } .navbtn { padding: 6px 9px; font-size: 12px; } }
 @media (max-width: 760px) {
-  nav .links > a:not(.navbtn) { display: none; }
+  /* two rows: name and buttons, then the section links (Nav.astro moves the buttons first so focus follows the eye) */
+  nav.topnav { row-gap: 2px; column-gap: 10px; padding: 14px 0 2px; }
+  nav .site-name { margin-right: auto; }
+  nav .links { display: contents; }
+  nav.topnav::after { content: ""; order: 1; flex-basis: 100%; }
+  nav .links > a:not(.navbtn) { order: 2; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }
+  nav .links > a:not(.navbtn)::after { bottom: 9px; }
   section.s { min-height: auto; padding: 72px 0; }
   .about { grid-template-columns: 1fr; }
   .ph { max-width: 300px; margin: 0 auto; }

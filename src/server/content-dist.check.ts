@@ -10,10 +10,10 @@ import { checkContent } from './content-validate.ts';
 const root = path.resolve(import.meta.dirname, '../..');
 const read = (f: string) => fs.readFileSync(path.join(root, f), 'utf8');
 
-// Every file under functions/ is reachable through public/_routes.json, and nothing static is.
+// Every file under functions/ is reachable through public/_routes.json, and nothing static is. Files like _middleware.ts are no address.
 const include = (JSON.parse(read('public/_routes.json')) as { include: string[] }).include.map((p) => new RegExp(`^${p.replace(/[.]/g, '\\.').replace(/\*/g, '.*')}$`));
 const routed = (p: string) => include.some((re) => re.test(p));
-for (const f of fs.readdirSync(path.join(root, 'functions'), { recursive: true }).map(String).filter((f) => f.endsWith('.ts'))) {
+for (const f of fs.readdirSync(path.join(root, 'functions'), { recursive: true }).map(String).filter((f) => f.endsWith('.ts') && !path.basename(f).startsWith('_'))) {
   const url = `/${f.replace(/\.ts$/, '').replace(/(^|\/)index$/, '').replace(/\[\[?[^\]]+\]\]?/g, 'x')}`;
   assert.ok(routed(url), `functions/${f} (${url}) is missing in public/_routes.json`);
 }

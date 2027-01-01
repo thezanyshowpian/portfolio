@@ -6,7 +6,7 @@ import type { CommentGate } from '../server/public.ts';
 import { commentsSection, type Section } from './comments-section.ts';
 import type { Ctx, Env } from './env.ts';
 import { PER_PAGE, indexPage, notFoundPage, postPage, rssXml, sitemapXml, splice, type IndexQuery, type Page } from './render.ts';
-import { getShell } from './shell.ts';
+import { getShell, type Shell } from './shell.ts';
 
 const SLUG = /^[a-z0-9][a-z0-9-]{0,79}$/;
 const HTML_CT = 'text/html; charset=utf-8';
@@ -14,16 +14,17 @@ export const POST_CC = 'public, max-age=0, s-maxage=86400, stale-while-revalidat
 export const INDEX_CC = 'public, max-age=0, s-maxage=60, stale-while-revalidate=300';
 const caches_ = (): Cache => (globalThis as unknown as { caches: { default: Cache } }).caches.default;
 
-/** Always fresh headers: never copied from the ASSETS response (the shell carries X-Robots-Tag noindex). */
+/** Always fresh headers: of the ASSETS response only the policy is taken (the shell carries X-Robots-Tag noindex). */
 function head(extra: Record<string, string>, t0: number, ct = HTML_CT): Headers {
   const h = new Headers({ 'Content-Type': ct, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', ...extra });
   h.set('x-render-ms', (performance.now() - t0).toFixed(2));
   return h;
 }
-const notFound = (t0: number, shellHtml?: string): Response =>
-  new Response(shellHtml ? splice(shellHtml, notFoundPage()) : 'Not found', {
+const policy = (shell: Shell): Record<string, string> => (shell.csp ? { 'Content-Security-Policy': shell.csp } : {});
+const notFound = (t0: number, shell?: Shell): Response =>
+  new Response(shell ? splice(shell.html, notFoundPage()) : 'Not found', {
     status: 404,
-    headers: head({ 'Cache-Control': 'no-store', ...(shellHtml ? {} : { 'Content-Type': 'text/plain; charset=utf-8' }) }, t0),
+    headers: head({ 'Cache-Control': 'no-store', ...(shell ? policy(shell) : { 'Content-Type': 'text/plain; charset=utf-8' }) }, t0),
   });
 const unavailable = (t0: number): Response => new Response('Temporarily unavailable', { status: 503, headers: head({ 'Cache-Control': 'no-store', 'Content-Type': 'text/plain; charset=utf-8' }, t0) });
 
@@ -60,13 +61,13 @@ export async function handlePost({ request, env, params, waitUntil }: Ctx): Prom
     const target = tok ? await getPostMeta(env.DB, slug) : null;
     if (target && (await verifyPreviewToken(getPreviewSecret(env, url), target.id, tok))) {
       const p = await getPostPage(env.DB, slug, { preview: true });
-      if (!p || p.id !== target.id) return notFound(t0, shell.html);
-      return new Response(splice(shell.html, postPage(p, 'noindex,nofollow')), { headers: head({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'x-cache': 'BYPASS' }, t0) });
+      if (!p || p.id !== target.id) return notFound(t0, shell);
+      return new Response(splice(shell.html, postPage(p, 'noindex,nofollow')), { headers: head({ ...policy(shell), 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'x-cache': 'BYPASS' }, t0) });
     }
 
     const now = Date.now();
     const gate = await getPostGate(env.DB, slug, now);
-    if (!gate || !gate.live) return notFound(t0, shell.html);
+    if (!gate || !gate.live) return notFound(t0, shell);
 
     // The form needs both the widget key and its secret.
     const siteKey = env.TURNSTILE_SECRET ? (env.TURNSTILE_SITE_KEY ?? '') : '';
@@ -75,7 +76,7 @@ export async function handlePost({ request, env, params, waitUntil }: Ctx): Prom
     if (hit) return hit;
 
     const p = await getPostPage(env.DB, slug, { now });
-    if (!p) return notFound(t0, shell.html);
+    if (!p) return notFound(t0, shell);
     let section: Section | null = null;
     let complete = true;
     if (gate.comments && p.kind === 'post') {
@@ -87,7 +88,7 @@ export async function handlePost({ request, env, params, waitUntil }: Ctx): Prom
         complete = false;
       }
     }
-    const res = new Response(splice(shell.html, postPage(p, undefined, section)), { headers: head({ 'Cache-Control': complete ? POST_CC : 'no-store', 'x-cache': 'MISS', 'x-cache-key': shortKey(key) }, t0) });
+    const res = new Response(splice(shell.html, postPage(p, undefined, section)), { headers: head({ ...policy(shell), 'Cache-Control': complete ? POST_CC : 'no-store', 'x-cache': 'MISS', 'x-cache-key': shortKey(key) }, t0) });
     if (complete) waitUntil(caches_().put(new Request(key), res.clone()));
     return res;
   } catch {
@@ -117,14 +118,14 @@ export async function handleIndex({ request, env, waitUntil }: Ctx): Promise<Res
     // Search results are never cached (and never indexed).
     if (query.q) {
       const page: Page = indexPage(await list(), query);
-      return new Response(splice(shell.html, page), { headers: head({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, follow' }, t0) });
+      return new Response(splice(shell.html, page), { headers: head({ ...policy(shell), 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, follow' }, t0) });
     }
     const sig = await liveSignature(env.DB, now);
     const key = indexKey(url.origin, query, sig, shell.buildId);
     const hit = await cached(key, t0);
     if (hit) return hit;
     const data = await list();
-    const res = new Response(splice(shell.html, indexPage(data, query)), { headers: head({ 'Cache-Control': data.items.length ? INDEX_CC : 'no-store', 'x-cache': 'MISS', 'x-cache-key': shortKey(key) }, t0) });
+    const res = new Response(splice(shell.html, indexPage(data, query)), { headers: head({ ...policy(shell), 'Cache-Control': data.items.length ? INDEX_CC : 'no-store', 'x-cache': 'MISS', 'x-cache-key': shortKey(key) }, t0) });
     // Empty pages (unknown tag, page past the end) are never stored: arbitrary query strings must not fill the cache.
     if (data.items.length || (!query.tag && query.page === 1)) waitUntil(caches_().put(new Request(key), res.clone()));
     return res;

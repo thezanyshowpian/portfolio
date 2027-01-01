@@ -1,7 +1,8 @@
 // Build-time shell (dist/blog-shell/index.html), fetched through env.ASSETS and memoised per isolate.
 import type { Env } from './env.ts';
 
-export type Shell = { html: string; buildId: string };
+/** `csp`: the policy of the built page (script hashes included), which the pages made from it must carry too. */
+export type Shell = { html: string; buildId: string; csp: string | null };
 
 let memo: Promise<Shell | null> | null = null;
 
@@ -16,7 +17,7 @@ async function load(env: Env, base: string): Promise<Shell | null> {
   const html = await res.text();
   const m = html.match(/<meta name="build-id" content="([^"]+)"/);
   if (!m || !html.includes('<!--POST-->')) return null;
-  return { html, buildId: m[1] };
+  return { html, buildId: m[1], csp: res.headers.get('content-security-policy') };
 }
 
 /** Only a successful fetch is memoised; a failure is retried on the next request. */

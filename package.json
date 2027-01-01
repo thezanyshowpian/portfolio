@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "astro dev",
     "prebuild": "node --experimental-strip-types scripts/lm/build-index.ts --check && node --experimental-strip-types scripts/lm/gen-data.ts --check",
-    "build": "astro build",
+    "build": "astro build && node scripts/build/headers.mjs",
     "preview": "astro preview",
     "test:e2e": "playwright test",
     "test:lh": "node tests/lighthouse/run.mjs",

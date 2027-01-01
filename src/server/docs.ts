@@ -4,7 +4,7 @@ import indexJson from '../lm/data/index.ts';
 import { words } from '../lm/text.ts';
 import { ConflictError } from './db.ts';
 import { HttpError } from './http.ts';
-import { normaliseText, splitPassages, type Passage } from './docs-passages.ts';
+import { looksBinary, normaliseText, splitPassages, type Passage } from './docs-passages.ts';
 import type { D1Like, D1Stmt } from './types.ts';
 
 /** At these caps a cold reload added about 2 ms to a request in local Node (scripts/lm/cpu-docs.ts; not Cloudflare-metered). */
@@ -41,6 +41,8 @@ export function cleanTitle(v: unknown): string {
 export function cleanText(v: unknown): { text: string; passages: Passage[] } {
   if (typeof v !== 'string') throw new HttpError(422, 'invalid', 'text is required');
   if (v.length > DOC_LIMITS.text * 2) throw new HttpError(413, 'too_large', `one document can hold ${DOC_LIMITS.text} characters`);
+  // before normalising, which would turn the control characters into spaces
+  if (looksBinary(v)) throw new HttpError(422, 'invalid', 'this is not a text file');
   const text = normaliseText(v);
   if (!text) throw new HttpError(422, 'invalid', 'the document has no text');
   if (text.length > DOC_LIMITS.text) throw new HttpError(413, 'too_large', `one document can hold ${DOC_LIMITS.text} characters`);

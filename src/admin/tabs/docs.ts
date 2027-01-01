@@ -1,8 +1,11 @@
 // Documents tab: the text the hero's predictions draw on. Upload or type, check the passages, save; switch
 // documents on and off, restore earlier versions, and try a tagline against the live retrieval.
 export { default as css } from './docs.css?inline'; // injected by registry.ts (Astro drops CSS of lazy chunks)
-import { splitPassages } from '../../server/docs-passages.ts';
+import { looksBinary, splitPassages } from '../../server/docs-passages.ts';
 import { ApiError } from '../api.ts';
+import { explain } from '../errors.ts';
+import { clearFields, fieldName, markField } from '../field-errors.ts';
+import { refocus } from '../focus.ts';
 import type { TabContext, TabHandle } from './types.ts';
 
 type Doc = { id: number; title: string; source: string; enabled: number; words: number; passages: number; version: number; updated_at: number; text?: string };
@@ -67,6 +70,13 @@ export function mount(container: HTMLElement, ctx: TabContext): TabHandle {
 
   const dirty = () => title.value !== saved.title || text.value !== saved.text;
   const fail = (e: unknown) => {
+    const p = e instanceof ApiError ? explain('doc', e.code, e.detail) : null;
+    const field = p?.field === 'title' ? title : p?.field === 'text' ? text : null;
+    if (p && field) {
+      const message = `Not saved: ${fieldName(field)} ${p.says}`;
+      ctx.say(message, 'err');
+      return markField(field, message);
+    }
     const own = e instanceof ApiError && ['corpus_full', 'invalid', 'too_large'].includes(e.code) && e.detail;
     ctx.say(
       own
@@ -198,6 +208,8 @@ export function mount(container: HTMLElement, ctx: TabContext): TabHandle {
       fail(e);
     }
     await refresh();
+    // the row and its button are gone (or, if it failed, drawn anew)
+    refocus(() => list.querySelector<HTMLElement>(`[data-doc="${d.id}"] button[aria-label^="Delete"]`), () => deletedBox.querySelector('summary'), () => list.querySelector('button'), title);
   }
 
   async function restore(revisionId: number, docId: number) {
@@ -212,6 +224,7 @@ export function mount(container: HTMLElement, ctx: TabContext): TabHandle {
       fail(e);
     }
     await refresh();
+    refocus(() => list.querySelector<HTMLElement>(`[data-doc="${docId}"] button[aria-label^="Edit"]`), () => deletedBox.querySelector('summary'), title);
   }
 
   async function showHistory(d: Doc) {
@@ -243,7 +256,10 @@ export function mount(container: HTMLElement, ctx: TabContext): TabHandle {
           ),
         ),
         view,
-        button('Close history', () => history.replaceChildren()),
+        button('Close history', () => {
+          history.replaceChildren();
+          list.querySelector<HTMLElement>(`[data-doc="${d.id}"] button[aria-label^="History"]`)?.focus();
+        }),
       );
       head.focus();
     } catch (e) {
@@ -254,6 +270,7 @@ export function mount(container: HTMLElement, ctx: TabContext): TabHandle {
   async function submit() {
     if (busy) return;
     busy = true;
+    clearFields(container);
     save.disabled = true;
     const sent = { title: title.value, text: text.value };
     const at = picking;
@@ -280,6 +297,7 @@ export function mount(container: HTMLElement, ctx: TabContext): TabHandle {
     } finally {
       busy = false;
       save.disabled = false;
+      refocus(save);
     }
   }
 
@@ -293,14 +311,33 @@ export function mount(container: HTMLElement, ctx: TabContext): TabHandle {
     }
     const at = ++picking;
     const pdf = /\.pdf$/i.test(f.name) || f.type === 'application/pdf';
+    clearFields(container);
+    const refuse = (message: string) => {
+      file.value = '';
+      ctx.say(message, 'err');
+      markField(file, message);
+    };
+    const NOT_TEXT = `"${f.name}" is not a text file, so nothing was changed. Choose a .txt, .md or .pdf file.`;
     try {
-      if (f.size > (pdf ? 10_000_000 : 400_000)) return ctx.say('That file is too large.', 'err');
+      // the picker's "All files" lets anything through
+      if (!pdf && !/\.(txt|text|md|markdown)$/i.test(f.name) && f.type && !f.type.startsWith('text/')) return refuse(NOT_TEXT);
+      if (f.size > (pdf ? 10_000_000 : 400_000)) return refuse('That file is too large.');
       ctx.say('Reading the file...');
       let out: string;
       if (pdf) {
         const { extractPdfText } = await import('./docs-pdf.ts');
         out = await extractPdfText(await f.arrayBuffer());
-      } else out = (await f.text()).replace(/\r\n?/g, '\n');
+      } else {
+        const bytes = await f.arrayBuffer();
+        try {
+          out = new TextDecoder('utf-8', { fatal: true }).decode(bytes).replace(/\r\n?/g, '\n');
+        } catch {
+          if (at !== picking) return;
+          return refuse(`"${f.name}" is not a text file in UTF-8, so nothing was changed. If it is text, save it as UTF-8 and choose it again.`);
+        }
+        if (at !== picking) return;
+        if (looksBinary(out) || out.includes('\u0000')) return refuse(NOT_TEXT);
+      }
       if (at !== picking) return;
       if (!out.trim()) {
         return ctx.say(pdf ? 'This PDF has no text in it (it is probably a scan). Nothing was changed: type or paste the text instead.' : 'This file is empty. Nothing was changed.', 'err');

@@ -1,4 +1,4 @@
-// Phone hero geometry (<760px): same node roles/groups as layout.ts, one top-to-bottom flow.
+// Compact hero geometry (phones and up to 980px): same node roles/groups as layout.ts, one top-to-bottom flow.
 // Tokens are columns; every stage is a horizontal band below the previous one, joined by per-column ribbons:
 // tokens -> embed -> Q K V -> attention (row i = query i, column j = key j) -> out -> MLP -> softmax.
 // The height is a constant (no rows reserved for tokens that are not generated yet), so the viewBox never changes.

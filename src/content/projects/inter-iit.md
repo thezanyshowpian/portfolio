@@ -6,7 +6,6 @@ title: "Voice for How India Talks"
 summary: "A four-part system for Indian-language speech: a data filter, multilingual voice cloning with pronunciation helpers and emotion control, a code-mixed text normaliser, and a learned quality judge."
 result: "Gold medal · Inter IIT Tech Meet 15.0"
 tags: ["tts", "voice cloning", "speech", "python"]
-repo: "https://github.com/hao-re-marde/final_submission/tree/main"
 report: "/projects/inter-iit/report.pdf"
 demo: "https://drive.google.com/file/d/1c3vYhCtfwnFJP6ZjhVAWEmLeIddRWnV4/view"
 highlights:

@@ -20,8 +20,9 @@
   --on-trace: #141311;
   --shadow: #000000;
   --scrim: #000000b3;
-  --card-bg: #1B1A17b8;
+  --card-bg: #1B1A17ee;
   --pt: #C9C3B6;
+  --cover-bg: #000D1C; /* the dark blue of the blog card's cover image, both themes */
 
   --term-bg: #0E0D0Bf2;
   --term-bar: #1C1B18;
@@ -70,7 +71,7 @@
   --on-trace: #FFFFFF;
   --shadow: #1F1D19;
   --scrim: #1F1D1999;
-  --card-bg: #EFECE6d9;
+  --card-bg: #EFECE6f2;
   --pt: #6E6A62;
 
   --glow-trace: none;

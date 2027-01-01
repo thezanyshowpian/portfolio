@@ -136,6 +136,9 @@ test.describe('edited', () => {
     await page.goto(`${base(P)}/`);
     await expect(page.locator('.pcard:visible h3')).toHaveText(['This portfolio', 'CVM++', 'Voice for How India Talks']);
     await expect(page.locator('.pcard:visible').nth(1).locator('.pexp')).toBeVisible();
+    // the edited skills are listed before anything is typed or clicked, and the numbers follow the edited order
+    await expect(page.locator('#tout .dir')).toHaveText(['skills/', /^web\//, /^quant\//]);
+    await expect(page.locator('.pcard .pk')).toHaveText(['01', '02', '03', '04', '05']);
     const chips = await page.locator('#chips .chip').allTextContents();
     expect(chips).toEqual(['$ ls skills', '$ ls skills/web', '$ ls skills/quant', '$ help']);
     for (const c of ['ls skills/web', 'ls skills']) {

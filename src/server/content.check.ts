@@ -280,4 +280,33 @@ for (const s of ['p1', 'p2', 'p3', 'p4']) {
 assert.deepEqual(await live(), ['new-one']);
 assert.equal((await api('POST', `/${nid}/remove`, { expected_version: 4 })).status, 422, 'the last project stays');
 assert.equal((await api('POST', '/1/remove', { expected_version: 0, data: D.subtitle })).status, 404, 'only projects can be removed');
+// ---------- project numbers follow the position ----------
+{
+  const nums = (h: string, tag: 'article' | 'ptab' | 'prow') => [...h.matchAll(new RegExp(tag === 'article' ? '<div class="ptop"[^>]*><span class="pk"[^>]*>([^<]*)<' : `<button class="${tag}"(?:"[^"]*"|[^">])*><span class="pk"[^>]*>([^<]*)<`, 'g'))].map((m) => m[1]);
+  const moved = spliceHome(PAGE, [{ kind: 'order', data: { slugs: ['p4', 'p2'] } }, { kind: 'project', slug: 'p3', data: { ...P, title: 'p3', num: '99' }, html: null }, { kind: 'project', slug: 'p5', data: { ...P, title: '<span class="pk">77</span>', num: X, added: 1 }, html: '<p>new</p>' }]);
+  assert.deepEqual(nums(moved, 'article'), ['01', '02', '03', '04', '05'], 'cards');
+  assert.deepEqual(nums(moved, 'prow'), ['01', '02', '03', '04', '05'], 'rows');
+  assert.deepEqual(nums(moved, 'ptab'), ['01', '03', '04', '05'], 'tabs keep the number of their card (p2 has no case study)');
+  const region_ = moved.slice(moved.indexOf('<!--c:projects-->') + '<!--c:projects-->'.length, moved.indexOf('<!--/c:projects-->'));
+  assert.equal(assembleProjects(readProjects(region_)), region_, 'a renumbered region reads back byte for byte');
+  assert.deepEqual(nums(spliceHome(PAGE, [{ kind: 'project', slug: 'p1', data: { ...P, title: 'p1', hidden: true }, html: null }]), 'article'), ['01', '02', '03'], 'a hidden project leaves no gap');
+}
+
+// ---------- intro line ----------
+assert.equal(renderSubtitle({ subtitle: 'a & "b"' }), 'a &amp; &quot;b&quot;');
+assert.equal(renderSubtitle({ subtitle: 'a', intro: '' }), 'a', 'an empty intro changes nothing');
+assert.equal(renderSubtitle({ subtitle: 'a', intro: '<i>"x"</i>' }), 'a<span class="hero-intro">&lt;i&gt;&quot;x&quot;&lt;/i&gt;</span>');
+{
+  const withIntro = spliceHome(PAGE, [{ kind: 'subtitle', data: { subtitle: 'sub', intro: 'Open to internships' } }]);
+  assert.ok(withIntro.includes('<!--c:subtitle-->sub<span class="hero-intro">Open to internships</span><!--/c:subtitle-->'));
+  assert.equal(withIntro.split('Open to internships').length, 2, 'meta descriptions keep the subtitle only');
+}
+
+// ---------- skills listing without JS ----------
+{
+  const h = renderSkills({ groups: [{ folder: 'web', items: ['HTML', '<b>'] }] });
+  assert.ok(h.startsWith('<div><span class="dir">skills/</span></div>'));
+  assert.ok(h.includes('<span class="dir">web/       </span><span>HTML · &lt;b&gt;</span>'));
+}
+
 console.log('site content: all checks passed');

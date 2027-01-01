@@ -99,7 +99,7 @@ test.describe('admin UI', () => {
     await page.getByLabel('Kind').selectOption('reference');
     await expect(page.locator('#refFields')).toBeVisible();
     await page.getByRole('button', { name: 'Save draft' }).click();
-    await expect(status(page)).toContainText('ref_url');
+    await expect(status(page)).toContainText('Link to the original is needed'); // p27: plain words, not the field's code name
     await page.getByLabel('Link to the original').fill('https://codingclub.in/post');
     await page.getByLabel('Source name').fill('codingclub.in');
     await page.getByRole('button', { name: 'Save draft' }).click();

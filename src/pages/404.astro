@@ -1,0 +1,31 @@
+---
+// Served by Pages, with status 404, for every path that is neither a file nor answered by a Function.
+// Same chrome as the blog shell: inlined CSS (so the home page's stylesheet chunks stay as they are) and no résumé
+// window; the button opens the PDF.
+import Base from '../layouts/Base.astro';
+import globalCss from '../styles/global.css?inline';
+import Nav from '../components/nav/Nav.astro';
+---
+<Base title="Page not found · adnan.khalid" description="There is no page at this address." canonical="" ogUrl="">
+  <meta slot="head" name="robots" content="noindex" />
+  <style slot="head" is:inline set:html={globalCss}></style>
+  <div class="wrap">
+    <Nav base="/" />
+    <main id="main" class="nf">
+      <p class="cmt">404</p>
+      <h1>Page not found</h1>
+      <p>There is nothing at this address.</p>
+      <p class="nf-links"><a href="/">Home page</a><a href="/blog">Blog</a></p>
+    </main>
+  </div>
+  <script is:inline>document.getElementById('cvBtn')?.addEventListener('click', function () { location.href = '/resume.pdf'; });</script>
+</Base>
+
+<style is:inline>
+  .nf { min-height: 60vh; padding: 12vh 0; }
+  .nf h1 { font-size: clamp(30px, 6vw, 48px); letter-spacing: -.02em; margin: 6px 0 12px; }
+  .nf p { color: var(--text-2); line-height: 1.6; margin: 0 0 12px; }
+  .nf-links { display: flex; flex-wrap: wrap; gap: 12px; font-family: var(--mono); font-size: 14px; }
+  .nf-links a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; color: var(--trace); border: 1px solid var(--line); border-radius: 999px; background: var(--panel); text-decoration: none; }
+  .nf-links a:hover, .nf-links a:focus-visible { border-color: var(--trace); }
+</style>

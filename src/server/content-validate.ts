@@ -7,6 +7,7 @@ import { safeHandle, safeLink } from './content-url.ts';
 
 export const MAX_MARKDOWN = 100_000;
 export const MAX_HTML = 300_000; // case studies are part of the home page
+export const MAX_INTRO = 120;
 
 export type Checked = { data: Record<string, unknown>; markdown: string | null; html: string | null };
 
@@ -35,9 +36,15 @@ export async function checkContent(kind: Kind, body: { data?: unknown; markdown?
   }
   const o = { kind, data: r.data } as Override;
   switch (o.kind) {
-    case 'subtitle':
+    case 'subtitle': {
       line(o.data.subtitle, 'subtitle', 200);
+      // The optional line under the subtitle. Blank = no key at all, so the page is exactly as without it.
+      const d = o.data as { intro?: string };
+      const intro = d.intro?.trim();
+      if (intro) line((d.intro = intro), 'intro line', MAX_INTRO);
+      else delete d.intro;
       break;
+    }
     case 'about':
       count(o.data.about, 'paragraphs', 1, 12);
       o.data.about.forEach((p, i) => line(p, `paragraph ${i + 1}`, 3000));

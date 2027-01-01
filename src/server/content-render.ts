@@ -2,8 +2,9 @@
 // it for sections edited in the admin, so both produce the same bytes. Pure: no Astro, no zod, no I/O.
 import type { ProjectFlags } from './content-types.ts';
 import { safeHandle, safeLink } from './content-url.ts';
+import { run, type Line } from '../components/terminal/commands.ts';
 
-export type SubtitleData = { subtitle: string };
+export type SubtitleData = { subtitle: string; intro?: string };
 export type AboutData = { about: string[]; photo: { alt: string; caption: string } };
 export type HandlesData = { handles: { label: string; display: string; href: string }[] };
 export type SkillsData = { groups: { folder: string; items: string[] }[] };
@@ -36,7 +37,8 @@ export const close = (r: Region) => `<!--/c:${r}-->`;
 export const region = (r: Region, html: string) => open(r) + html + close(r);
 
 // ---------- small sections ----------
-export const renderSubtitle = (d: SubtitleData) => text(d.subtitle);
+/** `intro` is the optional second line; without it the bytes are the subtitle alone. Meta descriptions never use it. */
+export const renderSubtitle = (d: SubtitleData) => text(d.subtitle) + (d.intro ? `<span class="hero-intro">${text(d.intro)}</span>` : '');
 
 /** `src` is not editable: at run time it is taken from the static page. */
 export function renderAbout(d: AboutData, src: string): string {
@@ -48,8 +50,16 @@ export function renderAbout(d: AboutData, src: string): string {
   );
 }
 
-export const renderSkills = (d: SkillsData) =>
-  `<script type="application/json" id="skills-data">${json(d.groups.map((g) => ({ folder: g.folder, items: g.items })))}</script>`;
+/** One terminal output line, with the same spans shell.ts makes for a typed command. */
+const termLine = (line: Line) =>
+  `<div>${line.map((g) => (g.k === 'glyph' ? `<span class="dim" aria-hidden="true">${text(g.t)}</span>` : `<span${g.k === 'plain' ? '' : ` class="${g.k}"`}>${text(g.t)}</span>`)).join('')}</div>`;
+
+/** Goes inside the terminal's output box: the `ls skills` listing (readable without JS) and the data for the script. */
+export function renderSkills(d: SkillsData): string {
+  const groups = d.groups.map((g) => ({ folder: g.folder, items: g.items }));
+  const ls = run('ls skills', groups);
+  return `${ls.clear ? '' : ls.lines.map(termLine).join('')}<script type="application/json" id="skills-data">${json(groups)}</script>`;
+}
 
 export function renderHandles(d: HandlesData): string {
   const hs = d.handles.filter((h) => safeHandle(h.href)).map((h) => ({ label: h.label, display: h.display, href: h.href }));
@@ -66,6 +76,8 @@ export function renderHandles(d: HandlesData): string {
 export type ProjectPieces = { slug: string; card: string; tab: string; row: string; tpl: string };
 
 const LIMIT = 3; // cards shown before "show more projects"
+/** The first number span of a card, tab or row. Text and attributes cannot fake it: their quotes are escaped. */
+const NUM = /(<span class="pk"[^>]*>)[^<]*(<\/span>)/;
 const C = CID.projects;
 const CARD = '<article class="pcard" data-slug="';
 const EXTRA = ' hidden data-extra';
@@ -116,9 +128,11 @@ const STAGE_HEAD =
 /** Everything inside <section id="projects">, in the given order. */
 export function assembleProjects(ps: ProjectPieces[]): string {
   const s = (html: string) => scoped(html, C);
-  const cards = ps.map((p, i) => `${CARD}${p.slug}"${i >= LIMIT ? EXTRA : ''}${p.card}</article>`).join('');
-  const tabs = ps.map((p) => p.tab).join('');
-  const stage = tabs ? `${s(STAGE_HEAD)}${tabs}</div></div>${s('<div class="prows" id="prows-post" role="group" aria-label="more projects">')}${ps.map((p) => p.row).join('')}</div></div>${s('<p class="sr-only" id="pstatus" aria-live="polite"></p>')}` : '';
+  // Numbers follow the position (01, 02, ...): whatever number a piece was rendered with is replaced.
+  const at = (html: string, i: number) => html.replace(NUM, (_m, a: string, b: string) => `${a}${String(i + 1).padStart(2, '0')}${b}`);
+  const cards = ps.map((p, i) => `${CARD}${p.slug}"${i >= LIMIT ? EXTRA : ''}${at(p.card, i)}</article>`).join('');
+  const tabs = ps.map((p, i) => at(p.tab, i)).join('');
+  const stage = tabs ? `${s(STAGE_HEAD)}${tabs}</div></div>${s('<div class="prows" id="prows-post" role="group" aria-label="more projects">')}${ps.map((p, i) => at(p.row, i)).join('')}</div></div>${s('<p class="sr-only" id="pstatus" aria-live="polite"></p>')}` : '';
   const more = ps.length > LIMIT ? s('<button class="morebtn" id="pmore-toggle" type="button" aria-expanded="false" aria-controls="pgrid"><span class="lbl">show more projects</span> <span class="arrow" aria-hidden="true">↓</span></button>') : '';
   return (
     `${s('<div class="pwrap"><h2>Projects</h2><div class="pgrid" id="pgrid">')}${cards}</div>${stage}${more}` +

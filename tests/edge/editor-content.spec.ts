@@ -253,7 +253,7 @@ test.describe('editor content', () => {
     await page.getByLabel('Name', { exact: true }).fill(a1);
     await page.getByLabel('Social link (https://...)').fill('ftp://nope');
     await page.getByRole('button', { name: 'Save new author' }).click();
-    await expect(status(page)).toContainText('social link must start with https://');
+    await expect(status(page)).toContainText('Social link must start with https://');
     await page.getByLabel('Social link (https://...)').fill('https://www.linkedin.com/in/ada');
     await page.getByRole('button', { name: 'Save new author' }).click();
     await expect(status(page)).toContainText(`Saved the new author ${a1}`);

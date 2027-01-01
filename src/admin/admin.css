@@ -122,3 +122,6 @@ body.noscroll { overflow: hidden; }
 .dthumb { display: block; max-width: 100%; max-height: 10rem; margin: 0 0 .4rem; border-radius: 3px; }
 .dmsg { min-height: 1.2rem; margin: .4rem 0; color: var(--text); overflow-wrap: anywhere; font-size: .85rem; }
 .dmsg:empty { display: none; }
+/* p27: a field the server or the form refused, and what is wrong with it (field-errors.ts). */
+.admin .field-error { grid-column: 1 / -1; flex-basis: 100%; margin: .2rem 0 .4rem; padding-left: .5rem; border-left: 3px solid var(--accent); color: var(--text); font-size: .85rem; overflow-wrap: anywhere; }
+.admin [aria-invalid="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }

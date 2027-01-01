@@ -4,6 +4,9 @@ import './embed.css';
 import { api, upload, uploadWithProgress, describe, ApiError } from './api.ts';
 import { resizeToWebp } from './image.ts';
 import { createTabs } from './tabs/registry.ts';
+import { explain, type Area, type Problem } from './errors.ts';
+import { clearField, clearFields, fieldName, markField } from './field-errors.ts';
+import { refocus } from './focus.ts';
 import { apply, checkEmbedLink, EMBEDS, imageMarkdown, insertBlock, insertEmbed, shortcut, TOOLS, type Action, type EmbedKind, type EmbedOpts, type Sel } from './md-actions.ts';
 import { MAX_VIDEO_BYTES, posterFromVideo, probeVideo } from './video.ts';
 import { clearDraft, readDraft, writeDraft } from './autosave.ts';
@@ -104,19 +107,49 @@ function setBusy(b: boolean) {
   state.busy = b;
   ACTION_BUTTONS().forEach((x) => (x.disabled = b));
 }
-async function guard<T>(fn: () => Promise<T>): Promise<T | undefined> {
+/** Field key of a Problem (errors.ts) -> the editor's control, and a name where the label reads badly in a sentence. */
+const FIELDS: Record<string, { at: () => HTMLElement; name?: string }> = {
+  title: { at: () => el.title }, slug: { at: () => el.slug }, excerpt: { at: () => el.excerpt }, tags: { at: () => el.tags },
+  md: { at: () => el.md }, when: { at: () => el.when, name: 'Schedule time' }, refUrl: { at: () => el.refUrl }, refSource: { at: () => el.refSource },
+  series: { at: () => el.series }, part: { at: () => el.part }, authors: { at: () => el.authorPick, name: 'Authors' },
+  cover: { at: () => el.coverBtn, name: 'Cover image' }, og: { at: () => el.ogBtn, name: 'Social image' },
+  naName: { at: () => el.naName }, naUrl: { at: () => el.naUrl },
+};
+/** Says what went wrong; when it is about a field, names it, marks it and moves there. */
+function fail(e: unknown, area: Area) {
+  const p: Problem | null = e instanceof ApiError ? explain(area, e.code, e.detail) : null;
+  const f = p ? FIELDS[p.field] : undefined;
+  if (!p || !f) return say(describe(e), 'err');
+  const field = f.at();
+  // codes with a sentence of their own keep it
+  const own = e instanceof ApiError && (e.code === 'slug_taken' || e.code === 'unsafe_html');
+  const message = own ? describe(e) : `${f.name ?? fieldName(field).replace(/\s*\([^)]*\)/, '')} ${p.says}`;
+  say(message, 'err');
+  if (el.settings.contains(field) && el.settings.hidden) setSettings(true);
+  markField(field, message);
+}
+
+/** One action at a time. Afterwards focus is where it was or, if that control is gone, on the first of `after`. */
+async function guard<T>(fn: () => Promise<T>, o: { area?: Area; after?: () => HTMLElement | null } = {}): Promise<T | undefined> {
   if (state.busy) return undefined;
+  const before = document.activeElement as HTMLElement | null;
+  clearFields(el.editor);
   setBusy(true);
+  let error: unknown;
+  let result: T | undefined;
   try {
-    return await fn();
+    result = await fn();
   } catch (e) {
-    say(describe(e), 'err');
-    if (e instanceof ApiError && e.code === 'version_conflict') el.reloadBtn.hidden = false;
-    return undefined;
-  } finally {
-    setBusy(false);
-    syncUi();
+    error = e ?? new Error('failed');
   }
+  setBusy(false);
+  syncUi();
+  if (error) {
+    fail(error, o.area ?? 'post');
+    if (error instanceof ApiError && error.code === 'version_conflict') el.reloadBtn.hidden = false;
+  }
+  refocus(before, o.after, el.saveBtn);
+  return result;
 }
 
 /** In-page confirmation (window.confirm is not used: it blocks and cannot be styled or tested reliably). */
@@ -183,17 +216,20 @@ async function loadList() {
   const q = f === 'trash' ? '?trashed=1' : f ? `?status=${encodeURIComponent(f)}` : '';
   try {
     const rows = await api<ListItem[]>('GET', `/posts${q}`);
+    const held = (el.postList.contains(document.activeElement) && (document.activeElement as HTMLElement).dataset.id) || null;
     el.postList.replaceChildren(
       ...rows.map((p) => {
         const chip = p.deleted_at ? 'trash' : p.status;
         const b = h('button', { type: 'button', class: 'pitem' }, h('span', { class: 'ptitle' }, p.title || '(untitled)'), h('span', { class: `chip ${chip}` }, chip), h('span', { class: 'pmeta' }, `${p.kind} \u00B7 ${p.slug}`));
         if (state.post?.id === p.id) b.setAttribute('aria-current', 'true');
+        b.dataset.id = String(p.id);
         b.addEventListener('click', () => void openPost(p.id));
         return h('li', {}, b);
       }),
     );
     el.listEmpty.textContent = f === 'trash' ? 'The trash is empty.' : 'No posts yet.';
     el.listEmpty.hidden = rows.length > 0;
+    if (held) refocus(() => el.postList.querySelector<HTMLElement>(`[data-id="${held}"]`), el.newBtn);
   } catch (e) {
     say(describe(e), 'err');
   }
@@ -395,6 +431,7 @@ function offerDraft() {
 el.restoreBtn.addEventListener('click', () => {
   const d = readDraft(state.post?.id ?? null);
   el.restoreBar.hidden = true;
+  refocus(el.md);
   if (!d) return;
   applySnapshot(d.fields);
   state.dirty = true;
@@ -405,6 +442,7 @@ el.restoreBtn.addEventListener('click', () => {
 el.discardBtn.addEventListener('click', () => {
   clearDraft(state.post?.id ?? null);
   el.restoreBar.hidden = true;
+  refocus(el.md);
   say('Discarded the unsaved changes from this browser.');
 });
 
@@ -578,7 +616,7 @@ el.undoBtn.addEventListener('click', () =>
     if (!u) return;
     setUndo(null);
     await u.run();
-  }),
+  }, { after: () => el.editH }),
 );
 el.dupBtn.addEventListener('click', () =>
   void guard(async () => {
@@ -606,7 +644,7 @@ el.trashBtn.addEventListener('click', async () => {
       say(`Restored "${p.title}" from the trash as a draft.`, 'ok');
     });
     say(`Moved "${p.title}" to the trash.`, 'ok');
-  });
+  }, { after: () => el.undoBtn });
 });
 el.untrashBtn.addEventListener('click', () =>
   void guard(async () => {
@@ -633,7 +671,7 @@ el.purgeBtn.addEventListener('click', async () => {
       say(`Restored "${r.title}".`, 'ok');
     });
     say(`Deleted "${p.title}" forever.`, 'ok');
-  });
+  }, { after: () => el.undoBtn });
 });
 
 // ---------- toolbar + shortcuts ----------
@@ -793,8 +831,11 @@ const eFields = (['title', 'desc', 'author', 'site'] as EmbedField[]).map((f) =>
 const eUp = h('div', { id: 'embedUp', class: 'embed-up' });
 const eFile = h('input', { type: 'file', id: 'embedFile', accept: 'video/mp4,video/webm' });
 const eAlt = h('input', { type: 'text', maxLength: 300, id: 'embedAlt' });
+const eWarn = h('p', { class: 'hint warn', id: 'embedMetaWarn' }, 'The file is published exactly as it is. Hidden details such as the place where it was filmed (GPS location) and the phone model stay in it, and anyone can download it. Remove them before uploading.');
+eFile.setAttribute('aria-describedby', 'embedMetaWarn');
 eUp.append(
   h('p', { class: 'hint' }, 'Or upload a video file: MP4 or WebM, at most 50 MB. Longer clips are better hosted on YouTube or Vimeo.'),
+  eWarn,
   h('label', {}, 'Video file', eFile),
   h('label', {}, 'Label for the video (required for uploads; also its accessible name)', eAlt),
 );
@@ -831,6 +872,7 @@ function openEmbedDialog(kind: EmbedKind) {
   eFile.value = '';
   eAlt.value = '';
   eErr.textContent = eMsg.textContent = '';
+  clearFields(eForm);
   eOk.textContent = 'Insert';
   eOk.disabled = eCancel.disabled = false;
   embedDlg.showModal();
@@ -857,16 +899,18 @@ function insertEmbedNow(link: string, extra: EmbedOpts = {}) {
   syncUi();
 }
 async function uploadVideoEmbed(file: File) {
-  const fail = (m: string) => {
+  const fail = (m: string, field?: HTMLElement) => {
     eErr.textContent = m;
     eMsg.textContent = '';
     say(m, 'err');
+    if (field) markField(field, m, eErr);
   };
+  clearFields(eForm);
   if (!state.r2) return fail(describe(new ApiError(503, 'r2_unavailable')));
-  if (file.size > MAX_VIDEO_BYTES) return fail(`That file is ${(file.size / 1048576).toFixed(1)} MB. The limit is 50 MB. Host it on YouTube or Vimeo instead.`);
-  if (!/^video\/(mp4|webm)$/.test(file.type) && !/\.(mp4|webm)$/i.test(file.name)) return fail('Choose an MP4 or WebM video file.');
+  if (file.size > MAX_VIDEO_BYTES) return fail(`That file is ${(file.size / 1048576).toFixed(1)} MB. The limit is 50 MB. Host it on YouTube or Vimeo instead.`, eFile);
+  if (!/^video\/(mp4|webm)$/.test(file.type) && !/\.(mp4|webm)$/i.test(file.name)) return fail('Choose an MP4 or WebM video file.', eFile);
   const alt = eAlt.value.trim();
-  if (!alt) return fail('Give the video a label. It is used as its accessible name.');
+  if (!alt) return fail('Give the video a label. It is used as its accessible name.', eAlt);
   const slug = el.slug.value.trim() || slugify(el.title.value);
   if (!slug) return fail('Give the post a title or slug first, uploads are stored under it.');
   eOk.disabled = eCancel.disabled = true;
@@ -908,6 +952,7 @@ async function uploadVideoEmbed(file: File) {
     fail(e instanceof ApiError ? describe(e) : (e as Error).message || describe(e));
   } finally {
     eOk.disabled = eCancel.disabled = false;
+    if (embedDlg.open) refocus(eOk);
   }
 }
 eForm.addEventListener('submit', (e) => {
@@ -975,6 +1020,7 @@ function authorName(id: number) {
   return state.allAuthors.find((a) => a.id === id)?.name ?? `author #${id}`;
 }
 function renderAuthors() {
+  const held = (el.authorList.contains(document.activeElement) && document.activeElement?.getAttribute('aria-label')) || null;
   el.authorList.replaceChildren(
     ...state.authors.map((id, i) => {
       const a = state.allAuthors.find((x) => x.id === id);
@@ -994,7 +1040,10 @@ function renderAuthors() {
     ...free.map((a) => h('option', { value: String(a.id) }, a.social_url ? `${a.name} (${a.social_url})` : a.name)),
   );
   if (free.some((a) => String(a.id) === keep)) el.authorPick.value = keep;
+  const adding = document.activeElement === el.authorAdd;
   el.authorAdd.disabled = !free.length;
+  if (held) refocus(() => el.authorList.querySelector<HTMLElement>(`[aria-label="${held}"]`), () => el.authorList.querySelector<HTMLElement>(`[aria-label="${held.replace(/^Move (.*) up$/, 'Remove $1')}"]`), () => el.authorList.querySelector('button'), el.authorPick);
+  else if (adding) refocus(el.authorAdd, el.authorPick, () => el.authorNew.querySelector('summary'));
 }
 function moveAuthor(i: number, d: number) {
   const a = state.authors;
@@ -1030,7 +1079,7 @@ el.naSave.addEventListener('click', () =>
     renderAuthors();
     markDirty(false);
     say(`Saved the new author ${a.name} and added them to this post. Save the post to keep it.`, 'ok');
-  }),
+  }, { area: 'author', after: () => el.authorNew.querySelector('summary') }),
 );
 
 // ---------- images: button, paste, drop, cover, social image, import flags ----------
@@ -1064,6 +1113,7 @@ function openImageDialog(file: File, t: UploadTarget) {
   el.imgCaption.value = '';
   el.imgSize.value = 'normal';
   el.imgDlgMsg.textContent = '';
+  clearFields(el.imgForm);
   el.imgOk.disabled = el.imgCancel.disabled = false;
   el.imgDlg.showModal();
   el.imgAlt.focus();
@@ -1088,11 +1138,13 @@ async function doUpload() {
   if (!file || !t) return;
   const alt = el.imgAlt.value.trim();
   const slug = el.slug.value.trim() || slugify(el.title.value);
-  const fail = (m: string) => {
+  const fail = (m: string, field?: HTMLElement) => {
     el.imgDlgMsg.textContent = m;
     say(m, 'err');
+    if (field) markField(field, m, el.imgDlgMsg);
   };
-  if (!alt) return fail(describe(new ApiError(422, 'invalid', 'alt text is required')));
+  clearField(el.imgAlt);
+  if (!alt) return fail(describe(new ApiError(422, 'invalid', 'alt text is required')), el.imgAlt);
   if (!slug) return fail(describe(new ApiError(422, 'invalid', 'give the post a title or slug first, images are stored under it')));
   el.imgOk.disabled = el.imgCancel.disabled = true;
   el.imgDlgMsg.textContent = 'Resizing and uploading...';
@@ -1135,6 +1187,7 @@ async function doUpload() {
     fail(e instanceof ApiError ? describe(e) : (e as Error).message || describe(e));
   } finally {
     el.imgOk.disabled = el.imgCancel.disabled = false;
+    if (el.imgDlg.open) refocus(el.imgOk);
   }
 }
 const imageFrom = (list: FileList | null | undefined) => [...(list ?? [])].find((f) => f.type.startsWith('image/'));
@@ -1167,11 +1220,13 @@ el.coverClear.addEventListener('click', () => {
   state.coverId = null;
   markDirty(false);
   syncUi();
+  refocus(el.coverBtn);
 });
 el.ogClear.addEventListener('click', () => {
   state.ogId = null;
   markDirty(false);
   syncUi();
+  refocus(el.ogBtn);
 });
 
 // ---------- .md import ----------
@@ -1216,6 +1271,7 @@ el.importFile.addEventListener('change', async () => {
 // ---------- revisions ----------
 async function loadRevs() {
   const p = state.post;
+  const held = (el.revList.contains(document.activeElement) && document.activeElement?.getAttribute('aria-label')) || null;
   el.revList.replaceChildren();
   el.revEmpty.hidden = !!p;
   if (!p) return;
@@ -1226,6 +1282,7 @@ async function loadRevs() {
         h('li', {}, h('span', { class: 'rtext' }, `v${r.version} \u00B7 ${r.action} \u00B7 ${fmt(r.created_at)}`), btn('View', () => void viewRev(r.id), `View version ${r.version}`), btn('Restore', () => void restoreRev(r), `Restore version ${r.version}`)),
       ),
     );
+    if (held) refocus(() => el.revList.querySelector<HTMLElement>(`[aria-label="${held}"]`), el.saveBtn);
   } catch (e) {
     say(describe(e), 'err');
   }
@@ -1264,6 +1321,7 @@ async function loadAudit(reset: boolean) {
     else el.auditList.append(...items);
     if (rows.length) state.auditBefore = rows[rows.length - 1].id;
     el.auditMore.hidden = rows.length < 50;
+    if (!reset) refocus(el.auditMore, el.auditList);
     if (reset && !rows.length) el.auditList.append(h('li', { class: 'muted' }, 'Nothing yet.'));
   } catch (e) {
     say(describe(e), 'err');

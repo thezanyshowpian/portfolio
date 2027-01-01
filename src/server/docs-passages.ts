@@ -47,6 +47,17 @@ function split(block: string, level = 0): string[] {
   return out;
 }
 
+/**
+ * True for the content of an image, archive, PDF file or other binary read as text: a known signature, or more than one
+ * character in a hundred is a control character or a byte that was no text at all (U+FFFD). A stray one is not enough
+ * (extracted PDF text can hold a few); normaliseText removes those.
+ */
+export function looksBinary(text: string): boolean {
+  if (/^(%PDF-|PK\u0003\u0004)/.test(text)) return true;
+  const bad = text.match(/[\u0000-\u0008\u000e-\u001f\u007f\ufffd]/g)?.length ?? 0;
+  return bad >= 3 && bad * 100 > text.length;
+}
+
 /** CRLF and stray control characters removed; this is the text that gets stored. */
 export function normaliseText(text: string): string {
   return text.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, ' ').trim();

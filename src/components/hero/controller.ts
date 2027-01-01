@@ -12,8 +12,8 @@ const byId = <T extends Element>(id: string) => document.getElementById(id) as u
 
 async function main(): Promise<void> {
   const hero = byId<HTMLElement>('hero');
-  // phone layout (CSS has the same query): keep one diagram, drop the other
-  const mq = matchMedia('(max-width: 759.98px)');
+  // compact layout (CSS has the same query): keep one diagram, drop the other
+  const mq = matchMedia('(max-width: 980px)');
   const cm = mq.matches;
   const svg = byId<SVGSVGElement>(cm ? 'tfm' : 'tf');
   if (!svg) return;

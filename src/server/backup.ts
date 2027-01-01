@@ -15,6 +15,8 @@ export const PREFIX = 'backups/';
 /** Never backed up: the salt and visitor rows are purged after 2 days, which 14 daily copies would defeat. */
 export const EXCLUDED = ['usage_salt', 'usage_visitors', 'backup_runs', '_restore_stage', 'd1_migrations'];
 export const KEEP_DAYS = 14;
+/** Manual backups are counted on their own: the newest this many are kept, whatever their age. */
+export const KEEP_MANUAL = 5;
 /** Approximate bytes of row data per step, hence per part. */
 export const STEP_BYTES = 256 * 1024;
 /** Characters of one large value per piece (up to 4 bytes each). */
@@ -221,11 +223,16 @@ const deleteRun = async (bucket: R2Like, name: string, parts: number) => {
   for (let i = 0; i < keys.length; i += 1000) await bucket.delete(keys.slice(i, i + 1000));
 };
 
-/** Keeps the newest good run of each of the last KEEP_DAYS days that have one. Only called after a success. */
+/**
+ * Keeps the newest good automatic run of each of the last KEEP_DAYS days that have one and, independently, the newest
+ * KEEP_MANUAL manual runs. Only called after a success.
+ */
 export async function prune(db: D1Like, bucket: R2Like, now: number): Promise<number> {
-  const runs = await all<{ id: number; name: string; parts: number; started_at: number }>(db, "SELECT id,name,parts,started_at FROM backup_runs WHERE status='ok' ORDER BY started_at DESC, id DESC");
+  const runs = await all<{ id: number; name: string; parts: number; source: Run['source']; started_at: number }>(db, "SELECT id,name,parts,source,started_at FROM backup_runs WHERE status='ok' ORDER BY started_at DESC, id DESC");
   const days = new Set<number>();
+  let manual = 0;
   const drop = runs.filter((r) => {
+    if (r.source === 'manual') return ++manual > KEEP_MANUAL;
     const day = Math.floor(r.started_at / 86_400_000);
     if (days.has(day)) return true;
     days.add(day);

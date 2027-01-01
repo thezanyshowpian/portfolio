@@ -4,6 +4,11 @@ export { default as css } from './comments.css?inline'; // injected by registry.
 import type { Action, AdminComment, CommentStatus, Counts } from '../../server/comments.ts';
 import type { ActionResult, CommentSettings } from '../../server/comments-admin.ts';
 import type { TabContext, TabHandle } from './types.ts';
+import { waiting } from './comments.meta.ts';
+import { ApiError } from '../api.ts';
+import { explain } from '../errors.ts';
+import { markField } from '../field-errors.ts';
+import { refocus } from '../focus.ts';
 
 type List = { items: AdminComment[]; counts: Counts; page: number; pages: number };
 
@@ -85,7 +90,7 @@ export function mount(container: HTMLElement, ctx: TabContext): TabHandle {
       }
       data = d;
       for (const id of selected) if (!d.items.some((c) => c.id === id)) selected.delete(id);
-      ctx.badge(d.counts.pending);
+      ctx.badge(waiting(d.counts.pending, d.counts.spam));
       render();
     } catch (e) {
       if (n !== loads) return;
@@ -123,17 +128,24 @@ export function mount(container: HTMLElement, ctx: TabContext): TabHandle {
 
   const refresh = () => Promise.all([load(), loadSettings()]);
 
-  async function run(work: () => Promise<string>) {
+  /** `draft` is the id of the reply box the work sends, so that an error about its text can be shown on it. */
+  async function run(work: () => Promise<string>, draft?: number) {
     if (busy) return;
     busy = true;
+    let wrong = '';
     try {
       ctx.say(await work(), 'ok');
     } catch (e) {
-      fail(e);
+      const p = draft !== undefined && e instanceof ApiError ? explain('comment', e.code, e.detail) : null;
+      if (p) ctx.say((wrong = `Your reply ${p.says}`), 'err');
+      else fail(e);
     }
     await load();
     busy = false;
-    list.focus({ preventScroll: true }); // the button that was used is gone
+    // the boxes were drawn again by load()
+    const box = wrong ? document.getElementById(`comments-draft-${draft}`) : null;
+    if (box) markField(box, wrong);
+    else list.focus({ preventScroll: true }); // the button that was used is gone
   }
 
   async function act(action: Action, items: AdminComment[]) {
@@ -165,12 +177,16 @@ export function mount(container: HTMLElement, ctx: TabContext): TabHandle {
         await (d.kind === 'reply' ? ctx.api('POST', `/comments/${c.id}/reply`, body) : ctx.api('PUT', `/comments/${c.id}`, body));
         drafts.delete(c.id);
         return d.kind === 'reply' ? 'Reply published.' : 'Reply saved.';
-      });
+      }, c.id);
     return el(
       'div',
       {},
       text,
-      el('div', { class: 'cbar' }, button(d.kind === 'reply' ? 'Publish reply' : 'Save reply', send, { class: 'btn small primary' }), button('Cancel', () => { drafts.delete(c.id); render(); })),
+      el('div', { class: 'cbar' }, button(d.kind === 'reply' ? 'Publish reply' : 'Save reply', send, { class: 'btn small primary' }), button('Cancel', () => {
+        drafts.delete(c.id);
+        render();
+        refocus(() => list.querySelector<HTMLElement>(`[data-id="${c.id}"] button[aria-label^="${d.kind === 'reply' ? 'Reply to' : 'Edit '}"]`), list);
+      })),
     );
   }
 
@@ -224,8 +240,8 @@ export function mount(container: HTMLElement, ctx: TabContext): TabHandle {
     list.replaceChildren(d.items.length ? el('ul', {}, ...d.items.map(item)) : el('p', { class: 'cempty' }, `No ${status === 'trash' ? 'comments in the trash' : `${status} comments`}.`));
     pager.replaceChildren();
     if (d.pages > 1) {
-      const prev = button('Newer', () => void show(status, page - 1));
-      const next = button('Older', () => void show(status, page + 1));
+      const prev = button('Newer', () => void show(status, page - 1).then(() => list.focus()));
+      const next = button('Older', () => void show(status, page + 1).then(() => list.focus()));
       prev.disabled = d.page <= 1;
       next.disabled = d.page >= d.pages;
       pager.append(prev, el('span', {}, `Page ${d.page} of ${d.pages}`), next);

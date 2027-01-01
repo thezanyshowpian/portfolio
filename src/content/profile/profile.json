@@ -23,11 +23,6 @@
       "label": "Email",
       "display": "m.khalid@iitg.ac.in",
       "href": "mailto:m.khalid@iitg.ac.in"
-    },
-    {
-      "label": "Codeforces",
-      "display": "codeforces.com/profile/ZanyShowpian",
-      "href": "https://codeforces.com/profile/ZanyShowpian"
     }
   ],
   "resume": {

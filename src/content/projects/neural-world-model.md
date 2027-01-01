@@ -3,8 +3,8 @@ order: 3
 num: "03"
 meta: "club project"
 title: "Neural World Model"
-summary: "A playable game that exists only inside a diffusion world model (GameNGen/DIAMOND style)."
-result: "Club project · work in progress"
+summary: "Work in progress."
+result: "Club project"
 tags: ["python", "diffusion", "world models"]
 repo: "https://github.com/thezanyshowpian/neural-world-model"
 highlights:

@@ -8,6 +8,7 @@ import { ApiError } from '../api.ts';
 import { resizeToWebp } from '../image.ts';
 import { lineDiff } from '../pipeline/index.ts';
 import { button, h, list, text, textLines, type Field } from './content-form.ts';
+import { resumePane } from './content-resume.ts';
 import { addedProject, sections, type Section, type Value } from './content-repo.ts';
 import type { TabContext, TabHandle } from './types.ts';
 
@@ -56,10 +57,23 @@ export async function mount(container: HTMLElement, ctx: TabContext): Promise<Ta
     open(s);
     s.view!.el.querySelector<HTMLElement>('input')?.focus();
   }, '', 'btn cnt-add');
+  // Not a section: the résumé is a file with its own versions. It shares the pane, one of the two is on screen.
+  const resume = resumePane(ctx);
+  const resumeNav = h('button', { type: 'button', class: 'btn cnt-nav', id: 'content-nav-resume', click: () => openResume() }, h('span', {}, 'Résumé (PDF)'));
+  pane.append(resume.el);
+  function openResume() {
+    current = null;
+    for (const x of states) if (x.view) x.view.el.hidden = true;
+    states.forEach(drawNav);
+    resumeNav.setAttribute('aria-current', 'true');
+    resume.el.hidden = false;
+    resume.show();
+  }
   function drawLists() {
     const focused = document.activeElement;
     const fill = (ul: HTMLElement, some: State[]) => ul.replaceChildren(...some.map((s) => h('li', {}, s.nav)));
     fill(uls.sections, states.filter((s) => !isProject(s)));
+    uls.sections.append(h('li', {}, resumeNav));
     fill(uls.projects, states.filter((s) => isProject(s) && !flags(s).hidden));
     const off = states.filter((s) => isProject(s) && flags(s).hidden);
     fill(uls.removed, off);
@@ -115,6 +129,8 @@ export async function mount(container: HTMLElement, ctx: TabContext): Promise<Ta
     if (rebuild && current !== s) s.view.el.hidden = true;
     else {
       current = s;
+      resume.el.hidden = true;
+      resumeNav.removeAttribute('aria-current');
       for (const x of states) if (x.view) x.view.el.hidden = x !== s;
     }
     states.forEach(drawNav);
@@ -312,7 +328,13 @@ export async function mount(container: HTMLElement, ctx: TabContext): Promise<Ta
     throw e; // the registry shows its Retry
   });
   open(states[0]);
-  return { isDirty: () => states.some(isDirty), onShow: () => void load().catch((e) => ctx.say(ctx.describe(e, ERRORS), 'err')) };
+  return {
+    isDirty: () => states.some(isDirty),
+    onShow: () => {
+      if (!resume.el.hidden) resume.show();
+      void load().catch((e) => ctx.say(ctx.describe(e, ERRORS), 'err'));
+    },
+  };
 }
 
 // ---------- forms ----------

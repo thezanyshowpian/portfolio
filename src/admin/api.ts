@@ -56,6 +56,17 @@ export async function upload(form: FormData): Promise<{ id: number; r2_key: stri
   return (await parse(r)) as never;
 }
 
+/** POST of a multipart form to /api/admin<path> (upload() is the images route). */
+export async function postForm<T>(path: string, form: FormData): Promise<T> {
+  let r: Response;
+  try {
+    r = await fetch(`/api/admin${path}`, { method: 'POST', body: form, credentials: 'same-origin' });
+  } catch {
+    throw new ApiError(0, 'network');
+  }
+  return (await parse(r)) as T;
+}
+
 /** Upload with progress (XHR: fetch cannot report upload progress). Same endpoint, auth and errors as upload(). */
 export function uploadWithProgress(form: FormData, onProgress: (loaded: number, total: number) => void): Promise<{ id: number; r2_key: string; url: string; width: number; height: number; mime?: string }> {
   return new Promise((resolve, reject) => {

@@ -15,6 +15,10 @@ domains is OFF. The site never serves `backups/`, but public bucket access would
 
 Or open Admin > Dashboard and press "Back up now".
 
+## What is kept
+The newest automatic backup of each of the last 14 days that have one and, separately, the newest 5 manual ones ("Back up now"),
+whatever their age. A manual backup therefore keeps what was in the database then until 5 newer manual ones exist.
+
 ## Get a backup
 Admin > Dashboard > Download gives one file. If the admin page is down, take the run name from the query above and:
 
@@ -40,7 +44,7 @@ Deploy the site and the backup Worker. To rehearse without touching anything rem
 
 Notes:
 - Use the repository at a commit with the same migration files the restore script lists.
-- Uploaded images and videos live in R2, not in D1: this backup holds their records, not the files.
+- Uploaded images, videos and résumé files live in R2, not in D1: this backup holds their records, not the files.
 - The D1 free plan allows 100,000 row writes a day; a restore of N rows costs a few times N (indexes, search).
 - Visitor counters and their salts are deliberately not in backups.
 - The list of backup runs is not in backups either: after a restore, older `backups/` objects in R2 are neither

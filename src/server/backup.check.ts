@@ -1,7 +1,7 @@
 // Backup -> restore round trip over node:sqlite and an in-memory R2. The same round trip on a real local D1 is in
 // tests/edge/dashboard-backup.spec.ts.  node src/server/backup.check.ts
 import assert from 'node:assert/strict';
-import { backupStep, cronTick, discover, getRun, manifestKey, partKey, prune, startRun, STEP_BYTES } from './backup.ts';
+import { backupStep, cronTick, discover, getRun, manifestKey, partKey, prune, startRun, STEP_BYTES, type Run } from './backup.ts';
 import { MAX_STATEMENT, restoreSql } from './backup-restore.ts';
 import { openTestDb } from './testdb.ts';
 import { saveContent } from './content-db.ts';
@@ -244,5 +244,59 @@ console.log(`round trip: ${restored.rows} rows, ${run.parts} parts (largest ${bi
   assert.equal(last?.run.status, 'failed');
   assert.match(last!.run.error!, /platform limits/);
   assert.deepEqual(kept(), before);
+}
+// ---- manual and automatic backups are kept independently ----
+{
+  const DAY = 86_400_000;
+  const t0 = Date.UTC(2027, 0, 1, 2);
+  const setup = () => {
+    const db = openTestDb();
+    const m = memoryR2();
+    const finish = async (r: Run, at: number) => {
+      let s = await backupStep(db, m.bucket, r.id, at);
+      while (!s.done) s = await backupStep(db, m.bucket, r.id, at);
+      assert.equal(s.run.status, 'ok');
+      return s.run;
+    };
+    const manual = async (at: number) => finish(await startRun(db, 'manual', at), at);
+    const cron = async (at: number) => {
+      let r = await cronTick(db, m.bucket, at);
+      while (r && !r.done) r = await cronTick(db, m.bucket, at);
+      assert.equal(r?.run.status, 'ok');
+      return r!.run;
+    };
+    const stored = async () => (await db.prepare("SELECT id FROM backup_runs WHERE status='ok' ORDER BY id").all<{ id: number }>()).results.map((r) => r.id);
+    const has = (r: Run) => m.store.has(manifestKey(r.name)) && m.store.has(partKey(r.name, 1));
+    return { manual, cron, stored, has };
+  };
+
+  // manual, then the same day's automatic one
+  {
+    const { manual, cron, stored, has } = setup();
+    const a = await manual(t0);
+    const b = await cron(t0 + 3600_000);
+    assert.deepEqual(await stored(), [a.id, b.id]);
+    assert.ok(has(a) && has(b), 'the manual backup survives the automatic one');
+  }
+  // automatic, then a manual one the same day
+  {
+    const { manual, cron, stored, has } = setup();
+    const a = await cron(t0);
+    const b = await manual(t0 + 3600_000);
+    assert.deepEqual(await stored(), [a.id, b.id]);
+    assert.ok(has(a) && has(b), 'the automatic backup survives the manual one');
+  }
+  // the newest 5 manual ones are kept, also when all are from one day or older than 14 days
+  {
+    const { manual, cron, stored, has } = setup();
+    const made: Run[] = [];
+    for (let i = 0; i < 7; i++) made.push(await manual(t0 + i * 1000));
+    assert.deepEqual(await stored(), made.slice(2).map((r) => r.id));
+    assert.ok(!has(made[0]) && !has(made[1]) && has(made[2]));
+    const nights: Run[] = [];
+    for (let d = 1; d <= 16; d++) nights.push(await cron(t0 + d * DAY));
+    assert.deepEqual(await stored(), [...made.slice(2), ...nights.slice(2)].map((r) => r.id), '5 manual + 14 automatic');
+    assert.ok(has(made[2]), 'a manual backup older than 14 days is still there');
+  }
 }
 console.log('backup.check: ok');

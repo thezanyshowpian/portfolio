@@ -87,7 +87,12 @@ export function mount(container: HTMLElement, ctx: TabContext): TabHandle {
   const backupNow = el('button', { type: 'button', class: 'btn primary', id: 'dashboard-backup-now' }, 'Back up now');
   const progress = el('p', { class: 'muted', id: 'dashboard-progress', role: 'status' });
   const backupBody = el('div', { id: 'dashboard-backup-body' });
-  const backupCard = card('backup', 'Backups', backupBody, el('div', { class: 'row' }, backupNow), progress);
+  const about = note(
+    'A backup is a copy of the database (posts, site text, documents, comments and the change log), not of uploaded images, videos or résumé files. One is made automatically every night; the newest of each of the last 14 days is kept. "Back up now" makes an extra copy, for example before a big change; the newest 5 of those are kept as well.',
+    'hint',
+  );
+  about.id = 'dashboard-backup-about';
+  const backupCard = card('backup', 'Backups', about, backupBody, el('div', { class: 'row' }, backupNow), progress);
   const cards = el('div', { class: 'dgrid' });
   container.append(el('div', { class: 'row' }, el('h2', {}, 'Dashboard'), refresh), cards);
   cards.append(note('Loading...'));

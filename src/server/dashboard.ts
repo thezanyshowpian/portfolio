@@ -74,7 +74,7 @@ export async function overview(db: D1Like, env: Env, now: number): Promise<Overv
   });
   const comments = attempt(async () => (await db.prepare("SELECT COALESCE(SUM(status='pending'),0) AS pending, COALESCE(SUM(status='approved'),0) AS approved FROM comments WHERE status IN ('pending','approved')").first<{ pending: number; approved: number }>())!);
   const audit = attempt(async () => (await db.prepare('SELECT id,action,entity,summary,actor,at FROM audit ORDER BY id DESC LIMIT 10').all<NonNullable<Overview['audit']>[number]>()).results);
-  const runs = attempt(async () => (await db.prepare(`SELECT ${RUN_COLS} FROM backup_runs WHERE status<>'pruned' ORDER BY id DESC LIMIT 20`).all<RunSummary>()).results);
+  const runs = attempt(async () => (await db.prepare(`SELECT ${RUN_COLS} FROM backup_runs WHERE status<>'pruned' ORDER BY id DESC LIMIT 40`).all<RunSummary>()).results);
   const lastOk = attempt(async () => db.prepare(`SELECT ${RUN_COLS} FROM backup_runs WHERE status='ok' ORDER BY finished_at DESC, id DESC LIMIT 1`).first<RunSummary>());
   const kept = attempt(async () => (await db.prepare("SELECT COALESCE(SUM(bytes),0) AS b FROM backup_runs WHERE status='ok'").first<{ b: number }>())!.b);
 

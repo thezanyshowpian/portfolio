@@ -126,7 +126,7 @@ test('problems are told in plain words', async ({ page }) => {
   await openTab(page, P, 'handles');
   await sec(page).getByLabel('Address').first().fill('javascript:alert(1)');
   await act(page, 'Save').click();
-  await expect(status(page)).toContainText('address of link 1 must be https://');
+  await expect(status(page)).toContainText('Address (link 1) must start with https://');
   await openSection(page, 'skills');
   await sec(page).getByLabel('Folder name').first().fill('two words');
   await act(page, 'Save').click();
@@ -241,7 +241,7 @@ test('a project can be added, reordered, removed and put back', async ({ page })
   await expect(sec(page).locator('.cnt-msg')).toContainText('Give the project a title');
   await sec(page).getByLabel('Project title').fill(title);
   await act(page, 'Save').click();
-  await expect(sec(page).locator('.cnt-msg')).toContainText('label is empty');
+  await expect(sec(page).locator('.cnt-msg')).toContainText('Label is empty');
   expect(await home(page)).not.toContain('My Rocket');
   await sec(page).getByLabel('Label').fill('dec 2026');
   await sec(page).getByLabel('Summary').fill('It lands.');

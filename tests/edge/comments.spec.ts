@@ -233,7 +233,7 @@ test('admin tab: badge, approve, reply, edit, bulk, delete and the switches, by 
   await expect(page.locator('#comments-list li')).toHaveCount(2);
   await page.getByLabel('Select all').press('Space');
   await page.getByRole('button', { name: 'Spam selected' }).click();
-  await expect(tab).toHaveText('Comments');
+  await expect(tab).toHaveText('Comments (2 spam)'); // p27: spam is counted on the tab
   await page.getByRole('button', { name: /^Spam \(2\)/ }).click();
   await item('Two').getByRole('button', { name: /^Delete forever/ }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Delete forever' }).click();

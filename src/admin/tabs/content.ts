@@ -344,7 +344,7 @@ export async function mount(container: HTMLElement, ctx: TabContext): Promise<Ta
     ctx.say(ctx.describe(e, ERRORS), 'err');
     throw e; // the registry shows its Retry
   });
-  open(states[0]);
+  if (resume.el.hidden) open(states[0]); // unless the résumé was opened while the sections were loading
   return {
     isDirty: () => states.some(isDirty),
     onShow: () => {

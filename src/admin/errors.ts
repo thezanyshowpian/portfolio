@@ -100,7 +100,7 @@ function content(d: string, code: string): Problem | null {
   if ((m = d.match(/^(label|text) of link (\d+) (.*)$/)) && (says = lineFault(m[3]))) return at(m[1] === 'label' ? NOUN.label : NOUN.display, says, { list: 'link', index: +m[2] - 1 });
   if ((m = d.match(/^address of link (\d+) must be/))) return at('href', 'must start with https://, or be mailto:name@example.com.', { list: 'link', index: +m[1] - 1 });
   if ((m = d.match(/^folder "(.*)" is there twice$/))) return at('folder', 'is used twice. Give each folder its own name.', { list: 'folder', value: m[1], last: true });
-  if ((m = d.match(/^folder "(.*)": 1 to 20/))) return at('folder', 'may use 1 to 20 letters, digits, dots, hyphens or plus signs, without spaces.', { list: 'folder', value: m[1] });
+  if ((m = d.match(/^folder "(.*)": 1 to 20/))) return at('folder', 'may use 1 to 20 letters, digits, dots, hyphens or plus signs, with no spaces.', { list: 'folder', value: m[1] });
   if ((m = d.match(/^items of (.*): (\d+) to (\d+) allowed, got (\d+)$/))) return at('items', `need ${m[2]} to ${m[3]} lines; there are ${m[4]}.`, { list: 'folder', value: m[1] });
   if ((m = d.match(/^an item of (.*?) (is .*|contains .*)$/)) && (says = lineFault(m[2]))) return at('items', `have a line that ${says}`, { list: 'folder', value: m[1] });
   if ((m = d.match(/^tags: \d+ to (\d+) allowed/))) return at('tags', `can hold at most ${m[1]} tags.`);

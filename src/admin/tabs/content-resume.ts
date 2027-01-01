@@ -27,7 +27,7 @@ export function resumePane(ctx: TabContext): { el: HTMLElement; show(): void } {
   const file = h('input', { type: 'file', id: 'content-resume-file', accept: '.pdf,application/pdf', 'aria-describedby': 'content-resume-warning' });
   const upload = button('Upload and make live', () => void send(), '', 'btn primary');
   const reset = button('Use the file that came with the site', () => void back(), '', 'btn');
-  const retry = button('Retry', () => void load(), '', 'btn');
+  const retry = button('Retry', () => void load().then(() => refocus(heading)), '', 'btn');
   const versions = h('ol', { class: 'rlist', 'aria-label': 'Uploaded résumé versions' });
   const hint = h('p', { class: 'hint' });
   const form = h('div', {}, h('label', {}, 'New résumé file', file), hint, h('div', { class: 'row' }, upload, reset));
@@ -104,7 +104,6 @@ export function resumePane(ctx: TabContext): { el: HTMLElement; show(): void } {
       retry.hidden = false;
       tell(`The résumé versions could not be loaded. ${explain(e)}`, 'err');
     }
-    refocus(heading);
   }
 
   /** One change at a time; `done` is said when it worked, and focus goes to `next`. */

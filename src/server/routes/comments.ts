@@ -22,7 +22,11 @@ export async function handleComments(ctx: RouteCtx): Promise<Response> {
     const page = num(url.searchParams.get('page')) ?? 1;
     return json(200, await listComments(db, status, Math.min(Math.max(page, 1), 10_000)));
   }
-  if (n === 2 && a === 'pending' && method === 'GET') return json(200, { pending: await pendingCount(db), spam: await spamCount(db) });
+  if (n === 2 && a === 'pending' && method === 'GET') {
+    // `spam` is only there when something is in it
+    const [pending, spam] = [await pendingCount(db), await spamCount(db)];
+    return json(200, spam ? { pending, spam } : { pending });
+  }
   if (a === 'settings' && n === 2) {
     if (method === 'GET') return json(200, await settings(db));
     if (method !== 'PUT') return err(405, 'method_not_allowed');

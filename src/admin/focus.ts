@@ -8,10 +8,11 @@ type Target = HTMLElement | null | undefined | (() => HTMLElement | null | undef
 /** Focuses the first usable target, but only if focus has been lost: it never takes it from where the user is. */
 export function refocus(...targets: Target[]): void {
   if (usable(document.activeElement)) return;
-  for (const t of targets) {
+  for (const [i, t] of targets.entries()) {
     const e = typeof t === 'function' ? t() : t;
     if (!usable(e)) continue;
-    e.focus();
+    // back on the control that was used: do not move the page under the user. Elsewhere: show where focus went.
+    e.focus({ preventScroll: i === 0 });
     return;
   }
 }

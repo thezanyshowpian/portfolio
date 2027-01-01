@@ -7,7 +7,14 @@
 @media (min-width: 1500px) { .wrap { max-width: 1360px; } }
 
 /* nav */
-nav.topnav { display: flex; justify-content: space-between; align-items: center; padding: 20px 0; font-family: var(--mono); font-size: 13px; color: var(--muted); flex-wrap: wrap; gap: 10px; }
+nav.topnav { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; margin: 8px 0; font-family: var(--mono); font-size: 13px; color: var(--muted); flex-wrap: wrap; gap: 10px; position: sticky; top: 0; z-index: 3;
+  /* edge to edge, with a line below; clear while nothing is under it (.rest, set by Nav.astro) */
+  border-image: linear-gradient(to top, var(--line) 1px, var(--bg) 1px) fill 0 / 0 / 0 100vmax; }
+nav.topnav.rest { border-image-source: none; } /* not "border-image: none": the build empties it */
+.navtop { position: absolute; top: 0; left: 0; width: 1px; height: 8px; visibility: hidden; }
+/* what is jumped to or focused stays clear of the bar; sections have room of their own above their heading */
+html { scroll-padding-top: 64px; }
+section.s { scroll-margin-top: -64px; }
 nav .links { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
 nav a { color: inherit; text-decoration: none; }
 nav a:hover { color: var(--trace); }
@@ -17,6 +24,8 @@ nav a:hover { color: var(--trace); }
 nav .links > a { position: relative; padding-bottom: 3px; }
 nav .links > a::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--trace); border-radius: 1px; transform: scaleX(0); transform-origin: var(--ux, 50%) 50%; opacity: 0; transition: transform .38s cubic-bezier(.2,.8,.2,1), opacity .2s ease; }
 nav .links > a:focus-visible { color: var(--trace); outline: none; }
+nav .links > a[aria-current] { color: var(--trace); }
+nav .links > a[aria-current]::after { transform: scaleX(1); opacity: 1; transform-origin: 50% 50%; }
 nav .links > a:focus-visible::after { transform: scaleX(1); opacity: 1; transform-origin: 50% 50%; }
 @media (hover: hover) { nav .links > a:hover::after { transform: scaleX(1); opacity: 1; } }
 /* resume button: 2D fill from the pointer + small scale-up */
@@ -97,22 +106,19 @@ section.s p { color: var(--text-2); line-height: 1.6; margin: 0; }
   /* two rows: name and buttons, then the section links (Nav.astro moves the buttons first so focus follows the eye) */
   /* the first row scrolls away and the section links stay: the negative top is exactly the first row's height */
   html { scroll-padding-top: 54px; }
-  nav.topnav { --row1: 32px; position: sticky; top: calc(-14px - var(--row1)); z-index: 3; row-gap: 0; column-gap: 10px; padding: 14px 0 2px; }
-  nav.topnav::before { content: ""; position: absolute; z-index: -1; inset: 0 -28px; background: var(--bg); border-bottom: 1px solid transparent; transition: border-color .2s ease; }
-  nav.topnav.stuck::before { border-bottom-color: var(--line); }
+  .navtop { height: 46px; }
+  nav.topnav { --row1: 32px; top: calc(-14px - var(--row1)); margin: 0; row-gap: 0; column-gap: 10px; padding: 14px 0 2px; }
   nav .site-name, nav .navbtn { height: var(--row1); box-sizing: border-box; display: inline-flex; align-items: center; }
   nav .site-name { margin-right: auto; }
   nav .links { display: contents; }
   nav.topnav::after { content: ""; order: 1; flex-basis: 100%; }
   nav .links > a:not(.navbtn) { order: 2; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }
   nav .links > a:not(.navbtn)::after { bottom: 9px; }
-  nav .links > a[aria-current] { color: var(--trace); }
-  nav .links > a[aria-current]::after { transform: scaleX(1); opacity: 1; transform-origin: 50% 50%; }
   section.s { min-height: auto; padding: 72px 0; scroll-margin-top: -20px; }
   .about { grid-template-columns: 1fr; }
   .ph { max-width: 300px; margin: 0 auto; }
   .bcard { grid-template-columns: 1fr; }
   .bfoot { flex-wrap: wrap; }
 }
-@media (max-width: 420px) { .wrap { padding: 0 16px; } nav.topnav::before { inset: 0 -16px; } }
+@media (max-width: 420px) { .wrap { padding: 0 16px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

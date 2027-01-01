@@ -45,7 +45,10 @@ async function main(): Promise<void> {
   // sentence (D3: DOM nodes only)
   const renderSent = () => {
     const gen = toks.slice(base.length);
-    const nodes: (Node | string)[] = [typed];
+    const own = document.createElement('span');
+    own.className = 'base'; // hidden on phones (hero.css)
+    own.textContent = typed;
+    const nodes: (Node | string)[] = [own];
     if (gen.length) {
       const g = document.createElement('span');
       g.className = 'gen';

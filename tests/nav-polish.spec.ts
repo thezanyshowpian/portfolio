@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 
-// Nav polish: smooth in-page scroll, pointer-origin underline, résumé fill + scale. Desktop 1512 (links hidden below 760px).
+// Nav polish: smooth in-page scroll, pointer-origin underline, résumé fill + scale. Desktop 1512 (phones: p27-nav.spec.ts).
 test.use({ viewport: { width: 1512, height: 900 } });
 
 const LINKS = ['about', 'projects', 'blog', 'contact'];

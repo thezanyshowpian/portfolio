@@ -39,7 +39,7 @@ const profile = await getProfile();
   };
   arrange();
   narrow.addEventListener('change', arrange);
-  // phones: the section links stay on screen; mark the section being read and draw a line under the bar once it is stuck
+  // the bar stays on screen (on phones its second row): mark the section being read, and give the bar a background only once something is under it
   const nav = document.querySelector<HTMLElement>('nav.topnav');
   const marks = new Map<Element, HTMLAnchorElement>();
   document.querySelectorAll<HTMLAnchorElement>('nav .links > a[href^="#"]').forEach((a) => {
@@ -54,9 +54,9 @@ const profile = await getProfile();
     }, { rootMargin: '-40% 0px -60% 0px' });
     marks.forEach((_, s) => spy.observe(s));
     const row = document.createElement('i');
-    row.style.cssText = 'position:absolute;top:0;left:0;width:1px;height:46px;visibility:hidden';
+    row.className = 'navtop';
     nav.parentElement?.prepend(row);
-    new IntersectionObserver(([e]) => nav.classList.toggle('stuck', !e.isIntersecting)).observe(row);
+    new IntersectionObserver(([e]) => nav.classList.toggle('rest', e.isIntersecting)).observe(row);
   }
   // pointer-origin for the underline (x) and resume fill (x,y); keyboard focus grows from the centre
   const setOrigin = (el: HTMLElement, e: PointerEvent) => {

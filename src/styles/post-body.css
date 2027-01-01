@@ -7,7 +7,7 @@
 .post-body > :last-child { margin-bottom: 0; }
 
 /* headings + anchors */
-.post-body h2, .post-body h3, .post-body h4, .post-body h5, .post-body h6 { color: var(--text); line-height: 1.25; letter-spacing: -.01em; position: relative; scroll-margin-top: 80px; }
+.post-body h2, .post-body h3, .post-body h4, .post-body h5, .post-body h6 { color: var(--text); line-height: 1.25; letter-spacing: -.01em; position: relative; scroll-margin-top: 16px; }
 .post-body h2 { font-size: 26px; margin: 2.2rem 0 .6rem; }
 .post-body h3 { font-size: 21px; margin: 1.8rem 0 .5rem; }
 .post-body h4 { font-size: 17px; margin: 1.4rem 0 .4rem; }
@@ -163,7 +163,7 @@
 .post-body .footnotes, .post-body .references { margin-top: 2.6rem; padding-top: 1.2rem; border-top: 1px solid var(--line); font-size: 15px; color: var(--text-3); }
 .post-body .footnotes h2, .post-body .references h2 { font-size: 13px; margin: 0 0 .8rem; font-family: var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .post-body .footnotes ol, .post-body .references ol { margin: 0; }
-.post-body .footnotes li, .post-body .references li { margin: .4rem 0; scroll-margin-top: 80px; }
+.post-body .footnotes li, .post-body .references li { margin: .4rem 0; scroll-margin-top: 16px; }
 .post-body .fnback { text-decoration: none; font-family: var(--mono); }
 .post-body .footnotes + .references, .post-body .references + .footnotes { margin-top: 1.6rem; }
 

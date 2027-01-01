@@ -60,7 +60,7 @@ const ticks = [0, 1, 2, 3].map((k) => {
       <svg id="tfm" class="cp assemble" data-gen={gen} role="group" aria-roledescription="transformer diagram" aria-label={aria} viewBox={`0 0 ${CW} ${viewHC}`} set:html={frameC}></svg>
     </div>
     <div class="foot">
-      <div id="sent" aria-hidden="true">{base.join(' ')}<span class="caret"></span></div>
+      <div id="sent" aria-hidden="true"><span class="base">{base.join(' ')}</span><span class="caret"></span></div>
         <div class="dialw">
           <svg id="dial" viewBox="0 0 58 58" role="slider" tabindex="0" aria-label="attention head" aria-valuemin="1" aria-valuemax="4" aria-valuenow="1" aria-valuetext="head 1 of 4">
             <circle class="knob" cx="29" cy="29" r="17"></circle>

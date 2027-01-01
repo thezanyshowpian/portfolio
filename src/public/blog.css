@@ -99,7 +99,7 @@ html body { background-image: none; }
 @media (min-width: 1160px) {
   .post-layout { width: min(calc(70ch + 56px + 220px), 100%); display: grid; grid-template-columns: minmax(0, 70ch) 220px; gap: 56px; justify-content: center; }
   .toc-top { display: none; }
-  .toc-side { display: block; position: sticky; top: 24px; align-self: start; max-height: calc(100vh - 48px); overflow-y: auto; padding-top: 6px; }
+  .toc-side { display: block; position: sticky; top: 76px; align-self: start; max-height: calc(100vh - 100px); overflow-y: auto; padding-top: 6px; }
   .post-body { --bleed: calc(100% + 112px); }
 }
 

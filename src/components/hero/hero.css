@@ -90,6 +90,9 @@
   #hero :is(#tf,#tfm){min-width:820px}
   #hero .foot{flex-direction:row}
   #hero #sent{font-size:16px}
+  /* the sentence is already above the diagram: only the words the model adds are shown here */
+  #hero #sent .base{display:none}
+  #hero #sent::before{content:"\2192 ";color:var(--muted)}
 }
 /* light theme (v12 L560-565); filters are already none via tokens */
 :root[data-theme="light"] #hero .rib{stroke-opacity:.2}

@@ -20,7 +20,7 @@ UPSTREAM_TIMEOUT_MS = "7000"
 ALLOWED_ORIGINS = ""
 # Cloudflare Turnstile widget site key for blog comments (public). Empty = approved comments show, the form is hidden.
 # The matching secret is set with `wrangler pages secret put TURNSTILE_SECRET`, never here.
-TURNSTILE_SITE_KEY = ""
+TURNSTILE_SITE_KEY = "0x4AAAAAAHMCK8Pso80TUPEp"
 # Cloudflare Access team domain, e.g. "myteam" (the part before .cloudflareaccess.com). Empty = admin API answers 403 admin_disabled.
 ACCESS_TEAM_DOMAIN = "delicate-bar-faef"
 # Cloudflare Access application AUD tag for /admin* and /api/admin*. Empty = admin disabled.

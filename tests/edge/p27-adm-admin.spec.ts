@@ -163,7 +163,7 @@ test('documents: non-text files are refused (tab and server), fields are marked,
   await expect(page.locator('#docs-totals')).toContainText('Switched on');
   const file = page.locator('#docs-file');
   const text = page.getByLabel('Document text');
-  const png = makePng(40, 30);
+  const png = await makePng(page, 40, 30);
   for (const [name, mimeType, buffer] of [
     ['photo.png', 'image/png', png],
     ['photo.txt', 'text/plain', png],

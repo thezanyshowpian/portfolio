@@ -1305,8 +1305,9 @@ async function restoreRev(r: Rev) {
   await guard(async () => {
     const p = await api<Post>('POST', `/revisions/${r.id}/restore`, {});
     await reopen(p.id);
+    await loadRevs(); // so that the button is there again when focus returns to it
     say(`Restored version ${r.version} as the new version ${p.version}.`, 'ok');
-  });
+  }, { after: () => el.revList.querySelector<HTMLElement>(`[aria-label="Restore version ${r.version}"]`) });
 }
 
 // ---------- audit ----------

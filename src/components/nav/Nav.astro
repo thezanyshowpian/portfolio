@@ -39,6 +39,25 @@ const profile = await getProfile();
   };
   arrange();
   narrow.addEventListener('change', arrange);
+  // phones: the section links stay on screen; mark the section being read and draw a line under the bar once it is stuck
+  const nav = document.querySelector<HTMLElement>('nav.topnav');
+  const marks = new Map<Element, HTMLAnchorElement>();
+  document.querySelectorAll<HTMLAnchorElement>('nav .links > a[href^="#"]').forEach((a) => {
+    const s = document.querySelector(a.hash);
+    if (s) marks.set(s, a);
+  });
+  if (nav && 'IntersectionObserver' in window) {
+    const seen = new Set<Element>();
+    const spy = new IntersectionObserver((es) => {
+      es.forEach((e) => (e.isIntersecting ? seen.add(e.target) : seen.delete(e.target)));
+      marks.forEach((a, s) => (seen.has(s) ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')));
+    }, { rootMargin: '-40% 0px -60% 0px' });
+    marks.forEach((_, s) => spy.observe(s));
+    const row = document.createElement('i');
+    row.style.cssText = 'position:absolute;top:0;left:0;width:1px;height:46px;visibility:hidden';
+    nav.parentElement?.prepend(row);
+    new IntersectionObserver(([e]) => nav.classList.toggle('stuck', !e.isIntersecting)).observe(row);
+  }
   // pointer-origin for the underline (x) and resume fill (x,y); keyboard focus grows from the centre
   const setOrigin = (el: HTMLElement, e: PointerEvent) => {
     const r = el.getBoundingClientRect();

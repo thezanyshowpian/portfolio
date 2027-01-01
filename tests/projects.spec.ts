@@ -64,14 +64,14 @@ test('keyboard toggles expander', async ({ page }) => {
   await expect(b).toHaveAttribute('aria-expanded', 'false');
 });
 
-test('Inter IIT panel has repo, local report and lazy figures', async ({ page }) => {
+test('Inter IIT panel has the local report, no link to the private repo, and lazy figures', async ({ page }) => {
   await page.goto('/');
   const c = card(page, 'Voice for How India Talks');
   await expect(c).toContainText('Gold medal');
   await c.locator('.pexp').click();
   const p = page.locator('#ppanel');
   await expect(p.locator('.plinks a[href="/projects/inter-iit/report.pdf"]')).toHaveCount(1);
-  await expect(p.locator('.plinks a[href*="github.com/hao-re-marde"]')).toHaveCount(1);
+  await expect(p.locator('.plinks a[href*="github.com/hao-re-marde"]')).toHaveCount(0);
   await expect(p.locator('.pbody img:not([loading="lazy"])')).toHaveCount(0);
   await expect(p.locator('.pbody img:not([width]):not([height])')).toHaveCount(0);
 });

@@ -39,10 +39,10 @@ function unsafeInTag(tag: string): string | null {
 }
 
 // A browser ends a tag in more places than TAG does (a quote inside an unquoted value or a closing tag opens nothing),
-// so every < must also start a tag written the way innerHTML writes it: lower case, each value in double quotes. The
+// so every < must also start a tag written the way innerHTML writes it: lower case, each value in double quotes (or none at all, as in <video controls>). The
 // elements named here load something or change how the text after them is read, and no rendered post uses them.
 const REFUSED = 'script|iframe|object|embed|form|base|meta|link|style|template|noscript|title|textarea|xmp|plaintext|noembed|noframes|frame|frameset';
-const PLAIN = new RegExp(`<(?:/[a-z][a-z0-9]*|(?!(?:${REFUSED})[ >])[a-z][a-z0-9]*(?: [^\\s"'<>/=]+="[^"]*")*)>`, 'y');
+const PLAIN = new RegExp(`<(?:/[a-z][a-z0-9]*|(?!(?:${REFUSED})[ >])[a-z][a-z0-9]*(?: [^\\s"'<>/=]+(?:="[^"]*")?)*)>`, 'y');
 
 function notPlain(html: string): string | null {
   for (let i = html.indexOf('<'); i >= 0; i = html.indexOf('<', PLAIN.lastIndex)) {

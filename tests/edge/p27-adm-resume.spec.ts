@@ -108,6 +108,7 @@ test('the file is checked before it is sent, and every server error has plain wo
   await marked(/at most 2 MB/);
   expect(api.calls).toEqual(['GET ']);
 
+  api.s.current = null; // the list is loaded again after "not ready", now with a Restore button
   for (const [code, error, words, onFile] of [
     [413, 'too_large', 'too large', true],
     [422, 'not_pdf', 'not a PDF', true],
@@ -124,7 +125,6 @@ test('the file is checked before it is sent, and every server error has plain wo
     else await expect(upload(page)).toBeFocused();
   }
   api.fail = [404, 'not_found'];
-  api.s.current = null;
   await card(page).getByRole('button', { name: /^Restore cv-1/ }).click();
   await ok(page, 'Restore');
   await expect(page.locator('#status')).toContainText('does not exist any more');

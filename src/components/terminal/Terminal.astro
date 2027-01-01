@@ -34,9 +34,12 @@ const title = `${user}@${host}: ~`;
   .term .tbody .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .term .tline{display:flex;gap:8px;min-width:0;padding:4px 16px 16px}
   .term .tline input{flex:1;min-width:0;width:100%;background:transparent;border:0;outline:none;color:var(--term-text);font:inherit;caret-color:var(--term-prompt)}
-  .term .chips{display:flex;flex-wrap:wrap;gap:8px;padding:8px 16px 4px}
+  /* the script adds the buttons: their usual height is kept free so that nothing moves */
+  .term .chips{box-sizing:border-box;min-height:38px;display:flex;flex-wrap:wrap;gap:8px;padding:8px 16px 4px}
   .term .chip{font:inherit;font-size:12px;color:var(--term-chip);background:var(--term-chip-bg);border:1px solid var(--term-chip-line);border-radius:999px;padding:5px 11px;cursor:pointer;transition:all .2s}
   .term .chip:hover{color:var(--trace);border-color:var(--trace)}
   .term .chip:focus-visible,.term .tbody:focus-visible,.term .tline input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  @media (max-width:700px){.term .chips{min-height:72px}}
+  @media (max-width:480px){.term .chips{min-height:106px}}
   @media (prefers-reduced-motion: reduce){.term .chip{transition:none}}
 </style>

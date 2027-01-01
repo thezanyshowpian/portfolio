@@ -1,6 +1,6 @@
 // node src/lm/predict.check.ts : mocked AI binding + mocked cache. Exit 0 on pass.
 import { readFileSync } from 'node:fs';
-import { __resetForTests, buildPrompt, distribution, fallbackWords, filterWords, handlePredict, parseEndings, parseWords, pickEnding, fewshot, PREDICT_CACHE_VERSION } from './predict.ts';
+import { __resetForTests, buildPrompt, distribution, fallbackWords, filterWords, handlePredict, parseEndings, parseWords, pickEnding, publicVocab, fewshot, PREDICT_CACHE_VERSION } from './predict.ts';
 import { CONT, FALLBACK_EXCLUDE, LINKERS, NOUNS_PL, NOUNS_ROLE, VERBS_BASE, VERBS_S } from './vocab.ts';
 import { retrieve } from './bm25.ts';
 import { config, words } from './text.ts';
@@ -254,6 +254,65 @@ const TAG = 'I build things that';
   await new Promise((res) => setTimeout(res, 200));
 }
 
+// ---- failed calls use up the cap too, also when many arrive at once
+{
+  const mk = (i: number) => ({ v: 1, tagline: 'I build thing ' + 'abcdefghijklmnopqrstuvwxyz'[i], picked: [] });
+  const now = () => Date.UTC(2026, 11, 19, 12, 0, 0);
+  const never = () => new Promise(() => {});
+  const broken = async () => { throw new Error('kaboom'); };
+  for (const [name, run] of [['timeout', never], ['error', broken]] as const) {
+    for (const useCache of [true, false]) {
+      __resetForTests();
+      const ai = mkAi(run as () => Promise<unknown>);
+      const env = mkEnv(ai, { DAILY_CAP: '5', UPSTREAM_TIMEOUT_MS: '20' });
+      const ctx = { now, cache: useCache ? mkCache() : null };
+      const burst = await Promise.all(Array.from({ length: 12 }, (_, i) => call(req(mk(i)), env, ctx)));
+      eq([ai.calls.length, burst.filter((r) => r.st === 429).length], [5, 7], `${name}: capped, cache=${useCache}`);
+      if (useCache) __resetForTests();
+      eq((await call(req(mk(20)), env, ctx)).st, 429, `${name}: still capped`);
+      eq(ai.calls.length, 5, `${name}: no further call`);
+    }
+  }
+}
+
+// ---- numbers and contact details of a passage are never offered, and a pick does not tell whether a number is in one
+{
+  const text = 'Zeppelin Quartz works on turbine kites in room 4217. Phone +91 70000 12345, roll 210103077, C17 and R2D2. Mail zorblax.quint@example-host.com or wibble [at] plonkmail [dot] com. '
+    + 'GitHub: snorkle, twitter.com/frobnitz and @gribble. See https://docs.squidgy.dev/mumble for kestrel notes. Snorkle and zorblax fly kites. ｖｏｏｒｐ＠ｄｒｏｎｋ.com';
+  const W = publicVocab([text]);
+  const cx = { W, tagline: 'I build', picked: [] as string[] };
+  const secret = ['4217', '91', '70000', '12345', '210103077', 'r2d2', 'zorblax', 'quint', 'example', 'host', 'com', 'wibble', 'plonkmail', 'dot', 'snorkle', 'frobnitz', 'gribble', 'squidgy', 'mumble', 'docs', 'voorp', 'dronk'];
+  eq(filterWords(secret, cx), [], 'no number or contact fragment as a candidate');
+  eq(filterWords(['zeppelin', 'turbine', 'kites', 'kestrel', 'C17'], cx), ['zeppelin', 'turbine', 'kites', 'kestrel', 'C17'], 'ordinary words stay');
+  eq(pickEnding(['91 70000 12345', 'zorblax at example', 'kites in room 4217', 'turbine kites'], cx), ['turbine', 'kites'], 'endings');
+  const chunk = { id: 'x', text } as any;
+  const seen = new Set<string>();
+  for (const t of ['I', 'I build', 'works on', 'the']) for (const w of fallbackWords([chunk], { ...cx, tagline: t }, [], 2000)) seen.add(w);
+  eq(secret.filter((w) => seen.has(w)), [], 'fallback');
+  ok(seen.has('zeppelin'), 'fallback still uses the passage');
+
+  // through the handler, with the passage in the database: same answer for a number that is there and one that is not
+  const { openTestDb } = await import('../server/testdb.ts');
+  const { createDoc } = await import('../server/docs.ts');
+  const db = openTestDb();
+  await createDoc(db, { title: 'n', text }, 'me', 1);
+  const raw = ['70000', 'zorblax', '4217', 'turbine', 'kites', '12345'];
+  const ai = mkAi({ response: { words: raw, endings: ['91 70000 12345', 'mail zorblax'] } });
+  __resetForTests();
+  const r = await call(req({ v: 1, tagline: 'Zeppelin kites', picked: [] }), mkEnv(ai, { DB: db } as any));
+  ok(ai.calls[0].input.messages.at(-1).content.includes('70000'), 'the passage was used');
+  eq([r.st, r.j.plan ?? null], [200, null], 'no such ending');
+  ok(r.j.candidates.some((c: J) => c.token === 'turbine') && !r.j.candidates.some((c: J) => /[0-9]/.test(c.token) || secret.includes(c.token)), 'answer: ' + JSON.stringify(r.j.candidates.map((c: J) => c.token)));
+  const pick = async (w: string) => { const a = await call(req({ v: 1, tagline: 'Zeppelin kites', picked: [w] }), mkEnv(ai, { DB: db } as any)); return [a.st, a.j.error ?? null]; };
+  for (const w of ['70000', '70001', '4217', '4218', '91', '210103077', 'R2D2', 'zorblax', 'zorblay']) eq(await pick(w), [400, 'bad_request'], 'pick ' + w);
+  eq(await pick('turbine'), [200, null], 'an ordinary word can be picked');
+
+  // cheap on long passages without a break
+  const t0 = performance.now();
+  for (const s of ['a'.repeat(1200), 'a.'.repeat(600), 'a@'.repeat(600), 'github:'.repeat(170), '[at]'.repeat(300)]) publicVocab([s]);
+  ok(performance.now() - t0 < 100, 'vocabulary time ' + (performance.now() - t0));
+}
+
 // ---- daily cap + response cache
 {
   const mk = (q: string) => ({ v: 1, tagline: q, picked: [] });
@@ -367,10 +426,10 @@ const TAG = 'I build things that';
   let r = await call(req({ v: 1, tagline: TAG, picked: [cont[0]] }), env); eq(r.st, 200, 'CONT pick -> 200');
   r = await call(req({ v: 1, tagline: TAG, picked: ['zzzzungrounded'] }), env); eq(r.st, 400, 'ungrounded pick still 400');
 
-  eq(PREDICT_CACHE_VERSION, 'v5', 'cache version');
+  eq(PREDICT_CACHE_VERSION, 'v6', 'cache version');
   const cache = mkCache();
   await call(req({ v: 1, tagline: TAG, picked: [] }), mkEnv(mkAi(chat('{"words":[]}'))), { cache });
-  ok([...cache.store.keys()].some((k) => k.includes('/__predict/r/v5/')), 'cache key has /v5/');
+  ok([...cache.store.keys()].some((k) => k.includes('/__predict/r/v6/')), 'cache key has /v6/');
 
   // debug on vs off: identical bodies; debug line only when PREDICT_DEBUG=1
   const run = async (dbg: boolean) => {

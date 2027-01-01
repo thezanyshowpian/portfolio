@@ -5,7 +5,7 @@ import { retrieve } from './bm25.ts';
 import { BUNDLED, __resetDocsForTests, loadDocs, previousCorpora } from './predict-docs.ts';
 import { checkVisitor, recordPredict, type PredictOutcome } from '../server/usage.ts';
 import { groundingVocab, isBanned, sanitise } from './guard.ts';
-import { config, words } from './text.ts';
+import { config, normalise, words } from './text.ts';
 import { CONT, FALLBACK_EXCLUDE, LINKERS, NOUNS_PL, NOUNS_ROLE, VERBS_BASE, VERBS_S } from './vocab.ts';
 import type { Chunk } from './types.ts';
 import { PREDICT_MAX_BODY, PREDICT_MODEL, PREDICT_N } from './predict-types.ts';
@@ -19,7 +19,7 @@ const WORD_RE = /^[A-Za-z0-9]{1,9}$/;
 const TAIL = ['and', 'with', 'for', 'to', 'in', 'of', 'the', 'on', 'by', 'at'];
 const T = [0.15, 0.10, 0.08, 0.06, 0.05, 0.04, 0.03, 0.02, 0.01];
 const DAY = 86400000;
-export const PREDICT_CACHE_VERSION = 'v5';
+export const PREDICT_CACHE_VERSION = 'v6';
 const NAME_TOKENS = new Set<string>(words(NAME));
 
 export type HandlerCtx = PredictCtx & {
@@ -173,9 +173,37 @@ function ctxWords(ctx: WordCtx): string[] {
   return words(ctx.tagline + ' ' + ctx.picked.join(' '));
 }
 
-/** Grounded in the retrieved chunks, or a curated common continuation word; never banned. */
+/** The only words with a digit that may be offered or picked. */
+const DIGIT_WORDS: ReadonlySet<string> = new Set(['c17']);
+
+/**
+ * Grounded in the retrieved chunks, or a curated common continuation word; never banned. A word with a digit never
+ * depends on the documents, so neither an answer nor a refused pick says whether a number is in one of them.
+ */
 function allowed(key: string, W: ReadonlySet<string>): boolean {
+  if (/[0-9]/.test(key)) return DIGIT_WORDS.has(key);
   return (W.has(key) || CONT.has(key)) && !isBanned(key);
+}
+
+const TLD = 'com|in|org|io|net|dev|ac|co|me|ai|app|edu|gov|info|xyz|site|tech|uk|gg|ly';
+/** Emails, also written as "name [at] host", and @handles and "GitHub: name": no part of these is offered, wherever else it stands. */
+const PERSONAL = [
+  /[^\s<>"'(),;:]{1,80}(?:@|\s?[[({]\s?at\s?[\])}]\s?)[^\s<>"'(),;]+(?:\s?[[({]\s?dot\s?[\])}]\s?[^\s<>"'(),;]+)*/gi,
+  /(?<![\w@])@[\w.-]+/g,
+  /(?<=\b(?:github|gitlab|linkedin|codeforces|codechef|leetcode|kaggle|twitter|instagram|telegram|discord|facebook|reddit|skype|e-?mail|handle|username)(?: (?:id|handle|profile|username))?\s?[:=]\s?)[^\s,;]+/gi,
+  /(?<=\b(?:github|gitlab|linkedin|codeforces|codechef|leetcode|kaggle|twitter|x|instagram|facebook|reddit|medium|t)\.(?:com|me)\/(?:(?:in|u|user|users|profile)\/)?)[^\s/?#),;]+/gi,
+];
+/** Any other address is left out of the vocabulary; its words may still stand elsewhere as ordinary text. */
+const ADDRESSES = [/(?:https?:\/\/|www\.)\S+/gi, new RegExp(`\\b[\\w-]{1,63}(?:\\.[\\w-]{1,63}){0,6}\\.(?:${TLD})\\b\\S*`, 'gi')];
+const withoutAddresses = (text: string): string => [...PERSONAL, ...ADDRESSES].reduce((t, re) => t.replace(re, ' '), text);
+
+const FUNCTION_WORDS = new Set<string>(config.grounding.functionWords);
+/** The words of the retrieved passages that may be offered: groundingVocab without contact details. */
+export function publicVocab(texts: string[]): Set<string> {
+  const plain = texts.map(normalise);
+  const W = groundingVocab(plain.map(withoutAddresses));
+  for (const t of plain) for (const re of PERSONAL) for (const m of t.match(re) ?? []) for (const w of words(m)) if (!FUNCTION_WORDS.has(w)) W.delete(w);
+  return W;
 }
 
 export function filterWords(raw: string[], ctx: WordCtx, rejected?: string[]): string[] {
@@ -248,11 +276,7 @@ export function fallbackWords(chunks: Chunk[], ctx: WordCtx, kept: string[] = []
 
   const bad = (w: string) => FALLBACK_EXCLUDE.has(w) || NAME_TOKENS.has(w) || /[0-9]/.test(w);
   for (const c of chunks) {
-    const txt = c.text
-      .replace(/\S+@\S+/g, ' ')
-      .replace(/(?:https?:\/\/|www\.)\S+/gi, ' ')
-      .replace(/\b[\w-]+(?:\.[\w-]+)*\.(?:com|in|org|io|net|dev|ac)\b\S*/gi, ' ');
-    for (const w of words(txt)) {
+    for (const w of words(withoutAddresses(c.text))) {
       if (w.length >= 3 && w.length <= 9 && !STOP.has(w) && !bad(w)) add(w);
     }
   }
@@ -356,7 +380,8 @@ export async function handlePredict(req: Request, env: PredictEnv, ctx?: Handler
   const b = body as { v?: unknown; tagline?: unknown; picked?: unknown } | null;
   if (!b || typeof b !== 'object' || b.v !== 1 || typeof b.tagline !== 'string' || !Array.isArray(b.picked)) return err('bad_request');
   if ([...b.tagline].length > 200 || b.picked.length > 7) return err('bad_request');
-  if (!b.picked.every((p) => typeof p === 'string' && WORD_RE.test(p))) return err('bad_request');
+  // Words with a digit are settled here, before any document is read: the answer cannot depend on one.
+  if (!b.picked.every((p) => typeof p === 'string' && WORD_RE.test(p) && (!/[0-9]/.test(p) || DIGIT_WORDS.has(p.toLowerCase())))) return err('bad_request');
   const picked = b.picked as string[];
 
   const cache = pickCache(ctx);
@@ -371,11 +396,11 @@ export async function handlePredict(req: Request, env: PredictEnv, ctx?: Handler
   const dn = Number(env.DOCS_TIMEOUT_MS);
   const docs = await loadDocs(env.DB, { now, ...(env.DOCS_TIMEOUT_MS && Number.isFinite(dn) ? { timeoutMs: dn } : {}) });
   const chunks = retrieve(docs.corpus?.index ?? BUNDLED, s.text);
-  const W = groundingVocab(chunks.map((c) => c.text));
+  const W = publicVocab(chunks.map((c) => c.text));
   // A pick is valid if it is grounded in what serves now, or in what may have served the previous step (an edit, or D1
   // failing in between, must not turn a good request into a 400). With no D1 this is exactly the bundled check.
   const others = picked.length ? [...previousCorpora(docs.corpus).map((c) => c.index), ...(docs.corpus ? [BUNDLED] : [])] : [];
-  const earlier = others.map((ix) => groundingVocab(retrieve(ix, s.text).map((c) => c.text)));
+  const earlier = others.map((ix) => publicVocab(retrieve(ix, s.text).map((c) => c.text)));
   for (const p of picked) {
     const k = p.toLowerCase();
     if (!allowed(k, W) && !earlier.some((V) => allowed(k, V))) return err('bad_request');
@@ -423,6 +448,12 @@ export async function handlePredict(req: Request, env: PredictEnv, ctx?: Handler
     note = 'limit=visitor';
     return err('daily_cap', { 'Retry-After': String(secsToMidnight(now())) });
   }
+  // Count before calling, so that calls that fail or time out use up the cap too. Checked again because other requests
+  // of this isolate may have been counted during the wait above.
+  const used = Math.max(iso.n, count); // colo counter may be ahead of this isolate
+  if (used >= cap) return err('daily_cap', retryCap);
+  iso.n = used + 1;
+  if (cache) defer(cache.put(capKey, new Response(String(iso.n), { headers: { 'Cache-Control': `max-age=${secsToMidnight(t)}` } })));
   const record = (outcome: PredictOutcome) => { if (env.DB) defer(recordPredict(env.DB, outcome, now())); };
   const { system, user } = buildPrompt(s.text, picked, chunks);
   const tmN = Number(env.UPSTREAM_TIMEOUT_MS);
@@ -447,11 +478,6 @@ export async function handlePredict(req: Request, env: PredictEnv, ctx?: Handler
     return err(code, code === 'busy' ? { 'Retry-After': '30' } : undefined);
   } finally {
     if (timer !== undefined) clearTimeout(timer);
-  }
-  iso.n = Math.max(iso.n, count) + 1; // colo counter may be ahead of this isolate
-  if (cache) {
-    const tt = now();
-    defer(cache.put(capKey, new Response(String(iso.n), { headers: { 'Cache-Control': `max-age=${secsToMidnight(tt)}` } })));
   }
 
   // 9. parse, filter, refill, distribute

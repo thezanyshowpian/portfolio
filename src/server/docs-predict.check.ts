@@ -72,7 +72,7 @@ fresh();
 const c1 = mkCache();
 const s = await predict({ DB: seeded }, TAG, [], { cache: c1 });
 assert.deepEqual([s.body, s.notes], [today.body, today.notes]);
-assert.match(respKeys(c1)[0], /\/__predict\/r\/v5\/d2\/[0-9a-f]{64}$/);
+assert.match(respKeys(c1)[0], /\/__predict\/r\/v6\/d2\/[0-9a-f]{64}$/);
 
 // an edit is served at once, grounding follows the passages, the old cache entry is not reused
 fresh();

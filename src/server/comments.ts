@@ -41,6 +41,8 @@ export const LIMITS = {
   token: 2048,
   perHour: 5,
   perDay: 20,
+  /** Per IPv6 /48 (one customer or one rented server can hold 65,536 /64s), so that one network cannot fill the review queue. */
+  perWideDay: 40,
   pending: 200,
   spam: 200,
   /** This many links or more: spam. */

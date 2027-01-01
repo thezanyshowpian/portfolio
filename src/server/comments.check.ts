@@ -163,6 +163,24 @@ assert.equal(countLinks('http://a.b https://www.c.d www.e.f plain.com'), 3);
   console.error = log;
 }
 
+// ---- one IPv6 /48 cannot fill the review queue by rotating its /64s ----
+{
+  const db = fresh();
+  const from = (i: number, site = '2001:db8:1') => send(db, { ip: `${site}:${i.toString(16)}::1`, now: NOW + (i % 3) * HOUR });
+  const all = await Promise.all(Array.from({ length: 100 }, (_, i) => from(i)));
+  assert.equal(all.filter((r) => r.status === 202).length, LIMITS.perWideDay);
+  assert.ok(all.every((r) => r.status === 202 || r.status === 429), 'refused as rate_limited');
+  assert.equal(one(db, 'SELECT COUNT(*) FROM comments'), LIMITS.perWideDay, 'every accepted comment is stored');
+  asked = [];
+  assert.equal((await from(200)).status, 429);
+  assert.equal(asked.length, 0, 'refused before asking Turnstile');
+  assert.equal((await from(1, '2001:db8:2')).status, 202, 'another /48');
+  assert.equal((await send(db, { ip: '198.51.100.9' })).status, 202, 'IPv4');
+  assert.equal((await send(db, { ip: '2001:db8:1:1::1', now: NOW + 24 * HOUR })).status, 202, 'the next day');
+  const stored = q(db, 'SELECT visitor FROM usage_visitors').map((r) => String(r.visitor));
+  assert.ok(stored.length && stored.every((v) => /^c:[0-9a-f]{32}$/.test(v)), 'only salted hashes are stored');
+}
+
 // ---- limits, also under concurrency ----
 {
   const db = fresh();

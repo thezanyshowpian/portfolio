@@ -1,7 +1,7 @@
 // POST /api/comments. Every failure refuses: a comment is stored only after Turnstile has accepted the request.
 //
 // Order: method, origin, content type; size; fields; one read of the post, switch and queue state; the day's salt and
-// this visitor's two counters; siteverify; then one transaction that re-checks everything while it writes.
+// this visitor's counters; siteverify; then one transaction that re-checks everything while it writes.
 // Nothing is written before Turnstile succeeds, except the day's salt.
 import { LIMITS, TURNSTILE_ACTION } from './comments.ts';
 import { countLinks, length, looksReserved, normalizeBody, normalizeName } from './comments-text.ts';
@@ -105,22 +105,24 @@ async function readState(db: D1Like, slug: string, now: number): Promise<State> 
   return r;
 }
 
-type Visitor = { hour: string; day: string };
+/** Counter keys. `wide` is the IPv6 /48 around the visitor's /64; IPv4 has none. */
+type Visitor = { hour: string; day: string; wide: string | null };
 
 async function visitorKeys(salt: string, ip: string, now: number): Promise<Visitor> {
   const net = visitorNetwork(ip);
-  const [hour, day] = await Promise.all([saltedHash(salt, `comment-hour|${Math.floor(now / 3_600_000)}|${net}`), saltedHash(salt, `comment-day|${net}`)]);
-  return { hour: `c:${hour}`, day: `c:${day}` };
+  const site = net.includes(':') ? net.split(':').slice(0, 3).join(':') : null;
+  const [hour, day, wide] = await Promise.all([saltedHash(salt, `comment-hour|${Math.floor(now / 3_600_000)}|${net}`), saltedHash(salt, `comment-day|${net}`), site === null ? null : saltedHash(salt, `comment-wide-day|${site}`)]);
+  return { hour: `c:${hour}`, day: `c:${day}`, wide: wide && `c:${wide}` };
 }
 
 async function checkLimit(db: D1Like, v: Visitor, now: number): Promise<void> {
-  const { results } = await db.prepare('SELECT visitor,n FROM usage_visitors WHERE day=? AND visitor IN (?,?)').bind(dayOf(now), v.hour, v.day).all<{ visitor: string; n: number }>();
-  if (results.some((r) => r.n >= (r.visitor === v.hour ? LIMITS.perHour : LIMITS.perDay))) throw new HttpError(429, 'rate_limited');
+  const { results } = await db.prepare('SELECT visitor,n FROM usage_visitors WHERE day=? AND visitor IN (?,?,?)').bind(dayOf(now), v.hour, v.day, v.wide).all<{ visitor: string; n: number }>();
+  if (results.some((r) => r.n >= (r.visitor === v.hour ? LIMITS.perHour : r.visitor === v.day ? LIMITS.perDay : LIMITS.perWideDay))) throw new HttpError(429, 'rate_limited');
 }
 
 /**
  * One transaction. The first statement is the gate: it counts the submission for this hour only if the post, the
- * switches, the queue and both limits still allow it. Everything after it is chained on changes(), so concurrent
+ * switches, the queue and all limits still allow it. Everything after it is chained on changes(), so concurrent
  * requests cannot pass a limit. Returns false when the gate refused.
  */
 async function store(db: D1Like, postId: number, s: Submission, v: Visitor, now: number): Promise<boolean> {
@@ -134,10 +136,11 @@ async function store(db: D1Like, postId: number, s: Submission, v: Visitor, now:
            AND (SELECT value FROM site_meta WHERE key='comments_enabled')='1'
            AND (SELECT COUNT(*) FROM (SELECT 1 FROM comments WHERE status='pending' LIMIT ${LIMITS.pending})) < ${LIMITS.pending}
            AND COALESCE((SELECT n FROM usage_visitors WHERE day=? AND visitor=?),0) < ${LIMITS.perDay}
+           AND COALESCE((SELECT n FROM usage_visitors WHERE day=? AND visitor=?),0) < ${LIMITS.perWideDay}
          ON CONFLICT(day,visitor) DO UPDATE SET n=n+1 WHERE n < ${LIMITS.perHour} RETURNING n`,
       )
-      .bind(day, v.hour, postId, now, day, v.day),
-    db.prepare('INSERT INTO usage_visitors (day,visitor,n) SELECT ?,?,1 WHERE changes() > 0 ON CONFLICT(day,visitor) DO UPDATE SET n=n+1').bind(day, v.day),
+      .bind(day, v.hour, postId, now, day, v.day, day, v.wide),
+    ...[v.day, v.wide].filter((k) => k !== null).map((k) => db.prepare('INSERT INTO usage_visitors (day,visitor,n) SELECT ?,?,1 WHERE changes() > 0 ON CONFLICT(day,visitor) DO UPDATE SET n=n+1').bind(day, k)),
     // A repeat of a stored comment is not stored again, and a full spam folder drops new spam. Both look accepted.
     db
       .prepare(

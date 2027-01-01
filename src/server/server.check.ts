@@ -8,15 +8,15 @@ import { devBypassActive, getPreviewSecret } from './auth.ts';
 
 // preview tokens
 const NOW = 1_800_000_000_000;
-const tok = await signPreviewToken('s3cret', 'my-post', NOW + 1000);
-assert.equal(await verifyPreviewToken('s3cret', 'my-post', tok, NOW), true);
-assert.equal(await verifyPreviewToken('s3cret', 'other', tok, NOW), false, 'slug bound');
-assert.equal(await verifyPreviewToken('wrong', 'my-post', tok, NOW), false, 'secret bound');
-assert.equal(await verifyPreviewToken('s3cret', 'my-post', tok, NOW + 2000), false, 'expired');
-assert.equal(await verifyPreviewToken(undefined, 'my-post', tok, NOW), false, 'no secret');
+const tok = await signPreviewToken('s3cret', 7, NOW + 1000);
+assert.equal(await verifyPreviewToken('s3cret', 7, tok, NOW), true);
+assert.equal(await verifyPreviewToken('s3cret', 8, tok, NOW), false, 'post bound');
+assert.equal(await verifyPreviewToken('wrong', 7, tok, NOW), false, 'secret bound');
+assert.equal(await verifyPreviewToken('s3cret', 7, tok, NOW + 2000), false, 'expired');
+assert.equal(await verifyPreviewToken(undefined, 7, tok, NOW), false, 'no secret');
 const [exp, mac] = tok.split('.');
-assert.equal(await verifyPreviewToken('s3cret', 'my-post', `${Number(exp) + 99999}.${mac}`, NOW), false, 'exp tamper');
-for (const t of ['', 'x', '.', 'abc.def', '1.', `${exp}.%%%`]) assert.equal(await verifyPreviewToken('s3cret', 'my-post', t, NOW), false);
+assert.equal(await verifyPreviewToken('s3cret', 7, `${Number(exp) + 99999}.${mac}`, NOW), false, 'exp tamper');
+for (const t of ['', 'x', '.', 'abc.def', '1.', `${exp}.%%%`]) assert.equal(await verifyPreviewToken('s3cret', 7, t, NOW), false);
 
 // html safety
 for (const bad of ['<script>x</script>', '<SCRIPT src=a>', '<iframe src=x>', '<object data=x>', '<embed src=x>', '<form action=x>', '<a href="javascript:alert(1)">', '<a href="JaVaScRiPt :x">', '<a href="data:text/html;base64,AA">', '<img src=x onerror=alert(1)>', '<p ONCLICK = "x">', '<img\nonload=1>', '<a href="x" OnClick = "y">', '<svg/onload=x>', '<a href="java&#x73;cript:alert(1)">', '<a href="java&#115;cript&colon;x">', '<a href="java\tscript:x">', '<a href="java&Tab;script:x">', '<a href="&#106;avascript:x">', '<a xlink:href="javascript:x">', '<form action="x">', '<img src=x onerror=1', '<a title=">" onclick=x>', '<img src="x"onerror=1>', '<a href="data:text/html,x">']) {

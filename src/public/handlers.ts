@@ -1,6 +1,6 @@
 // Public blog handlers. Functions under functions/ are thin adapters around these.
 // Request path = D1 reads + string splice. No markdown / sanitiser / highlight code here (10 ms CPU budget).
-import { feedItems, getPostGate, getPostPage, getPreviewSecret, listLive, listPublished, liveSignature, sitemapItems, verifyPreviewToken } from '../server/index.ts';
+import { feedItems, getPostGate, getPostMeta, getPostPage, getPreviewSecret, listLive, listPublished, liveSignature, sitemapItems, verifyPreviewToken } from '../server/index.ts';
 import { listPublicComments } from '../server/comments-public.ts';
 import type { CommentGate } from '../server/public.ts';
 import { commentsSection, type Section } from './comments-section.ts';
@@ -57,9 +57,10 @@ export async function handlePost({ request, env, params, waitUntil }: Ctx): Prom
 
     // Preview first: never reads or writes the cache.
     const tok = url.searchParams.get('preview');
-    if (tok && (await verifyPreviewToken(getPreviewSecret(env, url), slug, tok))) {
+    const target = tok ? await getPostMeta(env.DB, slug) : null;
+    if (target && (await verifyPreviewToken(getPreviewSecret(env, url), target.id, tok))) {
       const p = await getPostPage(env.DB, slug, { preview: true });
-      if (!p) return notFound(t0, shell.html);
+      if (!p || p.id !== target.id) return notFound(t0, shell.html);
       return new Response(splice(shell.html, postPage(p, 'noindex,nofollow')), { headers: head({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex', 'x-cache': 'BYPASS' }, t0) });
     }
 

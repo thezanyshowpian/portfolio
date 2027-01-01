@@ -176,16 +176,19 @@ export async function updatePost(db: D1Like, id: number, expected: number, p: Po
   return row;
 }
 
-/** Delete: bumps version, snapshots the final state as a 'delete' revision, then removes the row. */
+/** Delete: bumps version, snapshots the final state as a 'delete' revision, then removes the row (and, by cascade, its comments). */
 export async function deletePost(db: D1Like, id: number, expected: number, actor: string, now: number): Promise<void> {
   const next = expected + 1;
   const g = 'EXISTS (SELECT 1 FROM posts WHERE id=? AND version=?)';
   const title = await db.prepare('SELECT title FROM posts WHERE id=?').bind(id).first<{ title: string }>();
+  // Closed comments stay closed when the deletion is undone. Before migration 0009 there is nothing to remember.
+  const hasComments = await db.prepare('SELECT COUNT(*) AS n FROM post_comment_state WHERE post_id=?').bind(id).first().then(() => true, () => false);
+  const snapshot = hasComments ? `json_set(${SNAPSHOT_SQL},'$.comments_closed',COALESCE((SELECT closed FROM post_comment_state WHERE post_id=posts.id),0))` : SNAPSHOT_SQL;
   let res;
   try {
     res = await db.batch([
     db.prepare('UPDATE posts SET version=?,updated_at=? WHERE id=? AND version=?').bind(next, now, id, expected),
-    db.prepare(`INSERT INTO revisions (entity,entity_id,version,action,snapshot,created_at) SELECT 'post',id,version,'delete',${SNAPSHOT_SQL},? FROM posts WHERE id=? AND version=?`).bind(now, id, next),
+    db.prepare(`INSERT INTO revisions (entity,entity_id,version,action,snapshot,created_at) SELECT 'post',id,version,'delete',${snapshot},? FROM posts WHERE id=? AND version=?`).bind(now, id, next),
     db.prepare(`INSERT INTO audit (action,entity,entity_id,summary,actor,at) SELECT 'delete','post',id,?,?,? FROM posts WHERE id=? AND version=?`).bind(`delete "${title?.title ?? ''}"`, actor, now, id, next),
     bump(db, g, id, next),
     db.prepare('DELETE FROM posts WHERE id=? AND version=?').bind(id, next),
@@ -200,8 +203,20 @@ export async function deletePost(db: D1Like, id: number, expected: number, actor
   }
 }
 
+/** The state a deleted post was in when it was deleted, from its newest 'delete' revision. */
+export async function lastDeleted(db: D1Like, id: number): Promise<{ state: Pick<PostRow, 'status' | 'publish_at' | 'deleted_at'>; commentsClosed: boolean } | null> {
+  const r = await db
+    .prepare(
+      `SELECT json_extract(snapshot,'$.status') AS status, json_extract(snapshot,'$.publish_at') AS publish_at, json_extract(snapshot,'$.deleted_at') AS deleted_at, json_extract(snapshot,'$.comments_closed') AS closed
+       FROM revisions WHERE entity='post' AND entity_id=? AND action='delete' ORDER BY id DESC LIMIT 1`,
+    )
+    .bind(id)
+    .first<Pick<PostRow, 'status' | 'publish_at' | 'deleted_at'> & { closed: number | null }>();
+  return r && { state: { status: r.status, publish_at: r.publish_at, deleted_at: r.deleted_at }, commentsClosed: r.closed === 1 };
+}
+
 /** Recreate a deleted post from its snapshot, keeping its id and continuing the version sequence. */
-export async function recreatePost(db: D1Like, snap: PostRow, lastVersion: number, actor: string, now: number, authors: number[] = []): Promise<PostRow> {
+export async function recreatePost(db: D1Like, snap: PostRow, lastVersion: number, actor: string, now: number, authors: number[] = [], commentsClosed = false): Promise<PostRow> {
   const next = lastVersion + 1;
   const g = 'EXISTS (SELECT 1 FROM posts WHERE id=? AND version=?)';
   const ids = referencedAssetIds({ html: snap.html, cover_asset_id: snap.cover_asset_id });
@@ -217,6 +232,7 @@ export async function recreatePost(db: D1Like, snap: PostRow, lastVersion: numbe
       ...authors.map((aid, i) => db.prepare('INSERT INTO post_authors (post_id,author_id,position) SELECT ?,id,? FROM authors WHERE id=?').bind(snap.id, i, aid)),
       db.prepare(`INSERT INTO revisions (entity,entity_id,version,action,snapshot,created_at) SELECT 'post',id,version,'restore',${SNAPSHOT_SQL},? FROM posts WHERE id=?`).bind(now, snap.id),
       db.prepare(`INSERT INTO audit (action,entity,entity_id,summary,actor,at) VALUES ('restore','post',?,?,?,?)`).bind(snap.id, `restore deleted "${snap.title}"`, actor, now),
+      ...(commentsClosed ? [db.prepare('INSERT INTO post_comment_state (post_id,version,closed) VALUES (?,1,1)').bind(snap.id)] : []),
       bump(db, g, snap.id, next),
       ...linkAssets(db, snap.id, ids, g, snap.id, next),
     ]);

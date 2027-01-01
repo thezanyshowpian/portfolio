@@ -1,4 +1,5 @@
-// Preview-link tokens: base64url(exp).HMAC-SHA256(secret, `${slug}|${exp}`), exp in unix ms.
+// Preview-link tokens: `${exp}.base64url(HMAC-SHA256(secret, `preview-id|${postId}|${exp}`))`, exp in unix ms.
+// The post's id is signed, not its address: a link never opens another post that later took the same address.
 const enc = new TextEncoder();
 export const PREVIEW_TTL_MS = 24 * 60 * 60 * 1000;
 /** Used only when ADMIN_DEV bypass is active and PREVIEW_SECRET is unset. */
@@ -21,12 +22,14 @@ function safeEqual(a: Uint8Array, b: Uint8Array): boolean {
   return d === 0;
 }
 
-export async function signPreviewToken(secret: string, slug: string, expMs: number): Promise<string> {
-  return `${expMs}.${toB64url(await mac(secret, `${slug}|${expMs}`))}`;
+const message = (postId: number, expMs: number) => `preview-id|${postId}|${expMs}`;
+
+export async function signPreviewToken(secret: string, postId: number, expMs: number): Promise<string> {
+  return `${expMs}.${toB64url(await mac(secret, message(postId, expMs)))}`;
 }
 
-/** Constant-time verify of a token for this slug. Never throws. */
-export async function verifyPreviewToken(secret: string | undefined, slug: string, token: string | null | undefined, nowMs: number = Date.now()): Promise<boolean> {
+/** Constant-time verify of a token for this post. Never throws. */
+export async function verifyPreviewToken(secret: string | undefined, postId: number, token: string | null | undefined, nowMs: number = Date.now()): Promise<boolean> {
   if (!secret || !token) return false;
   const dot = token.indexOf('.');
   if (dot < 1) return false;
@@ -34,7 +37,7 @@ export async function verifyPreviewToken(secret: string | undefined, slug: strin
   if (!/^\d{1,16}$/.test(expStr)) return false;
   const exp = Number(expStr);
   try {
-    const want = await mac(secret, `${slug}|${exp}`);
+    const want = await mac(secret, message(postId, exp));
     const got = Uint8Array.from(atob(token.slice(dot + 1).replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
     if (!safeEqual(want, got)) return false;
   } catch {

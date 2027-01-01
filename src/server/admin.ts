@@ -2,7 +2,7 @@
 import { authenticate, getPreviewSecret } from './auth.ts';
 import { assetExists, createAuthor, deleteAuthor, getAuthor, listAuthors, updateAuthor, validateAuthorInput } from './authors.ts';
 import {
-  ConflictError, UnknownAuthorError, createPost, deletePost, getPostAuthorIds, getPostRow, latestRevisionVersion, missingAuthors, recreatePost, rowToInput, toApiPost, updatePost,
+  ConflictError, UnknownAuthorError, createPost, deletePost, getPostAuthorIds, getPostRow, lastDeleted, latestRevisionVersion, missingAuthors, recreatePost, rowToInput, toApiPost, updatePost,
 } from './db.ts';
 import { reindexChunk } from './maintenance.ts';
 import { handleOembed } from './oembed.ts';
@@ -165,7 +165,7 @@ export async function handleAdmin(req: Request, env: Env, exec?: { waitUntil?(p:
         const secret = getPreviewSecret(env, url);
         if (!secret) return err(503, 'preview_unavailable');
         const exp = now + PREVIEW_TTL_MS;
-        const token = await signPreviewToken(secret, cur.slug, exp);
+        const token = await signPreviewToken(secret, cur.id, exp);
         return json(200, { url: `${url.origin}/blog/${cur.slug}?preview=${token}`, expires_at: exp });
       }
       if (seg.length === 3 && seg[2] === 'revisions' && method === 'GET') {
@@ -192,14 +192,16 @@ export async function handleAdmin(req: Request, env: Env, exec?: { waitUntil?(p:
         const gone = new Set(await missingAuthors(db, wanted));
         const authors = wanted.filter((a) => !gone.has(a));
         if (cur) {
-          const inTrash = cur.deleted_at !== null; // restore brings content back; it does not change trash state
-          const v = validatePostInput({ ...rowToInput(snap, authors), cover_asset_id: snap.cover_asset_id, ...(inTrash ? { status: 'draft', publish_at: null } : {}) }, now);
+          // Restore brings content back. Whether the post is published, scheduled, a draft or in the trash stays as it is now.
+          const v = validatePostInput({ ...rowToInput(snap, authors), cover_asset_id: snap.cover_asset_id, status: cur.status, publish_at: cur.publish_at }, now);
           if (!v.ok) return err(v.status, v.error, v.detail);
           const row = await updatePost(db, cur.id, cur.version, v.value, 'restore', actor, now);
           return json(200, await postJson(db, row));
         }
+        // A deleted post comes back in the state it was deleted in, whichever version's content was chosen.
         const last = await latestRevisionVersion(db, rev.entity_id);
-        const row = await recreatePost(db, snap, last, actor, now, authors);
+        const deleted = await lastDeleted(db, rev.entity_id);
+        const row = await recreatePost(db, { ...snap, ...deleted?.state }, last, actor, now, authors, deleted?.commentsClosed);
         return json(201, await postJson(db, row));
       }
     }

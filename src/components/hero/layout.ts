@@ -127,12 +127,12 @@ export function layout(toks: string[], cands?: Cand[]): { H: number; nodes: Node
   for (let k = 0; k < 9; k++) {
     const c = cand[k];
     push({ tag: 'path', attrs: { d: curve(930, rowY(N - 1), 1040, ly(k)), class: 'rib c-trace', 'stroke-width': Math.max(1, 8 - k), pathLength: 1 }, role: 'logit', k });
-    push({ tag: 'text', attrs: { x: 1046, y: ly(k) + 5, class: c ? 'lbl cand f-muted idle' : 'lbl cand f-muted', style: 'font-size:14px' }, text: c ? c[0] : '', role: 'cand', k });
+    push({ tag: 'text', attrs: { x: 1046, y: ly(k) + 5, class: c ? 'lbl cand f-muted idle' : 'lbl cand f-muted', style: 'font-size:15px' }, text: c ? c[0] : '', role: 'cand', k });
     push({ tag: 'rect', attrs: { x: 1120, y: ly(k) - 3, width: 70, height: 6, rx: 3, class: c ? 'bar f-trace idle' : 'bar f-trace', ...(c ? { style: `transform:scaleX(${Math.max(0.002, c[1])})` } : {}) }, role: 'bar', k });
     push({ tag: 'text', attrs: { x: 1196, y: ly(k) + 4, class: 'mini' }, text: c ? (c[1] * 100).toFixed(1) + '%' : '', role: 'pct', k });
   }
   const oy = ly(9), om = otherMass(cand);
-  push({ tag: 'text', attrs: { x: 1046, y: oy + 5, class: 'olab f-muted', style: 'font-size:14px' }, text: 'other', role: 'olabel' });
+  push({ tag: 'text', attrs: { x: 1046, y: oy + 5, class: 'olab f-muted', style: 'font-size:15px' }, text: 'other', role: 'olabel' });
   push({ tag: 'rect', attrs: { x: 1120, y: oy - 3, width: 70, height: 6, rx: 3, class: 'bar obar f-muted', style: `transform:scaleX(${Math.max(0.002, om)})` }, role: 'obar' });
   push({ tag: 'text', attrs: { x: 1196, y: oy + 4, class: 'mini' }, text: (om * 100).toFixed(1) + '%', role: 'opct' });
   push({ tag: 'text', attrs: { x: 1046, y: 22, class: 'mini' }, text: 'next token' });

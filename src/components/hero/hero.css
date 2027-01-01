@@ -3,6 +3,7 @@
 :root:not([data-theme="light"]) #hero{--glow-filter:url(#hero-glow)}
 #hero h1{font-size:clamp(38px,6vw,68px);letter-spacing:-.03em;margin:6px 0 4px;font-weight:700}
 #hero .sub{color:var(--muted);font-size:17px;margin:0 0 22px}
+#hero .hero-intro{display:block;margin-top:6px;color:var(--text-2);font-size:15px;line-height:1.5;overflow-wrap:anywhere}
 #hero .model{margin-top:8px;position:relative}
 #hero .cmt{font-family:var(--mono);font-size:12px;color:var(--muted)}
 #hero .tagrow{display:flex;align-items:baseline;gap:12px;margin-bottom:2px}
@@ -12,10 +13,10 @@
 #hero .scroller{position:relative;overflow-x:auto}
 #hero :is(#tf,#tfm){display:block;width:100%;min-width:900px;height:auto;transition:opacity .45s}
 #hero :is(#tf,#tfm) text{font-family:var(--sans);fill:var(--text-3)}
-#hero :is(#tf,#tfm) .lbl{font-size:15px;fill:var(--text-2);cursor:pointer}
+#hero :is(#tf,#tfm) .lbl{font-size:16px;fill:var(--text-2);cursor:pointer}
 #hero :is(#tf,#tfm) .lbl:focus-visible{outline:2px solid var(--trace);outline-offset:2px}
-#hero :is(#tf,#tfm) .mini{font-size:9px;font-family:var(--mono)}
-#hero :is(#tf,#tfm) .ttl{font-size:14px;font-weight:500}
+#hero :is(#tf,#tfm) .mini{font-size:11px;font-family:var(--mono)}
+#hero :is(#tf,#tfm) .ttl{font-size:15px;font-weight:500}
 /* colour classes written by layout.ts */
 #hero :is(#tf,#tfm) .c-q{stroke:var(--q)}#hero :is(#tf,#tfm) .c-k{stroke:var(--k)}#hero :is(#tf,#tfm) .c-v{stroke:var(--v)}#hero :is(#tf,#tfm) .c-o{stroke:var(--o)}
 #hero :is(#tf,#tfm) .c-trace{stroke:var(--trace)}#hero :is(#tf,#tfm) .c-line{stroke:var(--line)}#hero :is(#tf,#tfm) .c-line2{stroke:var(--h-line-2)}
@@ -52,8 +53,10 @@
 #hero .blk.on{filter:var(--glow-filter)}
 #hero .bar{transform-box:fill-box;transform-origin:left center;transform:scaleX(0);transition:transform .8s cubic-bezier(.2,.8,.2,1)}
 #hero .cand{transition:fill .3s,opacity .3s}
-#hero :is(#tf,#tfm) .cand.idle,#hero :is(#tf,#tfm) .olab{opacity:.45}
-#hero :is(#tf,#tfm) .bar.idle,#hero :is(#tf,#tfm) .obar{opacity:.3}
+/* waiting words stay readable (4.5:1 or more in both themes); predicted ones are brighter still */
+#hero :is(#tf,#tfm) .cand:not(.pick),#hero :is(#tf,#tfm) .olab{fill:var(--text-3)}
+#hero :is(#tf,#tfm) .cand:not(.idle):not(.pick){fill:var(--text-2)}
+#hero :is(#tf,#tfm) .bar.idle,#hero :is(#tf,#tfm) .obar{opacity:.55}
 #hero :is(#tf,#tfm) .cand.pick{fill:var(--trace);font-weight:600}
 #hero .foot{display:flex;justify-content:space-between;align-items:center;margin-top:6px;gap:10px;flex-wrap:wrap}
 #hero #sent{font-family:var(--mono);font-size:clamp(16px,2vw,22px);color:var(--text-2);min-height:30px}
@@ -72,7 +75,7 @@
 #hero :is(#tf,#tfm).cp{width:100%;min-width:0}
 :root:not([data-theme="light"]) #hero .cp{--glow-filter:url(#hero-glow-c)}
 #hero :is(#tf,#tfm).cp .ttl{font-size:12px}
-#hero :is(#tf,#tfm).cp .mini{font-size:10px}
+#hero :is(#tf,#tfm).cp .mini{font-size:11px}
 #hero :is(#tf,#tfm).cp .lbl{font-size:14px}
 /* the compact diagram up to 980px (same query in controller.ts): the wide one needs 900px */
 @media (max-width:980px){

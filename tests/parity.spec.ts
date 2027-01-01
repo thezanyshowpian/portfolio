@@ -91,7 +91,7 @@ test('contact: all handles reachable by keyboard', async ({ page }) => {
   await page.goto('/');
   const links = page.locator('.contact-list a');
   await expect(links).toHaveCount(profile.handles.length);
-  expect(profile.handles.length).toBe(4);
+  expect(profile.handles.length).toBe(3);
   const wanted = profile.handles.map((h: any) => h.href);
   const seen = new Set<string>();
   await links.first().focus();

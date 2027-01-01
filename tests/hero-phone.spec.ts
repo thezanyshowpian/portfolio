@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { record, getStarts, buildOrder, buildDone, phoneFlow } from './helpers/hero';
 
-// Phone hero (p2-7, p2-9): compact top-to-bottom diagram below 760px, wide diagram from 760px up.
+// Phone hero (p2-7, p2-9): compact top-to-bottom diagram up to 980px, wide diagram above.
 const heroOverflow = (page: Page) => page.evaluate(() => {
   const h = document.getElementById('hero')!;
   const vw = document.documentElement.clientWidth;
@@ -190,7 +190,7 @@ test.describe('hero layout switch @hero', () => {
     await expect(page.locator('#hero .scroller')).toBeVisible();
     await expect(page.locator('#hero .cmp')).toBeHidden();
   });
-  for (const [w, compact] of [[759, true], [760, false]] as const) {
+  for (const [w, compact] of [[980, true], [981, false]] as const) {
     test(`boundary ${w}px -> ${compact ? 'compact' : 'wide'}`, async ({ page }) => {
       await page.setViewportSize({ width: w, height: 900 });
       await page.goto('/');
@@ -202,12 +202,12 @@ test.describe('hero layout switch @hero', () => {
     });
   }
   test('crossing the boundary live reloads into the other layout', async ({ page }) => {
-    await page.setViewportSize({ width: 800, height: 900 });
+    await page.setViewportSize({ width: 1100, height: 900 });
     await page.goto('/');
     await expect(page.locator('#tf')).not.toHaveClass(/\bcp\b/);
     await page.setViewportSize({ width: 700, height: 900 });
     await expect(page.locator('#tf')).toHaveClass(/\bcp\b/, { timeout: 15000 });
-    await page.setViewportSize({ width: 900, height: 900 });
+    await page.setViewportSize({ width: 1100, height: 900 });
     await expect(page.locator('#tf')).not.toHaveClass(/\bcp\b/, { timeout: 15000 });
   });
 });

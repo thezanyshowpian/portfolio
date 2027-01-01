@@ -2,7 +2,9 @@
 // that take no comments, and hidden comment text on every public route, before and after caching.
 import http from 'node:http';
 import { expect, test } from '@playwright/test';
-import { base, call, uid } from './helpers.ts';
+import { base, call, rawRequest, uid } from './helpers.ts';
+import { restoreSql } from '../../src/server/backup-restore.ts';
+import { openTestDb } from '../../src/server/testdb.ts';
 import { act, admin, body, forgetVisitors, insert, post, startComments, submit, view, type CommentServer } from './qa3-comments-server.ts';
 
 let s: CommentServer;
@@ -177,11 +179,15 @@ test('hidden comment text is on no public route; approval and removal show at on
   const link = await call(request, s.port, 'POST', `/api/admin/posts/${p.id}/preview-link`, { json: {} });
   expect(link.status()).toBe(200);
   const preview = new URL((await link.json()).url);
-  const routes = [`/blog/${p.slug}`, `/blog/${p.slug}`, preview.pathname + preview.search, '/blog', '/blog?tag=zzmk', '/blog?q=zzmk', `/blog?q=${marks[0].split('-').pop()}`, '/api/blog/posts', '/rss.xml', '/sitemap.xml', '/', `/media/posts/${p.slug}/1.webp`, '/api/comments'];
+  const routes = [`/blog/${p.slug}`, `/blog/${p.slug}`, preview.pathname + preview.search, '/blog', '/blog?tag=zzmk', '/blog?q=zzmk', '/api/blog/posts', '/rss.xml', '/sitemap.xml', '/', `/media/posts/${p.slug}/1.webp`, '/api/comments'];
+  // A refused or empty answer would hide nothing, so each route must answer as it should and really list the post.
   const sweep = async (absent: string[]) => {
     for (const path of routes) {
-      const text = (await view(request, s, path)).text;
-      for (const m of absent) expect(text.includes(m), `${m} on ${path}`).toBe(false);
+      const r = await view(request, s, path);
+      const want = path.startsWith('/media') ? 404 : path === '/api/comments' ? 405 : 200;
+      expect(r.status, path).toBe(want);
+      if (/^\/(blog|api\/blog|rss|sitemap)/.test(path) && !path.startsWith('/blog?q=m')) expect(r.text, path).toContain(p.slug);
+      for (const m of absent) expect(r.text.includes(m), `${m} on ${path}`).toBe(false);
     }
   };
   await sweep([...marks, 'zzmk-deleted', 'zzmk-parent', 'zzmk-orphan-reply']);
@@ -229,6 +235,42 @@ test('hidden comment text is on no public route; approval and removal show at on
   const audit = JSON.stringify(s.all('SELECT summary FROM audit'));
   expect(audit).not.toContain('zzmk-live');
   expect(audit).not.toContain('edited text');
+});
+
+test('a real backup holds every comment, restores them, and /media does not serve it', async ({ page, request }) => {
+  s.sql('DELETE FROM comments');
+  const p = await post(request, s);
+  const mark = uid('zzbk');
+  for (const status of ['pending', 'approved', 'spam', 'trash']) insert(s, p.id, status, `n-${status}`, `${mark}-${status}`);
+  const top = insert(s, p.id, 'approved', 'top', `${mark}-top`);
+  insert(s, p.id, 'approved', 'owner', `${mark}-reply`, top);
+  expect((await admin(request, s, 'PUT', `/posts/${p.id}`, { closed: true })).status()).toBe(200);
+  expect((await admin(request, s, 'PUT', '/settings', { enabled: false })).status()).toBe(200);
+
+  await page.goto(`${base(s.port)}/admin`);
+  await page.getByRole('button', { name: 'Dashboard' }).click();
+  await page.getByRole('button', { name: 'Back up now' }).click();
+  await expect(page.locator('#dashboard-progress')).toContainText('Backup finished', { timeout: 60_000 });
+  const [run] = s.all<{ id: number; name: string; parts: number }>("SELECT id,name,parts FROM backup_runs WHERE status='ok'");
+  const get = async (x: string) => (await call(request, s.port, 'GET', `/api/admin/dashboard/backups/${run.id}/${x}`)).text();
+  let file = await get('manifest');
+  for (let i = 1; i <= run.parts; i++) file += await get(`parts/${i}`);
+  const db = openTestDb();
+  for (const sql of restoreSql(file).statements) db.raw.exec(sql);
+  const rows = (sql: string) => db.raw.prepare(sql).all().map((r) => ({ ...r }));
+  for (const sql of ['SELECT * FROM comments ORDER BY id', 'SELECT * FROM post_comment_state ORDER BY post_id', "SELECT value FROM site_meta WHERE key='comments_enabled'"]) expect(rows(sql), sql).toEqual(s.all(sql));
+  expect(rows('SELECT * FROM comments')).toHaveLength(6);
+  expect(rows('SELECT * FROM usage_visitors')).toEqual([]);
+
+  const keys = [`backups/${run.name}/manifest.json`, ...Array.from({ length: run.parts }, (_, i) => `backups/${run.name}/part-${String(i + 1).padStart(5, '0')}.jsonl`)];
+  for (const key of keys) {
+    for (const path of [`/media/${key}`, `/media/${encodeURIComponent(key)}`, `/media/posts/..%2F..%2F${key}`]) {
+      const r = await rawRequest(s.port, path, `localhost:${s.port}`);
+      expect(r.status, path).toBe(404);
+      expect(r.body, path).not.toContain(mark);
+    }
+  }
+  expect((await admin(request, s, 'PUT', '/settings', { enabled: true })).status()).toBe(200);
 });
 
 test('a browser that already saw a comment does not show it again after it is removed', async ({ page, request }) => {

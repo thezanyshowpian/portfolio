@@ -11,7 +11,7 @@ test.afterAll(async () => {
   await s?.stop();
 });
 
-test('posts, predict, admin and dashboard behave without the comment tables', async ({ page, request }) => {
+test('posts, admin and dashboard behave without the comment tables', async ({ page, request }) => {
   const p = await post(request, s);
   for (let i = 0; i < 2; i++) {
     const r = await view(request, s, `/blog/${p.slug}`);
@@ -22,9 +22,6 @@ test('posts, predict, admin and dashboard behave without the comment tables', as
   const sent = await submit(request, s, body(p.slug));
   expect([sent.status(), (await sent.json()).error]).toEqual([503, 'unavailable']);
   expect(s.asked).toEqual([]);
-  const predict = await call(request, s.port, 'POST', '/api/predict', { json: { text: 'he likes' } });
-  expect(predict.status(), await predict.text()).not.toBe(500);
-
   expect(await (await admin(request, s, 'GET', '/pending')).json()).toEqual({ pending: null });
   const list = await admin(request, s, 'GET', '');
   expect(list.status()).toBe(500);

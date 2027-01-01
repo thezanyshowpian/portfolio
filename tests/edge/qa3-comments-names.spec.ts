@@ -20,21 +20,17 @@ test('ordinary Indian, Arabic and European names are accepted', () => {
 });
 
 test('a trailing mark or digit does not turn the owner name into a free one', () => {
-  test.fail(true, 'BUG: ! | 1 @ $ are folded to letters before non-letters are dropped, so the whole-name match misses');
   expect(passing(['Md Adnan Khalid!', 'Adnan!', 'Adnan1', 'Adnan |', '@Adnan', '$Adnan'])).toEqual([]);
 });
 
 test('Greek capitals, small capitals and letters of other scripts do not imitate the owner', () => {
-  test.fail(true, 'BUG: look-alike table misses these (Greek capital Nu and Eta are folded as their lower-case shapes)');
   expect(passing(['ADΝAN', 'AUTΗOR', 'ᴀᴅɴᴀɴ', 'ᴀᴜᴛʜᴏʀ', 'Ꭺdmin', 'ꓮꓒꓠꓮꓠ', '🅰🅳🅼🅸🅽'])).toEqual([]);
 });
 
 test('real names are not refused because a reserved word forms across or inside them', () => {
-  test.fail(true, 'BUG: admin / owner / author are matched as substrings after spaces are removed');
   expect(blocked(['Ahmad Minhas', 'Muhammad Minhaj', 'Saad Minhas', 'Asad Minhas', 'Farhad Mindavi', 'Vlad Minin', 'Brown Eric', 'Crown Errol', 'Downer', 'Towner'])).toEqual([]);
 });
 
 test('a short comment cannot be made thousands of pixels tall with lines of spaces', () => {
-  test.fail(true, 'WEAKNESS: only runs of bare newlines are collapsed; lines holding a space keep every break');
   expect(normalizeBody(`a${'\n '.repeat(900)}b`).split('\n').length).toBeLessThan(10);
 });

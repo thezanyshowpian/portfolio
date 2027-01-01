@@ -73,6 +73,27 @@ test('public page: payloads are text, sent through the API or written straight t
   for (const r of api) expect(r.body).not.toMatch(/[\u0000-\u0008\u200B\u200E\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/);
 });
 
+test('public page: a hostile owner reply sent through the API is text', async ({ page, request }) => {
+  const clean = await post(request, s);
+  insert(s, clean.id, 'approved', 'owner', 'b', insert(s, clean.id, 'approved', 'n', 'b'));
+  const hostile = await post(request, s);
+  const top = insert(s, hostile.id, 'approved', 'n', 'b');
+  const sent = PAYLOADS.join('\n').replace(/\u0000/g, '');
+  expect((await admin(request, s, 'POST', `/${top}/reply`, { body: sent, expected_version: 1 })).status()).toBe(201);
+  const [row] = s.all<{ id: number; body: string }>(`SELECT id,body FROM comments WHERE parent_id=${top}`);
+  expect(row.body).toContain('<script>window.__x=1</script>');
+
+  const bad = await guard(page);
+  await page.goto(`${base(s.port)}/blog/${clean.slug}`);
+  const want = await census(page);
+  await page.goto(`${base(s.port)}/blog/${hostile.slug}`);
+  await expect(page.locator('.cm-replies .cm-item')).toHaveCount(1);
+  expect(await census(page)).toEqual(want);
+  expect(await page.locator(`#comment-${row.id} .cm-text`).textContent()).toBe(row.body);
+  await page.waitForTimeout(300);
+  expect([await ran(page), bad]).toEqual([null, []]);
+});
+
 test('public page: hostile query strings, fragments, preview tokens and slugs', async ({ page, request }) => {
   const p = await post(request, s);
   insert(s, p.id, 'approved', 'n', 'visible comment');
@@ -103,6 +124,17 @@ test('320 px: unbroken text, joined marks and right-to-left text do not widen th
   await page.goto(`${base(s.port)}/blog/${p.slug}`);
   await expect(page.locator('.cm-item')).toHaveCount(5);
   expect(await sameOverflow(page)).toBeLessThanOrEqual(0);
+  // The items clip their overflow, so look inside them too.
+  const clipped = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('.cm-item, .cm-text, .cm-name')]
+      .filter((n) =>
+        n.classList.contains('cm-name')
+          ? n.getBoundingClientRect().right > n.parentElement!.getBoundingClientRect().right + 1 || n.getBoundingClientRect().left < n.parentElement!.getBoundingClientRect().left - 1
+          : n.scrollWidth > n.clientWidth + 1,
+      )
+      .map((n) => `${n.className} ${n.closest('.cm-item')!.id} ${n.scrollWidth}/${n.clientWidth}`),
+  );
+  expect(clipped).toEqual([]);
 });
 
 test('admin tab: hostile names, bodies, replies and post titles are text in every list', async ({ page, request }) => {

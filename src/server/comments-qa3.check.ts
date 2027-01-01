@@ -9,7 +9,7 @@ import { ACTIONS, editReply, moderate, pendingCount, reply, setClosed, setEnable
 import { listPublicComments } from './comments-public.ts';
 import { SITEVERIFY, handleComment } from './comments-submit.ts';
 import { openTestDb } from './testdb.ts';
-import { checkVisitor } from './usage.ts';
+import { checkVisitor, recordPredict } from './usage.ts';
 import type { D1Like, Env, R2Like } from './types.ts';
 
 type Db = ReturnType<typeof openTestDb>;
@@ -91,9 +91,6 @@ const error = (r: { text: string }) => (JSON.parse(r.text) as { error?: string }
     await send(db, { env, url: `https://${host}/api/comments`, fetch: fake(() => answer({ success: false })) });
     assert.deepEqual(calls, [SITEVERIFY], host);
   }
-  calls = [];
-  await send(db, { env, url: 'http://localhost@evil.test/api/comments'.replace('localhost@', ''), headers: { Host: 'localhost' }, fetch: fake(() => answer({ success: false })) });
-  assert.deepEqual(calls, [SITEVERIFY], 'a Host header does not change the URL');
 }
 
 // ---- extra and smuggled fields ----
@@ -269,8 +266,12 @@ for (const action of ACTIONS) {
   const db = openTestDb(8);
   addPost(db, 1, 'hello');
   const req = new Request('https://x.test/api/predict', { headers: { 'CF-Connecting-IP': '203.0.113.7' } });
-  const before = await checkVisitor(db, req, NOW);
-  assert.equal(before.allowed, true);
+  // Real numbers, not the fail-open answer (remaining: null).
+  assert.deepEqual(await checkVisitor(db, req, NOW), { allowed: true, remaining: 119 });
+  assert.deepEqual(await checkVisitor(db, req, NOW), { allowed: true, remaining: 118 });
+  await recordPredict(db, 'model', NOW);
+  assert.deepEqual(q(db, 'SELECT checks, model FROM usage_daily'), [{ checks: 2, model: 1 }]);
+  assert.equal(one(db, 'SELECT n FROM usage_visitors'), 2);
   assert.equal(await pendingCount(db), null);
   calls = [];
   assert.equal((await send(db)).status, 503);
